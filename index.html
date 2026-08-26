@@ -7,7 +7,18 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/Athlete-Reload/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/Athlete-Reload/apple-touch-icon.png" />
     <link rel="manifest" href="/Athlete-Reload/site.webmanifest" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <script>
+      (() => {
+        const key = 'athlete-reload-theme';
+        let preference = 'light';
+        try { preference = localStorage.getItem(key) || 'light'; } catch {}
+        if (!['light', 'dark'].includes(preference)) preference = 'light';
+        document.documentElement.dataset.theme = preference;
+        document.documentElement.dataset.themePreference = preference;
+        document.documentElement.style.colorScheme = preference;
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,11 +29,11 @@
       content="Athlete Reload helps athletes adjust training based on soreness, pain, fatigue, sleep, and upcoming team sessions."
     />
     <title>Athlete Reload</title>
-    <script type="module" crossorigin src="/Athlete-Reload/assets/index-pGlhsGM9.js"></script>
+    <script type="module" crossorigin src="/Athlete-Reload/assets/index-BjKiMYY3.js"></script>
     <link rel="modulepreload" crossorigin href="/Athlete-Reload/assets/react-Od-laFSK.js">
-    <link rel="modulepreload" crossorigin href="/Athlete-Reload/assets/AppIcon-CE6JY_S7.js">
-    <link rel="modulepreload" crossorigin href="/Athlete-Reload/assets/supabaseClient-5JGPpO-c.js">
-    <link rel="stylesheet" crossorigin href="/Athlete-Reload/assets/index-9vBvXUfV.css">
+    <link rel="modulepreload" crossorigin href="/Athlete-Reload/assets/AppIcon-B4L0G0Oz.js">
+    <link rel="modulepreload" crossorigin href="/Athlete-Reload/assets/supabaseClient-D8xjkt3z.js">
+    <link rel="stylesheet" crossorigin href="/Athlete-Reload/assets/index-D-N3ih3M.css">
   </head>
   <body>
     <div id="root"></div>

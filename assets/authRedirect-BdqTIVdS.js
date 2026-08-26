@@ -1,0 +1,1 @@
+function e(){let e=new URL(window.location.href),t=e.pathname;return t.endsWith(`.html`)&&(t=t.slice(0,t.lastIndexOf(`/`)+1)),t.endsWith(`/`)||(t=`${t}/`),`${e.origin}${t}`}export{e as t};
