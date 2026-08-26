@@ -1,0 +1,105 @@
+@layer tokens, base, primitives, shell, destinations, utilities;
+
+:root {
+  font-family: var(--ar-font-ui, "Instrument Sans Variable", "Segoe UI Variable Text", sans-serif);
+  font-size: 16px;
+  color: var(--ui-ink, #171713);
+  background: var(--ui-canvas, #f4f1e9);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+button {
+  font-family: inherit;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  width: 100%;
+  min-width: 320px;
+  margin: 0;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  background: var(--ui-canvas, #f4f1e9);
+  color: var(--ui-ink, #171713);
+  transition: background-color .25s ease, color .25s ease;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--ar-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ar-grid-line) 1px, transparent 1px);
+  background-size: 72px 72px;
+  content: '';
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .22), transparent 58%);
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--ui-accent);
+  color: #fff;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:where(h1, h2, h3, h4, p) {
+  text-wrap: pretty;
+}
+
+:where(input, select, textarea) {
+  accent-color: var(--ui-accent);
+}
+
+* {
+  scrollbar-color: var(--ui-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button,
+[role="button"],
+input[type="button"],
+input[type="submit"] {
+  touch-action: manipulation;
+}
+
+@media (max-width: 760px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

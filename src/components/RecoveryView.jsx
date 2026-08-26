@@ -6,7 +6,8 @@ import { findRecoveryPlanForCheckout } from '../domain/recovery/recoveryPlanIden
 import { getRecoveryPriorities } from '../domain/recovery/recoveryPlanPresentation'
 import { estimateRoutineSeconds, expandUnilateralMovement, normalizeRoutineType, replaySavedMobilityRoutine } from '../domain/recovery/routineBuilder'
 import { recordRoutinePainEvent } from '../lib/athleteData'
-import '../styles/recovery-rework.css'
+import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
+import { Dialog } from './overlays/OverlayPrimitives'
 
 const ROUTINE_TYPES = [
   { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Gentle mobility shaped by your latest checkout.' },
@@ -26,6 +27,14 @@ const EQUIPMENT_OPTIONS = [
   { id: 'massage_ball', label: 'Massage ball' },
 ]
 const TARGET_OPTIONS = ['Hips', 'Hamstrings', 'Quads', 'Calves', 'Ankles', 'Shoulders', 'Upper back', 'Wrists']
+function readBuilderStep() {
+  try {
+    const savedStep = Number(globalThis.sessionStorage?.getItem('athlete-reload:recovery-builder-step'))
+    return savedStep >= 1 && savedStep <= 3 ? savedStep : 1
+  } catch {
+    return 1
+  }
+}
 
 export function RecoveryView({
   checkouts = [],
@@ -47,38 +56,26 @@ export function RecoveryView({
   const latestCheckout = useMemo(() => [...checkouts].sort((a, b) => dateValue(b) - dateValue(a))[0] ?? null, [checkouts])
   const latestEvent = schedule.find((event) => event.id === latestCheckout?.eventId)
   const nextEvent = getNextEvent(schedule, latestEvent)
-  const [section, setSection] = useState(() => new URLSearchParams(window.location.search).get('view') === 'mobility' ? 'mobility' : 'plan')
   const [routineType, setRoutineType] = useState('session_recovery')
   const [minutes, setMinutes] = useState(10)
   const [customMinutes, setCustomMinutes] = useState('')
   const [equipment, setEquipment] = useState([])
   const [targets, setTargets] = useState([])
+  const [builderStep, setBuilderStep] = useState(readBuilderStep)
   const [savedOpen, setSavedOpen] = useState(false)
   const [selectedSavedId, setSelectedSavedId] = useState(null)
   const [activeRoutine, setActiveRoutine] = useState(null)
   const [activeRoutineRecordId, setActiveRoutineRecordId] = useState(null)
   const [routineOrigin, setRoutineOrigin] = useState('generated')
-  const checkoutPlan = latestCheckout?.recommendation ? {
-    ...latestCheckout.recommendation,
-    generatedAt: latestCheckout.recommendation.generatedAt ?? latestCheckout.createdAt,
-    recordType: 'recovery_plan',
-    sourceCheckoutId: latestCheckout.id,
-  } : null
   const savedPlanRecord = findRecoveryPlanForCheckout(recoveryPlans, latestCheckout?.id)
-  const savedPlan = savedPlanRecord?.plan ? {
+  const savedPlan = isPersonalizedRecoveryPlan(savedPlanRecord?.plan) ? {
     ...savedPlanRecord.plan,
     generatedAt: savedPlanRecord.generatedAt ?? savedPlanRecord.refreshedAt,
     recordType: 'recovery_plan',
     sourceCheckoutId: latestCheckout.id,
   } : null
   const generatedPlanForCheckout = !generatedPlan?.sourceCheckoutId || generatedPlan.sourceCheckoutId === latestCheckout?.id ? generatedPlan : null
-  const currentPlan = savedPlan ?? generatedPlanForCheckout ?? checkoutPlan
-
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    url.searchParams.set('view', section)
-    window.history.replaceState(window.history.state, '', url)
-  }, [section])
+  const currentPlan = savedPlan ?? (isPersonalizedRecoveryPlan(generatedPlanForCheckout) ? generatedPlanForCheckout : null)
 
   useEffect(() => {
     if (!generatedRoutine) return
@@ -86,6 +83,10 @@ export function RecoveryView({
     setActiveRoutineRecordId(null)
     setRoutineOrigin('generated')
   }, [generatedRoutine])
+
+  useEffect(() => {
+    try { globalThis.sessionStorage?.setItem('athlete-reload:recovery-builder-step', String(builderStep)) } catch { /* storage can be unavailable in private contexts */ }
+  }, [builderStep])
 
   const selectedMinutes = customMinutes ? Math.max(5, Math.min(30, Number(customMinutes) || minutes)) : minutes
   const selectedSaved = savedRoutines.find((routine) => routine.id === selectedSavedId)
@@ -114,33 +115,33 @@ export function RecoveryView({
   }
 
   return (
-    <div className="recovery-view" data-tour="recovery-page">
+    <DestinationCanvas description="Check in, address the priorities that matter, and prepare your body for what comes next." id="recovery" title="Recover with intention.">
+      <DestinationSection className="recovery-view" destinationId="recovery" id="context" label="Recovery context">
       <section className="recovery-hero">
         <div>
-          <p className="eyebrow">Recovery</p>
-          <h1>Recover with context. Move with purpose.</h1>
-          <div className="recovery-context-line"><span><small>From</small>{latestEvent?.title ?? latestCheckout?.eventTitle ?? 'Complete checkout to begin'}</span><i aria-hidden="true">→</i><span><small>Next</small>{nextEvent?.title ?? 'No upcoming event'}</span></div>
+          <p className="eyebrow">Recovery status</p>
+          <h2>{currentPlan?.label ?? (latestCheckout ? 'Your session is ready for a recovery plan' : 'Complete checkout to start recovery')}</h2>
+          <p className="recovery-hero-summary">{currentPlan?.summary ?? (latestCheckout ? 'Build priorities from the completed session and the event coming next.' : 'Recovery guidance begins with what actually happened in your session.')}</p>
         </div>
-        <RecoveryHeroVisual />
+        <RecoveryHeroVisual checkout={latestCheckout} priorityCount={getRecoveryPriorities(currentPlan).length} />
+        <RecoveryJourney checkout={latestCheckout} currentPlan={currentPlan} latestEvent={latestEvent} nextEvent={nextEvent} />
       </section>
+      </DestinationSection>
 
-      <div className="recovery-view-toggle" role="tablist" aria-label="Recovery view">
-        <button aria-selected={section === 'plan'} className={section === 'plan' ? 'active' : ''} onClick={() => setSection('plan')} role="tab" type="button">Recovery</button>
-        <button aria-selected={section === 'mobility'} className={section === 'mobility' ? 'active' : ''} onClick={() => setSection('mobility')} role="tab" type="button">Mobility</button>
-      </div>
-
-      {section === 'plan' && (
+      <DestinationSection className="recovery-view" destinationId="recovery" id="priorities" label="Recovery priorities">
         <RecoveryPlanPanel
           checkout={latestCheckout}
           event={latestEvent}
           loading={generationStatus === 'loading'}
           onGenerate={onGenerateRecoveryPlan}
-          onViewMobility={() => { setRoutineType('session_recovery'); setSection('mobility') }}
+          onViewMobility={() => { setRoutineType('session_recovery'); document.getElementById('recovery-mobility')?.scrollIntoView({ behavior: 'smooth' }) }}
           plan={currentPlan}
+          status={generationStatus}
         />
-      )}
+      </DestinationSection>
 
-      {section === 'mobility' && !activeRoutine && (
+      <DestinationSection className="recovery-view" destinationId="recovery" id="mobility" label="Mobility routines">
+      {!activeRoutine && (
         <section className="mobility-builder glass-panel" role="tabpanel">
           <header className="mobility-builder-header">
             <div><p className="eyebrow">Mobility routines</p><h2>Build a routine that fits the moment.</h2><p>Choose a purpose, a real time budget, and only the equipment you actually have.</p></div>
@@ -159,18 +160,30 @@ export function RecoveryView({
           )}
 
           <div className="mobility-steps">
-            <fieldset className="mobility-step"><legend><span>1</span>Select Routine Type</legend><div className="mobility-type-grid">{ROUTINE_TYPES.map((option) => <button aria-pressed={routineType === option.id} className={routineType === option.id ? 'selected' : ''} key={option.id} onClick={() => setRoutineType(option.id)} type="button"><span className="mobility-type-icon"><AppIcon name={option.icon} size={20} /></span><strong>{option.label}</strong><small>{option.description}</small></button>)}</div></fieldset>
-            {routineType === 'custom_mobility' && <fieldset className="mobility-step"><legend>Target areas</legend><div className="mobility-choice-row">{TARGET_OPTIONS.map((target) => <button aria-pressed={targets.includes(target)} className={targets.includes(target) ? 'selected' : ''} key={target} onClick={() => setTargets((current) => current.includes(target) ? current.filter((item) => item !== target) : [...current, target])} type="button">{target}</button>)}</div></fieldset>}
-            <fieldset className="mobility-step"><legend><span>2</span>How much time do you have?</legend><div className="mobility-choice-row">{TIME_OPTIONS.map((value) => <button aria-pressed={!customMinutes && minutes === value} className={!customMinutes && minutes === value ? 'selected' : ''} key={value} onClick={() => { setMinutes(value); setCustomMinutes('') }} type="button">{value} min</button>)}<label className={customMinutes ? 'selected' : ''}>Custom<input aria-label="Custom minutes" inputMode="numeric" max="30" min="5" onChange={(event) => setCustomMinutes(event.target.value)} placeholder="min" type="number" value={customMinutes} /></label></div></fieldset>
-            <fieldset className="mobility-step"><legend><span>3</span>Equipment Available</legend><div className="mobility-choice-row"><button aria-pressed={equipment.length === 0} className={equipment.length === 0 ? 'selected' : ''} onClick={() => setEquipment([])} type="button">Nothing</button>{EQUIPMENT_OPTIONS.map((option) => <button aria-pressed={equipment.includes(option.id)} className={equipment.includes(option.id) ? 'selected' : ''} key={option.id} onClick={() => toggleEquipment(option.id)} type="button">{option.label}</button>)}</div></fieldset>
-            <div className="mobility-generate-row"><span><b>4</b>Ready to build</span><button className="primary-button mobility-generate-button" disabled={mobilityGenerationStatus === 'loading' || (routineType === 'custom_mobility' && targets.length === 0)} onClick={generateRoutine} type="button">{mobilityGenerationStatus === 'loading' ? 'Generating…' : 'Generate Mobility Routine'}</button></div>
+            <div className="mobility-builder-progress" aria-label={`Routine setup, step ${builderStep} of 3`}>
+              {[1, 2, 3].map((step) => <button aria-current={builderStep === step ? 'step' : undefined} className={builderStep >= step ? 'reached' : ''} key={step} onClick={() => step < builderStep && setBuilderStep(step)} type="button"><span>{step}</span><small>{step === 1 ? 'Purpose' : step === 2 ? 'Time' : 'Setup'}</small></button>)}
+            </div>
+
+            {builderStep === 1 && <div className="mobility-step-panel" key="purpose">
+              <fieldset className="mobility-step"><legend>What should this routine help with?</legend><div className="mobility-type-grid">{ROUTINE_TYPES.map((option) => <button aria-pressed={routineType === option.id} className={routineType === option.id ? 'selected' : ''} key={option.id} onClick={() => setRoutineType(option.id)} type="button"><span className="mobility-type-icon"><AppIcon name={option.icon} size={20} /></span><strong>{option.label}</strong><small>{option.description}</small></button>)}</div></fieldset>
+              {routineType === 'custom_mobility' && <fieldset className="mobility-step mobility-target-step"><legend>Choose at least one target area</legend><div className="mobility-choice-row">{TARGET_OPTIONS.map((target) => <button aria-pressed={targets.includes(target)} className={targets.includes(target) ? 'selected' : ''} key={target} onClick={() => setTargets((current) => current.includes(target) ? current.filter((item) => item !== target) : [...current, target])} type="button">{target}</button>)}</div></fieldset>}
+            </div>}
+
+            {builderStep === 2 && <div className="mobility-step-panel" key="time"><fieldset className="mobility-step"><legend>How much time do you actually have?</legend><p className="mobility-step-intro">A shorter routine you can finish is more useful than an ambitious one you skip.</p><div className="mobility-choice-row">{TIME_OPTIONS.map((value) => <button aria-pressed={!customMinutes && minutes === value} className={!customMinutes && minutes === value ? 'selected' : ''} key={value} onClick={() => { setMinutes(value); setCustomMinutes('') }} type="button">{value} min</button>)}<label className={customMinutes ? 'selected' : ''}>Custom<input aria-label="Custom minutes" inputMode="numeric" max="30" min="5" onChange={(event) => setCustomMinutes(event.target.value)} placeholder="min" type="number" value={customMinutes} /></label></div></fieldset></div>}
+
+            {builderStep === 3 && <div className="mobility-step-panel" key="setup"><fieldset className="mobility-step"><legend>What equipment is within reach?</legend><p className="mobility-step-intro">Leave everything unselected for a bodyweight-only sequence.</p><div className="mobility-choice-row"><button aria-pressed={equipment.length === 0} className={equipment.length === 0 ? 'selected' : ''} onClick={() => setEquipment([])} type="button">Nothing</button>{EQUIPMENT_OPTIONS.map((option) => <button aria-pressed={equipment.includes(option.id)} className={equipment.includes(option.id) ? 'selected' : ''} key={option.id} onClick={() => toggleEquipment(option.id)} type="button">{option.label}</button>)}</div></fieldset><div className="mobility-build-summary"><span><AppIcon name="warmup" size={18} /><b>{ROUTINE_TYPES.find((option) => option.id === routineType)?.label}</b></span><span><AppIcon name="fatigue" size={18} /><b>{selectedMinutes} minutes</b></span><span><AppIcon name="folder" size={18} /><b>{equipment.length ? `${equipment.length} item${equipment.length === 1 ? '' : 's'}` : 'No equipment'}</b></span></div></div>}
+
+            <div className="mobility-builder-actions">
+              {builderStep > 1 ? <button className="secondary-button" onClick={() => setBuilderStep((step) => step - 1)} type="button"><AppIcon name="arrow" size={16} />Back</button> : <span />}
+              {builderStep < 3 ? <button className="primary-button" disabled={builderStep === 1 && routineType === 'custom_mobility' && targets.length === 0} onClick={() => setBuilderStep((step) => step + 1)} type="button">Continue<AppIcon name="arrow" size={16} /></button> : <button className="primary-button mobility-generate-button" disabled={mobilityGenerationStatus === 'loading'} onClick={generateRoutine} type="button">{mobilityGenerationStatus === 'loading' ? 'Building routine…' : 'Build my routine'}<AppIcon name="arrow" size={16} /></button>}
+            </div>
             {mobilityGenerationStatus === 'error' && <p className="recovery-error">The routine could not be generated. Try again when your connection is available.</p>}
             {recentCompletion?.completedAt && <p className="recovery-context-note">Last mobility routine completed {formatCompletionRecency(recentCompletion.completedAt)}.</p>}
           </div>
         </section>
       )}
 
-      {section === 'mobility' && activeRoutine && (
+      {activeRoutine && (
         <MobilityRoutinePlayer
           equipmentAvailable={equipment}
           latestCheckout={latestCheckout}
@@ -185,40 +198,62 @@ export function RecoveryView({
           routineRecordId={activeRoutineRecordId}
         />
       )}
-    </div>
+      </DestinationSection>
+    </DestinationCanvas>
   )
 }
 
-function RecoveryHeroVisual() {
+function RecoveryHeroVisual({ checkout, priorityCount }) {
   return <div className="recovery-hero-visual" aria-hidden="true">
     <div className="recovery-orbit recovery-orbit-outer"><span /></div>
     <div className="recovery-orbit recovery-orbit-inner"><span /></div>
-    <div className="recovery-visual-core"><AppIcon name="recovery" size={34} /><strong>Reset</strong><small>refuel · restore · reload</small></div>
-    <span className="recovery-visual-chip recovery-chip-water"><AppIcon name="water" size={17} />Hydrate</span>
-    <span className="recovery-visual-chip recovery-chip-sleep"><AppIcon name="sleep" size={17} />Sleep</span>
-    <span className="recovery-visual-chip recovery-chip-fuel"><AppIcon name="fuel" size={17} />Refuel</span>
+    <div className="recovery-visual-core"><AppIcon name="recovery" size={34} /><strong>{priorityCount || 'Ready'}</strong><small>{priorityCount ? `priorit${priorityCount === 1 ? 'y' : 'ies'}` : checkout ? 'checkout saved' : 'checkout needed'}</small></div>
+    {checkout && <>
+      <span className="recovery-visual-chip recovery-chip-water"><AppIcon name="sessions" size={17} />{checkout.actualMinutes ?? 0} min</span>
+      <span className="recovery-visual-chip recovery-chip-sleep"><AppIcon name="performance" size={17} />{checkout.difficulty ?? 0}/10 effort</span>
+      <span className="recovery-visual-chip recovery-chip-fuel"><AppIcon name="fatigue" size={17} />{checkout.postSoreness ?? 0}/5 sore</span>
+    </>}
   </div>
 }
 
-function RecoveryPlanPanel({ checkout, event, loading, onGenerate, onViewMobility, plan }) {
-  const [planTab, setPlanTab] = useState('priorities')
+function RecoveryJourney({ checkout, currentPlan, latestEvent, nextEvent }) {
+  return <div className="recovery-journey" aria-label="Recovery runway">
+    <article className={checkout ? 'complete' : 'empty'}>
+      <span>01</span><div><small>Completed session</small><strong>{latestEvent?.title ?? checkout?.eventTitle ?? 'Checkout needed'}</strong><p>{checkout ? formatCheckoutDate(checkout.date) : 'Finish checkout to add real session context.'}</p></div>
+    </article>
+    <i aria-hidden="true"><AppIcon name="arrow" size={18} /></i>
+    <article className={currentPlan ? 'current' : 'learning'}>
+      <span>02</span><div><small>Current response</small><strong>{currentPlan?.label ?? 'Waiting for your response'}</strong><p>{currentPlan ? `${getRecoveryPriorities(currentPlan).length} actions prioritized` : 'No recovery readings are being assumed.'}</p></div>
+    </article>
+    <i aria-hidden="true"><AppIcon name="arrow" size={18} /></i>
+    <article className={nextEvent ? 'upcoming' : 'empty'}>
+      <span>03</span><div><small>What comes next</small><strong>{nextEvent?.title ?? 'No upcoming event'}</strong><p>{nextEvent ? formatCheckoutDate(nextEvent.date) : 'Your plan can stay recovery-led.'}</p></div>
+    </article>
+  </div>
+}
+
+function RecoveryPlanPanel({ checkout, event, loading, onGenerate, onViewMobility, plan, status }) {
   const sections = plan?.reportSections ?? []
   const priorities = getRecoveryPriorities(plan)
   const detailSections = sections.filter((section) => section.id !== 'recovery-priorities')
+  const actionWindows = priorities.length ? [
+    { label: 'Do now', items: priorities.slice(0, 1), tone: 'now' },
+    { label: 'Coming up', items: priorities.length > 2 ? priorities.slice(1, -1) : [], tone: 'soon' },
+    { label: 'Before the next session', items: priorities.length > 1 ? priorities.slice(-1) : [], tone: 'next' },
+  ] : []
   return <div className="recovery-plan-stack">
     {checkout && !plan && <CheckoutContext checkout={checkout} event={event} />}
-    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery Plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete Checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p></div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build Recovery Plan'}</button></section>}
-    {plan && <section className="recovery-plan-panel recovery-plan-only glass-panel"><header><div><p className="eyebrow"><AppIcon name="status" size={15} />Recovery plan ready</p><h2>{plan.label ?? 'Your post-event priorities'}</h2><p>{plan.summary}</p></div><span>{plan.generatedAt ? format(parseISO(plan.generatedAt), 'MMM d · h:mm a') : 'Current plan'}</span></header>
-      <div className="recovery-plan-tabs" role="tablist" aria-label="Recovery plan sections">
-        <button aria-controls="recovery-priorities-panel" aria-selected={planTab === 'priorities'} className={planTab === 'priorities' ? 'active' : ''} onClick={() => setPlanTab('priorities')} role="tab" type="button"><AppIcon name="spark" size={17} />Priorities</button>
-        <button aria-controls="recovery-details-panel" aria-selected={planTab === 'details'} className={planTab === 'details' ? 'active' : ''} onClick={() => setPlanTab('details')} role="tab" type="button"><AppIcon name="report" size={17} />Plan details</button>
-        <button aria-controls="recovery-context-panel" aria-selected={planTab === 'context'} className={planTab === 'context' ? 'active' : ''} onClick={() => setPlanTab('context')} role="tab" type="button"><AppIcon name="sessions" size={17} />Session context</button>
-      </div>
-      {planTab === 'priorities' && <div className="recovery-plan-tab-panel" id="recovery-priorities-panel" role="tabpanel"><div className="recovery-priority-visual"><span><AppIcon name="recovery" size={25} /></span><div><strong>Start here</strong><small>Your highest-value actions from this session.</small></div></div>{priorities.length > 0 ? <div className="recovery-priority-list"><strong>{priorities.length} priorities</strong><ol>{priorities.map((priority) => <li key={priority}>{priority}</li>)}</ol></div> : <p className="recovery-empty-copy">Follow the plan details and recheck how you feel before your next session.</p>}</div>}
-      {planTab === 'details' && <div className="recovery-plan-tab-panel recovery-accordion" id="recovery-details-panel" role="tabpanel">{detailSections.length ? detailSections.map((section, index) => <RecoveryDetailCard initiallyOpen={index === 0} key={section.id} section={section} />) : <p className="recovery-empty-copy">The most important guidance is summarized in Priorities.</p>}</div>}
-      {planTab === 'context' && <div className="recovery-plan-tab-panel" id="recovery-context-panel" role="tabpanel"><CheckoutContext checkout={checkout} event={event} embedded /><details className="recovery-context-disclosure"><summary>What shaped this plan <AppIcon name="chevron" size={17} /></summary><p>{plan.contextFactors?.length ? plan.contextFactors.join(' · ') : 'Your completed session, current fatigue and soreness, pain response, and next scheduled event.'}</p></details></div>}
+    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p>{status === 'error' && <p className="recovery-error" role="status">We couldn’t prepare personalized recovery guidance right now. Your checkout is saved, and you can try again in a moment.</p>}</div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build recovery plan'}</button></section>}
+    {plan && <section className="recovery-plan-panel recovery-plan-only glass-panel"><header><div><p className="eyebrow"><AppIcon name="status" size={15} />Current recovery protocol</p><h2>Start with these actions</h2></div><span>{plan.generatedAt ? format(parseISO(plan.generatedAt), 'MMM d · h:mm a') : 'Current plan'}</span></header>
+      <div className="recovery-plan-tab-panel" id="recovery-priorities-panel"><div className="recovery-priority-visual"><span><AppIcon name="recovery" size={25} /></span><div><strong>Highest value first</strong><small>Actions are ordered from the latest session and what comes next.</small></div></div>{priorities.length > 0 ? <div className="recovery-action-windows">{actionWindows.map((window) => <article className={`recovery-action-window ${window.tone}`} key={window.label}><span>{window.label}</span>{window.items.length ? <ul>{window.items.map((priority) => <li key={priority}>{priority}</li>)}</ul> : <p>No additional action is called out in this window.</p>}</article>)}</div> : <p className="recovery-empty-copy">Recheck how you feel before your next session.</p>}</div>
+      {detailSections.length > 0 && <div className="recovery-plan-tab-panel recovery-accordion" id="recovery-details-panel">{detailSections.map((section, index) => <RecoveryDetailCard initiallyOpen={index === 0} key={section.id} section={section} />)}</div>}
+      <div className="recovery-plan-tab-panel recovery-context-panel" id="recovery-context-panel"><CheckoutContext checkout={checkout} event={event} embedded /><details className="recovery-context-disclosure"><summary>What shaped this plan <AppIcon name="chevron" size={17} /></summary><p>{plan.contextFactors?.length ? plan.contextFactors.join(' · ') : 'Your completed session, current fatigue and soreness, pain response, and next scheduled event.'}</p></details></div>
       <footer className="recovery-plan-actions"><span><AppIcon name="shield" size={16} />Saved for this checkout</span><button className="recovery-plan-mobility-button" onClick={onViewMobility} type="button">View Mobility<AppIcon name="arrow" size={17} /></button></footer></section>}
   </div>
+}
+
+function isPersonalizedRecoveryPlan(plan) {
+  return Boolean(plan && (plan.generationSource === 'ai' || ['personalized', 'gemini', 'openrouter'].includes(plan._source)))
 }
 
 function RecoveryDetailCard({ initiallyOpen, section }) {
@@ -227,7 +262,7 @@ function RecoveryDetailCard({ initiallyOpen, section }) {
 
   if (!items.length) return <article className="recovery-detail-static">{heading}</article>
 
-  return <details defaultOpen={initiallyOpen}><summary>{heading}<AppIcon name="chevron" size={18} /></summary><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></details>
+  return <details open={initiallyOpen || undefined}><summary>{heading}<AppIcon name="chevron" size={18} /></summary><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></details>
 }
 
 function CheckoutContext({ checkout, embedded = false, event }) {
@@ -410,7 +445,7 @@ function MobilityRoutinePlayer({ equipmentAvailable, latestCheckout, latestEvent
         </div>
       </div>
     </article>
-    {hurtOpen && <div className="modal-backdrop" onClick={() => setHurtOpen(false)}><section className="event-modal routine-hurt-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><p className="eyebrow">Stop this movement</p><h2>This should not hurt.</h2><p>The timer is paused. Add a short note so this movement and similar remaining options can be stopped.</p><label>Where?<input onChange={(event) => setPainDetail((value) => ({ ...value, area: event.target.value }))} value={painDetail.area} /></label><label>What does it feel like?<select onChange={(event) => setPainDetail((value) => ({ ...value, type: event.target.value }))} value={painDetail.type}><option value="">Choose</option><option>Sharp</option><option>Aching</option><option>Pulling</option><option>Unstable</option><option>Numb or tingling</option></select></label><label>Pain level<select onChange={(event) => setPainDetail((value) => ({ ...value, severity: event.target.value }))} value={painDetail.severity}><option value="">Optional</option>{Array.from({ length: 10 }, (_, value) => <option key={value + 1}>{value + 1}</option>)}</select></label><div className="routine-hurt-actions"><button className="secondary-button" onClick={() => setHurtOpen(false)} type="button">Cancel</button><button className="primary-button" onClick={submitPain} type="button">Stop and Skip</button></div></section></div>}
+    {hurtOpen && <Dialog className="routine-hurt-overlay" eyebrow="Stop this movement" onClose={() => setHurtOpen(false)} open title="This should not hurt."><section className="routine-hurt-modal"><p>The timer is paused. Add a short note so this movement and similar remaining options can be stopped.</p><label>Where?<input onChange={(event) => setPainDetail((value) => ({ ...value, area: event.target.value }))} value={painDetail.area} /></label><label>What does it feel like?<select onChange={(event) => setPainDetail((value) => ({ ...value, type: event.target.value }))} value={painDetail.type}><option value="">Choose</option><option>Sharp</option><option>Aching</option><option>Pulling</option><option>Unstable</option><option>Numb or tingling</option></select></label><label>Pain level<select onChange={(event) => setPainDetail((value) => ({ ...value, severity: event.target.value }))} value={painDetail.severity}><option value="">Optional</option>{Array.from({ length: 10 }, (_, value) => <option key={value + 1}>{value + 1}</option>)}</select></label><div className="routine-hurt-actions"><button className="secondary-button" onClick={() => setHurtOpen(false)} type="button">Cancel</button><button className="primary-button" onClick={submitPain} type="button">Stop and skip</button></div></section></Dialog>}
   </section>
 }
 
@@ -459,4 +494,4 @@ function formatCue(value) { const text = String(value ?? '').trim().replace(/\s+
 function dateValue(item) { return new Date(item?.createdAt ?? `${item?.date ?? '1970-01-01'}T12:00:00`).getTime() }
 function formatCheckoutDate(date) { return date ? format(parseISO(`${date}T12:00:00`), 'MMM d, yyyy') : '' }
 function formatCompletionRecency(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'recently' : format(date, 'MMM d · h:mm a') }
-function getNextEvent(schedule, currentEvent) { const current = currentEvent ? new Date(`${currentEvent.date}T${currentEvent.time ?? '12:00'}`).getTime() : Date.now(); return [...schedule].filter((event) => new Date(`${event.date}T${event.time ?? '12:00'}`).getTime() > current).sort((a, b) => new Date(`${a.date}T${a.time ?? '12:00'}`) - new Date(`${b.date}T${b.time ?? '12:00'}`))[0] ?? null }
+function getNextEvent(schedule, currentEvent) { const current = Math.max(Date.now(), currentEvent ? new Date(`${currentEvent.date}T${currentEvent.time ?? '12:00'}`).getTime() : 0); return [...schedule].filter((event) => new Date(`${event.date}T${event.time ?? '12:00'}`).getTime() > current).sort((a, b) => new Date(`${a.date}T${a.time ?? '12:00'}`) - new Date(`${b.date}T${b.time ?? '12:00'}`))[0] ?? null }

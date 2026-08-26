@@ -1,15 +1,18 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { format, subDays } from 'date-fns'
 import { OnboardingFlow } from './components/OnboardingFlow'
 import { GuidedTour } from './components/GuidedTour'
 import { CheckoutModal } from './components/CheckoutModal'
-import { AccountPrivacyView } from './components/AccountPrivacyView'
 import { AgeGate } from './components/AgeGate'
 import { AthleteProfileModal } from './components/AthleteProfileModal'
 import { AiDecisionModal, CheckoutAiModal } from './components/AiDecisionModal'
 import { DialogShell } from './components/DialogShell'
+import { Dialog, Menu } from './components/overlays/OverlayPrimitives'
+import { AppIcon } from './components/AppIcon'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { LiquidNavigation } from './components/LiquidNavigation'
+import { ThemeControl } from './components/ThemeControl'
 import {
   checkInDefaults,
   associations as initialAssociations,
@@ -17,17 +20,22 @@ import {
   todayLabel,
 } from './data/appData'
 import appLogo from './assets/athlete-reload-logo-transparent.png'
+import { loadStyles } from './styles/load'
+
+function loadStyledModule(styleName, moduleLoader) {
+  return Promise.all([loadStyles(styleName), moduleLoader()]).then(([, module]) => module)
+}
 
 const viewLoaders = {
-  Home: () => import('./components/HomeView'),
-  History: () => import('./components/HistoryView'),
-  Nutrition: () => import('./components/NutritionView'),
-  Recovery: () => import('./components/RecoveryView'),
-  Schedule: () => import('./components/ScheduleView'),
+  Home: () => loadStyledModule('today', () => import('./components/HomeView')),
+  History: () => loadStyledModule('progress', () => import('./components/HistoryView')),
+  Nutrition: () => loadStyledModule('fuel', () => import('./components/NutritionView')),
+  Recovery: () => loadStyledModule('recovery', () => import('./components/RecoveryView')),
+  Schedule: () => loadStyledModule('schedule', () => import('./components/ScheduleView')),
 }
 let authGatePromise
 function loadAuthGate() {
-  authGatePromise ??= import('./components/AuthGate')
+  authGatePromise ??= loadStyledModule('auth', () => import('./components/AuthGate'))
   return authGatePromise
 }
 const viewModules = Object.fromEntries(Object.entries(viewLoaders).map(([key, load]) => [key, { load, promise: null }]))
@@ -41,7 +49,8 @@ const HistoryView = lazy(() => loadView('History').then((module) => ({ default: 
 const NutritionView = lazy(() => loadView('Nutrition').then((module) => ({ default: module.NutritionView })))
 const RecoveryView = lazy(() => loadView('Recovery').then((module) => ({ default: module.RecoveryView })))
 const ScheduleView = lazy(() => loadView('Schedule').then((module) => ({ default: module.ScheduleView })))
-const CheckInView = lazy(() => import('./components/CheckInView').then((module) => ({ default: module.CheckInView })))
+const CheckInView = lazy(() => loadStyledModule('checkIn', () => import('./components/CheckInView')).then((module) => ({ default: module.CheckInView })))
+const AccountPrivacyView = lazy(() => loadStyledModule('account', () => import('./components/AccountPrivacyView')).then((module) => ({ default: module.AccountPrivacyView })))
 const AuthGate = lazy(() => loadAuthGate().then((module) => ({ default: module.AuthGate })))
 import {
   clearCheckIns,
@@ -78,9 +87,9 @@ import {
   saveTournamentWithGames,
   saveCheckInWithPainReports,
   saveCheckoutWithPainReports,
-} from './lib/athleteData'
+} from './repositories'
 import { generateAiRecommendation } from './lib/aiRecommendations'
-import { buildAthleteContext, buildFallbackRecommendation } from './lib/recommendationContext'
+import { buildAthleteContext } from './lib/recommendationContext'
 import { mergeAiExplanation } from './domain/contracts'
 import { getAgeAccess } from './domain/age'
 import { getCheckoutRecommendation } from './domain/checkoutRecommendation'
@@ -90,6 +99,7 @@ import { createValidatedMobilityRoutine, filterMovementCatalog, normalizeRoutine
 import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from './domain/recovery/recoveryPlanIdentity'
 import { useAthleteSnapshotController } from './features/app/useAthleteSnapshotController'
 import { displayPreferenceDefaults, normalizeDisplayPreferences } from './lib/displayPreferences'
+import { applyTheme, persistTheme, readStoredTheme } from './lib/theme'
 import { getSportContext } from './data/sportProfiles'
 import { hasSupabaseConfig, supabase } from './lib/supabaseClient'
 import { bodyPainAreas, getPainReportsFromMap, getPainReportsWithResolutions, getPrimaryPainArea, normalizePainMapScale } from './data/bodyPainMap'
@@ -102,37 +112,39 @@ import { canPersistGuestState, clearUserStorage, loadSavedState, saveState } fro
 import { getEventDisplayName, isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from './utils/events'
 import { getCheckInPreparationContext } from './utils/eventFuelContext'
 import { fluidOuncesToMilliliters, inchesToCentimeters, poundsToKilograms } from './utils/units'
-import { useModalAccessibility } from './hooks/useModalAccessibility'
 import { shouldRestartStartupForAuthEvent, shouldShowStartupLoader } from './lib/startupFlow'
 import { clearAccountDrafts, clearDraft, loadDraft, saveDraft } from './utils/draftStorage'
-import './App.css'
-import './styles/tokens.css'
-import './styles/primitives.css'
-import './styles/ui-production.css'
-import './styles/shell-rework.css'
+import { getRoutePreset } from './lib/motionPresets'
 
 const views = [
   {
     icon: 'home',
-    label: 'Home',
+    key: 'Home',
+    label: 'Today',
   },
   {
     icon: 'nutrition',
-    label: 'Nutrition',
+    key: 'Nutrition',
+    label: 'Fuel',
   },
   {
     icon: 'recovery',
+    key: 'Recovery',
     label: 'Recovery',
   },
   {
     icon: 'calendar',
+    key: 'Schedule',
     label: 'Schedule',
   },
   {
     icon: 'trend',
-    label: 'History',
+    key: 'History',
+    label: 'Progress',
   },
 ]
+
+const viewLabels = Object.fromEntries(views.map((view) => [view.key, view.label]))
 
 const privacyDefaults = {
   aiPersonalizationEnabled: true,
@@ -276,6 +288,10 @@ function normalizeFivePointValue(value, fallback = 1) {
   return Math.max(0, Math.min(5, Math.round(number)))
 }
 
+function isAiGeneratedRecoveryPlan(plan) {
+  return Boolean(plan && (plan.generationSource === 'ai' || ['personalized', 'gemini', 'openrouter'].includes(plan._source)))
+}
+
 function normalizeCheckInScales(checkIn) {
   return {
     ...checkIn,
@@ -324,17 +340,18 @@ function applyPainMapToCheckIn(checkIn) {
   const primaryArea = getPrimaryPainArea(checkIn.painMap)
   const severity = primaryArea?.severity ?? 0
   const pain = severity > 0 ? Math.max(1, Math.min(10, Math.round(severity))) : 0
+  const primaryDetails = pain > 0 ? checkIn.painDetails?.[primaryArea?.id] ?? {} : {}
 
   return normalizeCheckInScales({
     ...checkIn,
-    affectedMovement: pain > 0 ? checkIn.affectedMovement : null,
-    hurtsWhen: pain > 0 ? checkIn.hurtsWhen : null,
-    injuryType: pain > 0 ? checkIn.injuryType : null,
+    affectedMovement: pain > 0 ? primaryDetails.affectedMovement ?? checkIn.affectedMovement : null,
+    hurtsWhen: pain > 0 ? primaryDetails.hurtsWhen ?? checkIn.hurtsWhen : null,
+    injuryType: pain > 0 ? primaryDetails.injuryType ?? checkIn.injuryType : null,
     location: pain > 0 ? primaryArea.recommendationLocation : null,
     pain,
     painDetails: pain > 0 ? checkIn.painDetails : {},
-    painTrend: pain > 0 ? checkIn.painTrend : null,
-    painType: pain > 0 ? checkIn.painType : null,
+    painTrend: pain > 0 ? primaryDetails.painTrend ?? checkIn.painTrend : null,
+    painType: pain > 0 ? primaryDetails.painType ?? checkIn.painType : null,
   })
 }
 
@@ -354,12 +371,16 @@ function checkInFromHistoryEntry(entry, fallback) {
     location: entry.location,
     notes: entry.note ?? '',
     pain: entry.pain,
+    painConcern: Number(entry.pain) > 0 || Object.values(entry.painMap ?? {}).some((value) => Number(value) > 0),
+    painDetails: entry.painDetails ?? {},
     painMap: entry.painMap ?? fallback.painMap,
     painType: entry.painType,
+    painTrend: entry.painTrend,
     sleep: entry.sleep,
     sleepQuality: entry.sleepQuality,
     soreness: entry.soreness,
     stress: entry.stress,
+    symptomConcern: Number(entry.illnessSymptoms) > 0,
   })
 }
 
@@ -715,10 +736,14 @@ function App() {
   const [isEditingToday, setIsEditingToday] = useState(false)
   const [selectedCheckInEventId, setSelectedCheckInEventId] = useState(null)
   const [activeView, setActiveView] = useState(() => normalizeDisplayPreferences(savedState?.privacyPreferences?.display).defaultView)
+  const previousActiveViewRef = useRef(activeView)
+  const reduceMotion = useReducedMotion()
+  const routePreset = getRoutePreset(previousActiveViewRef.current, activeView, reduceMotion)
   const [checkoutEvent, setCheckoutEvent] = useState(null)
   const [submittedRecommendation, setSubmittedRecommendation] = useState(null)
   const [submittedRecommendationStatus, setSubmittedRecommendationStatus] = useState('local')
-  const [checkInAiError, setCheckInAiError] = useState('')
+  const [guidanceNotice, setGuidanceNotice] = useState('')
+  const [persistenceNotice, setPersistenceNotice] = useState('')
   const [generatedRecoveryPlan, setGeneratedRecoveryPlan] = useState(null)
   const [generatedMobilityRoutine, setGeneratedMobilityRoutine] = useState(null)
   const [recoveryPlanStatus, setRecoveryPlanStatus] = useState('idle')
@@ -734,9 +759,6 @@ function App() {
   const [isMobileAccountMenuOpen, setIsMobileAccountMenuOpen] = useState(false)
   const [isSignOutConfirmOpen, setIsSignOutConfirmOpen] = useState(false)
   const [isRestrictedDataControlsOpen, setIsRestrictedDataControlsOpen] = useState(false)
-  const recommendationDialogRef = useModalAccessibility(Boolean(submittedRecommendation), () => setSubmittedRecommendation(null))
-  const aiErrorDialogRef = useModalAccessibility(Boolean(checkInAiError), () => setCheckInAiError(''))
-  const mobileAccountMenuRef = useModalAccessibility(isMobileAccountMenuOpen, () => setIsMobileAccountMenuOpen(false))
   const [isAthleteProfileOpen, setIsAthleteProfileOpen] = useState(false)
   const sentReminderKeysRef = useRef(new Set())
   const [checkIn, setCheckIn] = useState(() => normalizeCheckInScales(savedState?.checkIn ?? checkInDefaults))
@@ -752,9 +774,14 @@ function App() {
   const [tournaments, setTournaments] = useState(savedState?.tournaments ?? [])
   const [dailyWellness, setDailyWellness] = useState(() => normalizeWellnessUnits(savedState?.dailyWellness ?? ({ date: getTodayIso(), hydrationMl: 0, nutritionEntries: [] })))
   const [nutritionHistory, setNutritionHistory] = useState(() => (savedState?.nutritionHistory ?? []).map(normalizeWellnessUnits))
-  const [privacyPreferences, setPrivacyPreferences] = useState(
-    { ...privacyDefaults, ...savedState?.privacyPreferences, display: normalizeDisplayPreferences(savedState?.privacyPreferences?.display, savedState?.athleteProfile?.unitSystem) },
-  )
+  const [privacyPreferences, setPrivacyPreferences] = useState(() => ({
+    ...privacyDefaults,
+    ...savedState?.privacyPreferences,
+    display: normalizeDisplayPreferences({
+      ...savedState?.privacyPreferences?.display,
+      theme: savedState?.privacyPreferences?.display?.theme ?? readStoredTheme(),
+    }, savedState?.athleteProfile?.unitSystem),
+  }))
   const [associations, setAssociations] = useState(savedState?.associations ?? initialAssociations)
   const [eventTemplates, setEventTemplates] = useState(savedState?.eventTemplates ?? [])
   const [schedule, setSchedule] = useState(
@@ -766,6 +793,12 @@ function App() {
   const isSupabaseSession = Boolean(supabase && session?.user?.id && isAppUnlocked)
   resetAccountStateRef.current = resetAccountState
   const todayIso = getTodayIso()
+
+  useEffect(() => {
+    persistTheme(displayPreferences.theme)
+    applyTheme(displayPreferences.theme)
+  }, [displayPreferences.theme])
+
   const todayEvents = useMemo(
     () => sortScheduleEvents(schedule.filter((event) => event.date === todayIso)),
     [schedule, todayIso],
@@ -926,6 +959,10 @@ function App() {
     () => getAthleteInsights({ history, checkouts, painReports, recoveryCompletions }),
     [checkouts, history, painReports, recoveryCompletions],
   )
+
+  useEffect(() => {
+    previousActiveViewRef.current = activeView
+  }, [activeView])
 
   useEffect(() => {
     if (!session?.user || !athleteProfile?.athleteId) return
@@ -1155,7 +1192,10 @@ function App() {
     setTournaments(data.tournaments)
     setDailyWellness(data.wellness ?? { date: todayIso, hydrationMl: 0, nutritionEntries: [] })
     setNutritionHistory(data.wellnessHistory ?? [])
-    const display = normalizeDisplayPreferences(preferences.display, profile?.unitSystem)
+    const display = normalizeDisplayPreferences({
+      ...preferences.display,
+      theme: preferences.display?.theme ?? readStoredTheme(),
+    }, profile?.unitSystem)
     setPrivacyPreferences({ ...privacyDefaults, ...preferences, display })
     setActiveView(display.defaultView)
     setAthleteProfile(profile)
@@ -1264,12 +1304,16 @@ function App() {
     }))
   }
 
-  async function saveCheckIn(quickDraft = null) {
+  async function saveCheckIn(submission = null) {
     if (isSavingCheckIn) return
 
-    const validQuickDraft = quickDraft?.inputMethod === 'quick' ? quickDraft : null
+    const validQuickDraft = submission?.inputMethod === 'quick' ? submission : null
+    const formDefaults = submission?.inputMethod === 'form-defaults'
+      ? Object.fromEntries(Object.entries(submission).filter(([field]) => field !== 'inputMethod'))
+      : null
 
-    setCheckInAiError('')
+    setGuidanceNotice('')
+    setPersistenceNotice('')
     setIsSavingCheckIn(true)
 
     const previousEntry = isEditingToday
@@ -1298,7 +1342,9 @@ function App() {
 
     const rawSavedCheckIn = validQuickDraft
       ? { ...scheduleDrivenCheckIn, ...validQuickDraft }
-      : scheduleDrivenCheckIn
+      : formDefaults
+        ? { ...scheduleDrivenCheckIn, ...formDefaults }
+        : scheduleDrivenCheckIn
     const savedCheckIn = {
       ...rawSavedCheckIn,
       painMap: normalizePainMapScale(rawSavedCheckIn.painMap, rawSavedCheckIn.pain),
@@ -1310,7 +1356,7 @@ function App() {
       baselineSampleSize: baseline.sampleSize,
     })
     let finalRecommendation = savedCheckIn.quickRecommendation
-      ? mergeAiExplanation(deterministicRecommendation, savedCheckIn.quickRecommendation)
+      ? { ...mergeAiExplanation(deterministicRecommendation, savedCheckIn.quickRecommendation, { requestType: 'quick_checkin' }), _source: savedCheckIn.quickRecommendation._source }
       : deterministicRecommendation
     let finalRecommendationStatus = savedCheckIn.quickRecommendation ? 'ai' : 'local'
     let deterministicSave = null
@@ -1336,6 +1382,7 @@ function App() {
       } catch (error) {
         console.error(error)
         setDataStatus('error')
+        setPersistenceNotice('We couldn’t save your check-in right now. Your answers are still here, so check your connection and try again.')
         setIsSavingCheckIn(false)
         return
       }
@@ -1387,13 +1434,13 @@ function App() {
           deterministicRecommendation,
           scheduleContext,
         }, { personalize: privacyPreferences.aiPersonalizationEnabled !== false })
-        finalRecommendation = mergeAiExplanation(deterministicRecommendation, aiRecommendation)
+        finalRecommendation = { ...mergeAiExplanation(deterministicRecommendation, aiRecommendation, { requestType: 'check_in' }), _source: aiRecommendation._source }
         finalRecommendationStatus = 'ai'
       } catch (error) {
         console.error('Check-in AI recommendation failed', error)
         finalRecommendation = deterministicRecommendation
         finalRecommendationStatus = 'local'
-        setCheckInAiError('Your check-in was saved, but the AI event plan could not be generated. Please try again from this check-in.')
+        setGuidanceNotice('Your check-in is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
       }
     }
 
@@ -1450,6 +1497,7 @@ function App() {
       } catch (error) {
         console.error(error)
         setDataStatus('error')
+        setGuidanceNotice('Your check-in is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
         setIsSavingCheckIn(false)
         return
       }
@@ -2007,9 +2055,9 @@ function App() {
     const nextScheduledEvent = getNextScheduledEvent(schedule, event)
     const deterministicRecommendation = getCheckoutRecommendation(checkout, event, nextScheduledEvent)
     let finalRecommendation = existingCheckout?.recommendation
-      ? mergeAiExplanation(deterministicRecommendation, existingCheckout.recommendation)
+      ? mergeAiExplanation(deterministicRecommendation, existingCheckout.recommendation, { requestType: 'post_checkout' })
       : deterministicRecommendation
-    let finalRecommendationStatus = existingCheckout?.recommendation?._source === 'gemini' ? 'ai' : 'local'
+    let finalRecommendationStatus = existingCheckout?.recommendation?._source && existingCheckout.recommendation._source !== 'deterministic_fallback' ? 'ai' : 'local'
     let deterministicSave = null
 
     if (isSupabaseSession) {
@@ -2064,12 +2112,13 @@ function App() {
           scheduleContext,
           sportContext: getSportContext({ athleteProfile, event, workload: checkout.sportWorkload }),
         }, { personalize: privacyPreferences.aiPersonalizationEnabled !== false })
-        finalRecommendation = mergeAiExplanation(deterministicRecommendation, aiRecommendation)
+        finalRecommendation = { ...mergeAiExplanation(deterministicRecommendation, aiRecommendation, { requestType: 'post_checkout' }), _source: aiRecommendation._source }
         finalRecommendationStatus = 'ai'
       } catch (error) {
         console.error(error)
         finalRecommendation = deterministicRecommendation
         finalRecommendationStatus = 'local'
+        setGuidanceNotice('Your checkout is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
       }
     }
 
@@ -2141,9 +2190,11 @@ function App() {
       await new Promise((resolve) => window.setTimeout(resolve, 1000))
       setCheckoutEvent(null)
       setActiveView('Home')
-      setSubmittedRecommendation(finalRecommendation)
-      setSubmittedRecommendationStatus(finalRecommendationStatus)
-      setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+      if (finalRecommendationStatus === 'ai') {
+        setSubmittedRecommendation(finalRecommendation)
+        setSubmittedRecommendationStatus('ai')
+        setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+      }
       return
     }
 
@@ -2189,9 +2240,11 @@ function App() {
     await new Promise((resolve) => window.setTimeout(resolve, 1000))
     setCheckoutEvent(null)
     setActiveView('Home')
-    setSubmittedRecommendation(finalRecommendation)
-    setSubmittedRecommendationStatus(finalRecommendationStatus)
-    setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+    if (finalRecommendationStatus === 'ai') {
+      setSubmittedRecommendation(finalRecommendation)
+      setSubmittedRecommendationStatus('ai')
+      setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+    }
   }
 
   async function persistLivingRecoveryPlan(plan, checkout, completedEvent, upcomingEvent, actionStatuses = {}) {
@@ -2233,24 +2286,29 @@ function App() {
   }
 
   async function ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent, sourceStatus = 'local') {
-    if (!recommendation || !checkout?.id) return null
+    if (!recommendation || !checkout?.id || sourceStatus !== 'ai') return null
     generatedRecoveryCheckoutIdsRef.current.add(checkout.id)
     const existing = findRecoveryPlanForCheckout(recoveryPlans, checkout.id)
-    if (existing?.plan) {
+    if (isAiGeneratedRecoveryPlan(existing?.plan)) {
       setGeneratedRecoveryPlan({ ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: checkout.id })
       setRecoveryPlanStatus('saved')
       return existing
     }
 
-    const recoveryPlan = createCheckoutRecoveryPlan(recommendation, checkout)
+    const recoveryPlan = { ...createCheckoutRecoveryPlan(recommendation, checkout), generationSource: 'ai' }
     setGeneratedRecoveryPlan(recoveryPlan)
-    setRecoveryPlanStatus(sourceStatus === 'ai' ? 'ai' : 'local')
-    return persistLivingRecoveryPlan(recoveryPlan, checkout, completedEvent, upcomingEvent, {
-      fueling: 'pending', hydration: 'pending', sleep: 'pending',
-    }).catch((error) => {
+    setRecoveryPlanStatus('ai')
+    try {
+      return await persistLivingRecoveryPlan(recoveryPlan, checkout, completedEvent, upcomingEvent, {
+        fueling: 'pending', hydration: 'pending', sleep: 'pending',
+      })
+    } catch (error) {
       console.warn('Unable to persist the checkout recovery plan.', error)
+      setGeneratedRecoveryPlan(null)
+      setRecoveryPlanStatus('error')
+      setGuidanceNotice('Your checkout is saved, but the recovery plan could not be saved right now. Please try building it again in a moment.')
       return null
-    })
+    }
   }
 
   async function generateRecoveryContent({ kind = 'recovery_plan', equipmentAvailable = [], routineType = 'session_recovery', targetBodyParts = [], timeAvailableMinutes = 10 } = {}) {
@@ -2307,22 +2365,12 @@ function App() {
 
     if (!isMobility && contextCheckout) {
       const existing = findRecoveryPlanForCheckout(recoveryPlans, contextCheckout.id)
-      if (generatedRecoveryPlan?.sourceCheckoutId === contextCheckout.id) return generatedRecoveryPlan
-      if (existing?.plan) {
+      if (generatedRecoveryPlan?.sourceCheckoutId === contextCheckout.id && isAiGeneratedRecoveryPlan(generatedRecoveryPlan)) return generatedRecoveryPlan
+      if (isAiGeneratedRecoveryPlan(existing?.plan)) {
         const savedPlan = { ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: contextCheckout.id }
         setGeneratedRecoveryPlan(savedPlan)
         setRecoveryPlanStatus('saved')
         return savedPlan
-      }
-      if (contextCheckout.recommendation) {
-        generatedRecoveryCheckoutIdsRef.current.add(contextCheckout.id)
-        const checkoutPlan = createCheckoutRecoveryPlan(contextCheckout.recommendation, contextCheckout, contextCheckout.createdAt)
-        setGeneratedRecoveryPlan(checkoutPlan)
-        setRecoveryPlanStatus(contextCheckout.recommendation._source === 'gemini' ? 'ai' : 'local')
-        await persistLivingRecoveryPlan(checkoutPlan, contextCheckout, completedEvent, nextScheduledEvent, {
-          fueling: 'pending', hydration: 'pending', sleep: 'pending',
-        }).catch((error) => console.warn('Unable to persist the checkout recovery plan.', error))
-        return checkoutPlan
       }
       if (generatedRecoveryCheckoutIdsRef.current.has(contextCheckout.id)) return null
       generatedRecoveryCheckoutIdsRef.current.add(contextCheckout.id)
@@ -2335,6 +2383,9 @@ function App() {
       const generatedAt = new Date().toISOString()
       const scheduleContext = getRecommendationScheduleContext(schedule, completedEvent ?? nextScheduledEvent)
       const recentEvents = checkouts.slice(0, 4).map(withoutNotes)
+      const deterministicRecommendation = contextCheckout
+        ? getCheckoutRecommendation(contextCheckout, completedEvent, nextScheduledEvent)
+        : null
       const eligibleCatalog = isMobility ? filterMovementCatalog({
         routineType: planType,
         equipmentAvailable: equipment,
@@ -2373,6 +2424,7 @@ function App() {
           recoveryCatalog: eligibleCatalog.map(({ id, name, categories, routineTypes, bodyRegions, targetAreas, equipment: requiredEquipment, difficulty, prescriptionType, defaults, unilateral, position }) => ({ id, name, categories, routineTypes, bodyRegions, targetAreas, equipment: requiredEquipment, difficulty, prescriptionType, defaults, unilateral, position })),
         } : {}),
         requestType: isMobility ? 'mobility_routine' : 'recovery_plan',
+        ...(!isMobility ? { deterministicRecommendation } : {}),
         scheduleContext,
         sportContext: getSportContext({ athleteProfile, event: completedEvent, workload: latestCheckout?.sportWorkload }),
         targetedAreas,
@@ -2391,66 +2443,28 @@ function App() {
           targetBodyParts: targetedAreas,
           previousMovementIds: recentRoutineExerciseNames,
         })
+        if (validated.usedFallback || !validated.valid) throw new Error('The generated mobility routine did not pass validation.')
         setGeneratedMobilityRoutine({ ...validated.routine, generatedAt, generationContext: { checkoutId: contextCheckout?.id ?? null, equipmentAvailable: equipment, painRegions: Object.keys(activePain), targetBodyParts: targetedAreas }, validationErrors: validated.errors })
         setMobilityRoutineStatus('ai')
       } else {
-        const recoveryPlan = { ...plan, generatedAt, recordType: 'recovery_plan', sourceCheckoutId: contextCheckout?.id ?? null }
+        const recoveryPlan = { ...plan, generatedAt, generationSource: 'ai', recordType: 'recovery_plan', sourceCheckoutId: contextCheckout?.id ?? null }
         delete recoveryPlan.routine
         setGeneratedRecoveryPlan(recoveryPlan)
         setRecoveryPlanStatus('ai')
         await persistLivingRecoveryPlan(recoveryPlan, latestCheckout, completedEvent, nextScheduledEvent, {
           fueling: 'pending', hydration: 'pending', sleep: 'pending',
-        }).catch((error) => console.warn('Unable to persist the recovery plan.', error))
+        })
       }
     } catch (error) {
       console.error(error)
       if (isMobility) {
-        const fallback = createValidatedMobilityRoutine({
-          routine: { exercises: [] },
-          routineType: planType,
-          requestedDurationSeconds: Number.parseInt(timeAvailable, 10) * 60,
-          equipmentAvailable: equipment,
-          painSensitiveRegions: Object.keys(activePain),
-          targetBodyParts: targetedAreas,
-        }).routine
-        setGeneratedMobilityRoutine({ ...fallback, generatedAt: new Date().toISOString(), generationContext: { checkoutId: contextCheckout?.id ?? null, equipmentAvailable: equipment, painRegions: Object.keys(activePain), targetBodyParts: targetedAreas } })
-        setMobilityRoutineStatus('local')
+        setGeneratedMobilityRoutine(null)
+        setMobilityRoutineStatus('error')
         return
       }
-      if (isSupabaseSession) {
-        if (contextCheckout?.id) generatedRecoveryCheckoutIdsRef.current.delete(contextCheckout.id)
-        setGeneratedRecoveryPlan(null)
-        setRecoveryPlanStatus('error')
-        return
-      }
-      const fallback = buildFallbackRecommendation('recovery_plan', buildAthleteContext({
-        athleteProfile,
-        checkIn: preCheckIn,
-        checkout: contextCheckout,
-        event: completedEvent ?? nextScheduledEvent,
-        nutritionContext,
-        recentEvents: checkouts,
-        recentPainReports: painReports,
-        scheduleContext: getRecommendationScheduleContext(schedule, completedEvent ?? nextScheduledEvent),
-      }))
-      setGeneratedRecoveryPlan({
-        ...fallback,
-        planType,
-        generatedAt: new Date().toISOString(),
-        recordType: 'recovery_plan',
-        sourceCheckoutId: contextCheckout?.id ?? null,
-        routine: undefined,
-      })
-      setRecoveryPlanStatus('local')
-      await persistLivingRecoveryPlan({
-        ...fallback,
-        planType,
-        generatedAt: new Date().toISOString(),
-        recordType: 'recovery_plan',
-        routine: undefined,
-      }, contextCheckout, completedEvent, nextScheduledEvent, {
-        fueling: 'pending', hydration: 'pending', sleep: 'pending',
-      }).catch((persistError) => console.warn('Unable to persist the local recovery plan.', persistError))
+      if (contextCheckout?.id) generatedRecoveryCheckoutIdsRef.current.delete(contextCheckout.id)
+      setGeneratedRecoveryPlan(null)
+      setRecoveryPlanStatus('error')
     }
   }
 
@@ -3089,47 +3103,28 @@ function App() {
             />
             <div className="dashboard-main">
               <header className="top-bar">
-                <button
-                  aria-controls="mobile-account-menu"
-                  aria-expanded={isMobileAccountMenuOpen}
-                  aria-label="Open account menu"
-                  className="mobile-menu-button"
-                  onClick={() => setIsMobileAccountMenuOpen(true)}
-                  type="button"
-                >
-                  <span /><span /><span />
-                </button>
-                <div className="app-page-heading">
-                  <strong>{activeView}</strong>
-                  <span>{format(new Date(), 'EEEE, MMMM d')}</span>
+                <Menu className="account-overlay-menu" label="Account menu" onOpenChange={setIsMobileAccountMenuOpen} open={isMobileAccountMenuOpen} placement="bottom-start" trigger={<button aria-label="Open account menu" className="mobile-menu-button" type="button"><AppIcon name="menu" size={19} /></button>}>
+                  <div className="account-overlay-menu__content">
+                    <header><div><strong>{athleteDisplayName}</strong><small>Athlete account</small></div></header>
+                    <button onClick={() => { setIsMobileAccountMenuOpen(false); selectNavigationView('Settings') }} role="menuitem" type="button"><AppIcon name="status" size={18} /><span><strong>Settings</strong><small>Profile, preferences, and privacy</small></span><AppIcon name="arrow" size={16} /></button>
+                    <button className="account-overlay-menu__signout" onClick={requestSignOut} role="menuitem" type="button"><AppIcon name="arrow" size={18} /><span><strong>Sign out</strong><small>End this session securely</small></span></button>
+                  </div>
+                </Menu>
+                <div className="app-brand-lockup" aria-label="Athlete Reload">
+                  <strong>ATHLETE RELOAD</strong>
+                </div>
+                <div className="top-bar-actions">
+                  <ThemeControl compact onChange={(theme) => updateDisplayPreference('theme', theme)} value={displayPreferences.theme} />
+                  <button aria-label="Settings and account" className="top-bar-settings" onClick={() => selectNavigationView('Settings')} type="button"><AppIcon name="menu" size={20} /></button>
                 </div>
               </header>
 
-              {isMobileAccountMenuOpen && (
-                <div className="mobile-account-backdrop" onClick={() => setIsMobileAccountMenuOpen(false)}>
-                  <aside
-                    aria-label="Account menu"
-                    className="mobile-account-menu"
-                    id="mobile-account-menu"
-                    onClick={(event) => event.stopPropagation()}
-                    ref={mobileAccountMenuRef}
-                    role="dialog"
-                    tabIndex={-1}
-                  >
-                    <header><span>Account</span><button onClick={() => setIsMobileAccountMenuOpen(false)} type="button">Close</button></header>
-                    <strong className="mobile-account-name">{athleteDisplayName}</strong>
-                    <nav aria-label="Account actions">
-                      <button onClick={() => { setIsMobileAccountMenuOpen(false); selectNavigationView('Settings') }} type="button">Settings</button>
-                      <button onClick={requestSignOut} type="button">Sign out</button>
-                    </nav>
-                  </aside>
-                </div>
-              )}
-
               <section className="page-content">
                 <section className="workspace page-workspace">
-          <AppErrorBoundary feature={`view-${activeView.toLowerCase()}`} key={activeView}>
-          <Suspense fallback={<div className="page-skeleton" role="status">Loading {activeView.toLowerCase()}…</div>}>
+          <AnimatePresence initial={false} mode="sync">
+          <m.div className="destination-route" key={activeView} {...routePreset}>
+          <AppErrorBoundary feature={`view-${activeView.toLowerCase()}`}>
+          <Suspense fallback={<div className="page-skeleton" role="status">Loading {(viewLabels[activeView] ?? activeView).toLowerCase()}…</div>}>
             {dataStatus === 'error' && (
               <div className="data-status error" role="alert">
                 <span>Your latest information could not be refreshed. The screen may be showing the last saved version.</span>
@@ -3269,6 +3264,8 @@ function App() {
             )}
           </Suspense>
           </AppErrorBoundary>
+          </m.div>
+          </AnimatePresence>
                 </section>
               </section>
             </div>
@@ -3316,36 +3313,29 @@ function App() {
         />
       )}
 
-      {submittedRecommendation && submittedRecommendationStatus === 'ai' && submittedRecommendationContext.scoreLabel === 'readiness' && <AiDecisionModal checkIn={submittedRecommendationContext.checkIn} context={submittedRecommendationContext} dialogRef={recommendationDialogRef} onClose={() => setSubmittedRecommendation(null)} recommendation={submittedRecommendation} />}
-      {submittedRecommendation && submittedRecommendationContext.scoreLabel === 'recovery' && <CheckoutAiModal context={submittedRecommendationContext} dialogRef={recommendationDialogRef} onClose={() => setSubmittedRecommendation(null)} onOpenRecovery={() => { setSubmittedRecommendation(null); setActiveView('Recovery') }} />}
+      {submittedRecommendation && submittedRecommendationStatus === 'ai' && submittedRecommendationContext.scoreLabel === 'readiness' && <AiDecisionModal checkIn={submittedRecommendationContext.checkIn} context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} recommendation={submittedRecommendation} />}
+      {submittedRecommendation && submittedRecommendationStatus === 'ai' && submittedRecommendationContext.scoreLabel === 'recovery' && <CheckoutAiModal context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} onOpenRecovery={() => { setSubmittedRecommendation(null); setActiveView('Recovery') }} />}
 
-      {checkInAiError && (
-        <div className="modal-backdrop" onClick={() => setCheckInAiError('')}>
-          <section
-            className="event-modal recommendation-modal glass-panel"
-            onClick={(event) => event.stopPropagation()}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="checkin-ai-error-title"
-            ref={aiErrorDialogRef}
-            tabIndex={-1}
-          >
-            <div className="schedule-header">
-              <div>
-                <p className="eyebrow">Recommendation unavailable</p>
-                <h2 id="checkin-ai-error-title">Your check-in was not saved.</h2>
-              </div>
-              <button className="ghost-close" onClick={() => setCheckInAiError('')} type="button">
-                Close
-              </button>
-            </div>
-            <p>{checkInAiError}</p>
-            <p className="field-description">Your answers are still here. Try saving again when the connection is available.</p>
-            <button className="primary-button" onClick={() => setCheckInAiError('')} type="button">
+      {guidanceNotice && (
+        <Dialog className="recommendation-error-overlay" eyebrow="Guidance unavailable" onClose={() => setGuidanceNotice('')} open title="Your data is saved.">
+          <section className="recommendation-modal">
+            <p>{guidanceNotice}</p>
+            <button className="primary-button" onClick={() => setGuidanceNotice('')} type="button">
+              Continue
+            </button>
+          </section>
+        </Dialog>
+      )}
+
+      {persistenceNotice && (
+        <Dialog className="recommendation-error-overlay" eyebrow="Save unavailable" onClose={() => setPersistenceNotice('')} open title="We couldn’t save that.">
+          <section className="recommendation-modal">
+            <p>{persistenceNotice}</p>
+            <button className="primary-button" onClick={() => setPersistenceNotice('')} type="button">
               Return to check-in
             </button>
           </section>
-        </div>
+        </Dialog>
       )}
 
         </>
@@ -3436,22 +3426,8 @@ function LegalModal({ onClose, type }) {
   const content = legalContentV2[type]
 
   return (
-    <div className="modal-backdrop history-modal-backdrop" onClick={onClose}>
-      <section
-        className="event-modal history-modal disclaimer-modal glass-panel"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="schedule-header">
-          <div>
-            <p className="eyebrow">Athlete Reload</p>
-            <h2>{content.title}</h2>
-          </div>
-          <button className="ghost-close" onClick={onClose} type="button">
-            Close
-          </button>
-        </div>
+    <Dialog className="legal-overlay" eyebrow="Athlete Reload" onClose={onClose} open title={content.title}>
+      <section className="disclaimer-modal">
         <div className="disclaimer-content">
           {content.sections.map((section) => (
             <section key={section.title}>
@@ -3464,7 +3440,7 @@ function LegalModal({ onClose, type }) {
           <p><strong>Last Updated:</strong> August 4, 2026</p>
         </div>
       </section>
-    </div>
+    </Dialog>
   )
 }
 
@@ -3484,7 +3460,7 @@ const legalContentV2 = {
         body: [
           'Account and profile data includes your name or nickname, email, authentication identifiers, date of birth, age, height, weight, optional gender identity and physiological information, sport, position or specialty, dominant side, goals, dietary preferences, unit preference, and connected sign-in providers.',
           'Training and wellness data includes schedules, teams or associations, tournaments, check-ins, checkouts, training history and workload, injuries you describe, pain reports and body areas, soreness, sleep, fatigue, stress, recovery routines and completions, nutrition logs, food and brand details, calories, nutrients, hydration or water intake, notes, saved foods, and voice transcripts when you choose voice entry.',
-          'Generated data includes readiness scores, trends, recovery plans, and AI-generated recommendations. Operational data may include authentication sessions, browser or device information supplied by your browser, security records, and service error logs.',
+          'Generated data includes readiness scores, trends, recovery plans, and personalized coaching plans. Operational data may include authentication sessions, browser or device information supplied by your browser, security records, and service error logs.',
         ],
       },
       {
@@ -3497,7 +3473,7 @@ const legalContentV2 = {
       {
         title: '4. Service Providers and AI Processing',
         body: [
-          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Recommendation and voice-extraction requests may be sent through a server-side function to Google Gemini. Direct identifiers and date of birth are removed from recommendation payloads. Food searches may query food-data providers described by the search feature.',
+          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Recommendation and voice-extraction requests may be processed by a contracted model provider through a protected server-side function. Direct identifiers and date of birth are removed from recommendation payloads. Food searches may query food-data providers described by the search feature.',
           'These providers process information only as needed to operate app features. API keys and service secrets are intended to stay server-side and are not stored in the browser.',
         ],
       },

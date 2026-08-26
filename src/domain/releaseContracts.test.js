@@ -36,6 +36,7 @@ describe('release security contracts', () => {
     expect(recommendationFunction).toContain("authorization.startsWith('Bearer ')")
     expect(recommendationFunction).toContain('/auth/v1/user')
     expect(recommendationFunction).not.toContain("'Access-Control-Allow-Origin': '*'")
-    expect(recommendationFunction).toContain('applyDeterministicGuard')
+    expect(recommendationFunction).toContain('validateAndGuardPlan')
+    expect(recommendationFunction).toContain('buildDeterministicPlan')
   })
 })

@@ -1,13 +1,6 @@
 import { createStructuredRecommendation } from '../domain/contracts'
 import { evaluateSafety, hasStopFinding } from '../domain/safety'
-
-const statusLevels = [
-  { max: 40, label: 'Stop and Check In', intensity: 'No training' },
-  { max: 55, label: 'Rehab / Mobility', intensity: 'Very light' },
-  { max: 70, label: 'Modified Training', intensity: '50-70% load' },
-  { max: 84, label: 'Controlled Training', intensity: '75-85% load' },
-  { max: 101, label: 'Full Training', intensity: 'Normal load' },
-]
+import { calculateReadinessDomains } from '../domain/readiness/readinessDomains'
 
 const trainingProfiles = {
   'Rest day': {
@@ -320,14 +313,6 @@ function unique(items) {
   return [...new Set(items)].filter(Boolean).slice(0, 4)
 }
 
-function riskFromChoice(value, weights) {
-  return weights[value] ?? 0
-}
-
-function getStatus(score) {
-  return statusLevels.find((level) => score < level.max) ?? statusLevels[statusLevels.length - 1]
-}
-
 function getPain(checkIn) {
   return checkIn.pain
 }
@@ -379,91 +364,6 @@ function hasRedFlag(checkIn) {
     (checkIn.painType === 'Sharp / stabbing' && pain >= 5) ||
     (checkIn.hurtsWhen === 'At rest' && pain >= 4) ||
     (['Head', 'Neck'].includes(checkIn.location) && pain >= 2)
-}
-
-function getInjuryTypeRisk(checkIn, pain) {
-  if (pain === 0) return 0
-
-  return riskFromChoice(checkIn.injuryType, {
-    'Muscle strain': pain <= 2 ? 3 : 6,
-    'Ligament sprain': pain <= 2 ? 5 : 10,
-    'Tendon irritation': pain <= 2 ? 4 : 8,
-    'Joint irritation': pain <= 2 ? 4 : 9,
-    'Impact bruise': pain <= 2 ? 2 : 5,
-    'Potential Bone Bruise': pain <= 2 ? 2 : 5,
-    'Overuse soreness': pain <= 2 ? 2 : 5,
-    Cramp: pain <= 2 ? 2 : 5,
-    'Bone stress': 20,
-    'Cut / scrape': pain <= 2 ? 1 : 4,
-    Blister: pain <= 2 ? 1 : 4,
-    Swelling: pain <= 2 ? 5 : 12,
-    'Concussion concern': 24,
-    Unknown: pain <= 2 ? 3 : 6,
-  })
-}
-
-function getPainTypeRisk(checkIn, pain) {
-  if (pain === 0) return 0
-
-  return riskFromChoice(checkIn.painType, {
-    'No pain': 0,
-    'Tight / pulling': pain <= 2 ? 2 : 5,
-    'Dull ache': pain <= 2 ? 2 : 5,
-    'Sharp / stabbing': pain <= 2 ? 4 : 10,
-    Burning: pain <= 2 ? 4 : 8,
-    Throbbing: pain <= 2 ? 4 : 8,
-    Pinching: pain <= 2 ? 4 : 8,
-    Pressure: pain <= 2 ? 3 : 6,
-    Cramping: pain <= 2 ? 2 : 6,
-    Shooting: pain <= 2 ? 8 : 14,
-    Tingling: 18,
-    Swelling: pain <= 2 ? 5 : 12,
-    Instability: pain <= 2 ? 8 : 16,
-    Numbness: 18,
-    'Headache / dizziness': 18,
-  })
-}
-
-function getMovementRisk(checkIn, pain) {
-  if (pain === 0) return 0
-
-  return riskFromChoice(checkIn.hurtsWhen, {
-    'At rest': 12,
-    Walking: 6,
-    Jogging: 4,
-    Sprinting: 7,
-    Acceleration: 7,
-    Deceleration: 8,
-    Cutting: 8,
-    Jumping: 8,
-    Landing: 8,
-    Kicking: 7,
-    Throwing: 6,
-    Lifting: 6,
-    Squatting: 6,
-    Twisting: 8,
-    Contact: 7,
-    Headers: 14,
-    Stretching: 4,
-    Bending: 4,
-    Breathing: 18,
-    'After activity': 5,
-  })
-}
-
-function getSessionRisk(checkIn, pain) {
-  if (pain === 0) return 0
-
-  return riskFromChoice(checkIn.session, {
-    'Rest day': -4,
-    'Recovery day': -2,
-    'Optional training': 0,
-    'Team practice': 4,
-    'Game day': 8,
-    'Gym session': 2,
-    Conditioning: ['Hamstring', 'Calf', 'Knee', 'Ankle'].includes(checkIn.location) ? 7 : 3,
-    Tournament: 9,
-  })
 }
 
 function getContextualAvoid(checkIn, redFlag) {
@@ -564,50 +464,23 @@ function getSummary(checkIn, status, reasons) {
 
 export function getRecommendation(checkIn) {
   const pain = getPain(checkIn)
-  const breakdown = [
-    isKnown(checkIn.energy) ? { label: 'Energy', value: -Math.max(0, 5 - Number(checkIn.energy)) * 5 } : null,
-    isKnown(checkIn.sleep) ? { label: 'Sleep', value: -Math.max(0, 8 - Number(checkIn.sleep)) * 6 } : null,
-    isKnown(checkIn.sleepQuality) ? { label: 'Sleep quality', value: -Math.max(0, 5 - Number(checkIn.sleepQuality)) * 4 } : null,
-    isKnown(checkIn.fatigue) ? { label: 'Fatigue', value: -Math.max(0, Number(checkIn.fatigue) - 1) * 5 } : null,
-    isKnown(checkIn.soreness) ? { label: 'Soreness', value: -Math.max(0, Number(checkIn.soreness) - 1) * 5 } : null,
-    isKnown(checkIn.legHeaviness) ? { label: 'Leg heaviness', value: -Math.max(0, Number(checkIn.legHeaviness) - 1) * 4 } : null,
-    { label: 'Pain level', value: -pain * 8 },
-    { label: 'Injury type', value: -getInjuryTypeRisk(checkIn, pain) },
-    { label: 'Pain type', value: -getPainTypeRisk(checkIn, pain) },
-    { label: 'Trigger', value: -getMovementRisk(checkIn, pain) },
-    { label: 'Scheduled session', value: -getSessionRisk(checkIn, pain) },
-    isKnown(checkIn.stress) ? {
-      label: 'Stress',
-      value: -Math.max(0, Number(checkIn.stress)) * 2.4,
-    } : null,
-    isKnown(checkIn.illnessSymptoms) ? {
-      label: 'Illness',
-      value: -Math.max(0, Number(checkIn.illnessSymptoms)) * 4,
-    } : null,
-    {
-      label: 'Yesterday',
-      value: -riskFromChoice(checkIn.yesterdayLoad, {
-      Rest: 0,
-      Light: 3,
-      Moderate: 7,
-      Hard: 13,
-      Game: 16,
-      }),
-    },
-    {
-      label: 'Hydration',
-      value: -riskFromChoice(checkIn.hydration, { Good: 0, Okay: 4, Poor: 10 }),
-    },
-  ].filter((item) => item && item.value !== 0)
-  const adjustment = breakdown.reduce((total, item) => total + item.value, 0)
-  const rawScore = Math.max(6, Math.min(98, 100 + adjustment))
   const redFlag = hasRedFlag(checkIn)
-  // Pain may only preserve or lower readiness. Floors here previously allowed
-  // pain to raise an otherwise poor score.
-  const score = rawScore
+  const domainAssessment = calculateReadinessDomains(checkIn, {
+    baseline: checkIn.baseline,
+    baselineSampleSize: Number(checkIn.baselineSampleSize ?? checkIn.baseline?.sampleSize ?? 0),
+    recentLoad: checkIn.recentLoad,
+    safetyOverride: redFlag,
+  })
+  const score = domainAssessment.score
   const status = redFlag
-    ? { label: 'Stop and Check In', intensity: 'No training' }
-    : getStatus(score)
+    ? { label: 'Safety review required', intensity: 'No training' }
+    : score >= 85
+      ? { label: 'High readiness', intensity: 'Normal planned load' }
+      : score >= 70
+        ? { label: 'Normal readiness', intensity: 'Normal load with warm-up check' }
+        : score >= 50
+          ? { label: 'Compromised readiness', intensity: 'Reduce optional volume or intensity' }
+          : { label: 'Recovery priority', intensity: 'Recovery-focused or very light' }
   const reasons = getReasons(checkIn)
   const avoid = getContextualAvoid(checkIn, redFlag)
   const focus = getContextualFocus(checkIn, status, redFlag)
@@ -617,7 +490,7 @@ export function getRecommendation(checkIn) {
     score,
     label: status.label,
     tone:
-      redFlag || status.label === 'Stop and Check In'
+      redFlag || status.label === 'Safety review required'
         ? 'danger'
         : score < 50
           ? 'danger'
@@ -630,7 +503,8 @@ export function getRecommendation(checkIn) {
     focus,
     reasons,
     action: getPersonalAction(checkIn, status, redFlag),
-    breakdown: breakdown.length ? breakdown : [{ label: 'Clean check-in', value: 0 }],
+    actionHorizons: domainAssessment.actionHorizons,
+    breakdown: domainAssessment.domains.filter((domain) => domain.available).map((domain) => ({ label: domain.label, value: -domain.penalty })),
     coachMessage: `Coach, I am at ${score}/100 readiness today. I can do ${checkIn.session.toLowerCase()}, but I need to manage ${avoid.slice(0, 2).join(' and ').toLowerCase() || 'my load'} if symptoms increase.`,
     reportSections: [
       { id: 'readiness-status', title: status.label, summary: getSummary(checkIn, status, reasons), items: [`Planned intensity: ${status.intensity}`] },
@@ -640,18 +514,25 @@ export function getRecommendation(checkIn) {
       { id: 'pre-event-timeline', title: 'Preparation timeline', summary: 'Use the steps that fit the time remaining before the event.', items: timeline },
     ],
     contextFactors: reasons,
+    dataQuality: domainAssessment.dataQuality,
+    domains: domainAssessment.domains,
+    evidenceSourceIds: domainAssessment.evidenceSourceIds,
+    improvementOpportunity: domainAssessment.improvementOpportunity,
+    metricIds: domainAssessment.metricIds,
+    readinessState: domainAssessment.readinessState,
+    readinessVersion: domainAssessment.version,
     redFlag,
   }, {
     answeredInputs: ['energy', 'sleep', 'sleepQuality', 'fatigue', 'soreness', 'stress', 'illnessSymptoms', 'pain']
       .filter((key) => checkIn[key] !== undefined && checkIn[key] !== null && checkIn[key] !== '').length,
-    baselineSampleSize: Number(checkIn.baselineSampleSize ?? 0),
+    baselineSampleSize: Number(checkIn.baselineSampleSize ?? checkIn.baseline?.sampleSize ?? 0),
   })
 }
 
 function getPreparationTimeline(checkIn, { pain, redFlag }) {
-  if (redFlag) return ['Now — Pause participation and tell an appropriate adult or qualified professional what you reported.']
+  if (redFlag) return ['Now: Pause participation and tell an appropriate adult or qualified professional what you reported.']
 
-  const items = ['Now — Continue normal meals and hydration; do not try to catch up with excessive fluid.']
+  const items = ['Now: Continue normal meals and hydration; do not try to catch up with excessive fluid.']
   const eventDateTime = checkIn.eventDate && checkIn.eventTime
     ? new Date(`${checkIn.eventDate}T${checkIn.eventTime}`)
     : null
@@ -659,11 +540,11 @@ function getPreparationTimeline(checkIn, { pain, redFlag }) {
     ? (eventDateTime.getTime() - Date.now()) / 3_600_000
     : null
 
-  if (hoursUntil == null || hoursUntil > 2) items.push('About 2–3 hours before — Choose a familiar carbohydrate-rich meal or snack that you tolerate well.')
-  if (hoursUntil == null || hoursUntil > .75) items.push('About 60 minutes before — Finish normal pre-session fluids and avoid last-minute overdrinking.')
+  if (hoursUntil == null || hoursUntil > 2) items.push('About 2 to 3 hours before: Choose a familiar carbohydrate-rich meal or snack that you tolerate well.')
+  if (hoursUntil == null || hoursUntil > .75) items.push('About 60 minutes before: Finish normal pre-session fluids and avoid last-minute overdrinking.')
   items.push(pain > 0
-    ? `Pre-session — Recheck ${String(checkIn.location || 'the reported area').toLowerCase()} during a progressive warm-up; stop and reassess if symptoms meaningfully worsen.`
-    : 'Pre-session — Use your normal progressive warm-up and build intensity gradually.')
+    ? `Pre-session: Recheck ${String(checkIn.location || 'the reported area').toLowerCase()} during a progressive warm-up; stop and reassess if symptoms meaningfully worsen.`
+    : 'Pre-session: Use your normal progressive warm-up and build intensity gradually.')
   return items
 }
 

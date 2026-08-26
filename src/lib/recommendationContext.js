@@ -1,12 +1,11 @@
 import { getActivityDemandProfile, getDemandSummary } from '../domain/activityDemands'
 import { evaluateSafety } from '../domain/safety'
 import { summarizeRecentLoad } from '../domain/workload'
-import { millilitersToFluidOunces } from '../utils/units'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
-export const RECOMMENDATION_SCHEMA_VERSION = 2
+export const RECOMMENDATION_SCHEMA_VERSION = 3
 
 export function buildAthleteContext({
   athleteProfile = {},
@@ -115,6 +114,7 @@ export function buildAthleteContext({
       durationMinutes: eventDurationMinutes,
       heat,
       intensity,
+      sweatRateMlPerHour: positiveNumber(athleteProfile.sweatRateMlPerHour),
       startsInMinutes: eventStartsInMinutes,
       weightKg,
     }),
@@ -132,12 +132,9 @@ export function calculatePerformanceTargets({
   const weight = positiveNumber(weightKg)
   const duration = positiveNumber(durationMinutes)
   const intensityFactor = clamp(Number(intensity) || 5, 1, 10) / 10
-  const heatFactor = heat.isHot ? 1.2 : heat.isWarm ? 1.1 : 1
-  const baseHourly = sweatRateMlPerHour
-    ? clamp(Number(sweatRateMlPerHour), 200, 1200)
-    : clamp((weight || 65) * (6 + intensityFactor * 4) * heatFactor, 300, 900)
-  const duringLow = roundTo(baseHourly * 0.8, 50)
-  const duringHigh = roundTo(Math.min(baseHourly * 1.05, 1000), 50)
+  const measuredSweatRate = positiveNumber(sweatRateMlPerHour)
+  const duringLow = measuredSweatRate ? roundTo(measuredSweatRate * 0.8, 50) : null
+  const duringHigh = measuredSweatRate ? roundTo(measuredSweatRate, 50) : null
   const preLow = weight ? roundTo(weight * 5, 50) : 300
   const preHigh = weight ? roundTo(weight * 7, 50) : 500
   const longOrHard = (duration ?? 0) >= 60 || intensityFactor >= 0.75
@@ -147,12 +144,16 @@ export function calculatePerformanceTargets({
   const preCarbMultiplier = timeWindowHours != null && timeWindowHours <= 1 ? 0.5 : timeWindowHours != null && timeWindowHours >= 2 ? 1.5 : 1
 
   return {
-    confidence: weight && duration ? 'personalized-range' : 'baseline-range',
+    confidence: weight && duration ? 'event-context' : 'limited-context',
     hydration: {
       preEventMl: { low: preLow, high: preHigh, timing: 'about 2-4 hours before' },
-      duringMlPerHour: duration && duration < 45 && !heat.isHot ? null : { low: duringLow, high: duringHigh },
+      duringMlPerHour: measuredSweatRate && !(duration && duration < 45 && !heat.isHot)
+        ? { low: duringLow, high: duringHigh }
+        : null,
       electrolytesUseful: Boolean(veryLong || heat.isHot),
-      note: sweatRateMlPerHour ? 'Uses your measured sweat rate.' : 'Estimated range; personal sweat rate is not available.',
+      note: measuredSweatRate
+        ? 'Uses a measured sweat rate from comparable conditions; never drink enough to gain body mass during the event.'
+        : 'No measured sweat rate is available. Use thirst, conditions, fluid access, and your familiar plan; do not force a numeric target.',
     },
     fueling: {
       preEventCarbsG: weight ? range(carbBase * preCarbMultiplier * 0.8, carbBase * preCarbMultiplier * 1.2, 5) : null,
@@ -163,95 +164,14 @@ export function calculatePerformanceTargets({
     recovery: {
       carbsG: weight && longOrHard ? range(weight * 0.8, weight * 1.2, 5) : null,
       proteinG: weight ? range(weight * 0.25, weight * 0.3, 5) : { low: 15, high: 25 },
-      rehydrationMl: duration ? range((baseHourly * duration / 60) * 0.8, (baseHourly * duration / 60) * 1.1, 50) : null,
+      rehydrationMl: measuredSweatRate && duration
+        ? range(measuredSweatRate * duration / 60 * 0.8, measuredSweatRate * duration / 60, 50)
+        : null,
+      rehydrationNote: measuredSweatRate
+        ? 'This range uses measured sweat loss from comparable conditions and should be adjusted for fluid consumed during the event.'
+        : 'Replace fluids gradually according to thirst, conditions, and known losses; the app cannot infer hydration status from a fluid log.',
     },
   }
-}
-
-export function buildFallbackRecommendation(requestType, context) {
-  const targets = context?.targets ?? {}
-  const pain = context?.current?.pain
-  const hasPain = Number(pain?.highestSeverity) > 0
-  const hydration = targets.hydration ?? {}
-  const fueling = targets.fueling ?? {}
-  const recovery = targets.recovery ?? {}
-  const factors = [context?.athlete?.sport, context?.event?.type, context?.event?.durationMinutes && `${context.event.durationMinutes} minutes`, context?.environment?.isHot && 'hot conditions', hasPain && 'current pain'].filter(Boolean)
-
-  if (requestType === 'recovery_plan') {
-    return {
-      ...baseFallback(context, hasPain ? 'Protective recovery' : 'Balanced recovery', hasPain ? 'Use comfortable movement and protect the currently painful area.' : 'Use a short, comfortable routine and support it with food, fluids, and sleep.', [
-        section('recovery-status', 'Recovery Status', hasPain ? 'Take extra care with the current symptom.' : 'Normal recovery support is appropriate.'),
-        section('recovery-priorities', 'Recovery Priorities', 'Focus on the few actions most likely to help now.', ['Complete the comfortable routine below.', 'Return to normal food and hydration gradually.', 'Protect the next useful sleep window.']),
-        section('recovery-timeline', 'Recovery Timeline', 'Reassess after the routine and again before the next planned event.'),
-      ], factors),
-      planType: 'fallback',
-      routine: {
-        durationMinutes: 5,
-        exercises: [],
-        goal: 'Comfortable whole-body recovery',
-        painAware: hasPain,
-        summary: 'AI routine details are unavailable, so use easy pain-free movement only.',
-        title: 'Simple recovery reset',
-      },
-    }
-  }
-
-  if (requestType === 'post_checkout') {
-    const effort = Number(context?.event?.intensity ?? 0)
-    const status = hasPain ? 'Take extra care' : effort >= 8 ? 'Higher recovery need' : 'Normal recovery'
-    return baseFallback(context, status, hasPain ? 'Current symptoms deserve attention before adding more load.' : 'Use the next few hours to restore normal energy and hydration.', [
-      section('session-summary', 'Session Summary', `${context?.event?.durationMinutes ?? 'Recorded'} minutes at ${effort || 'recorded'} effort with ${context?.current?.participation ?? 'recorded'} participation.`),
-      section('recovery-status', 'Recovery Status', status),
-      recovery.rehydrationMl && section('hydration-recovery', 'Hydration', `Gradually replace approximately ${formatHydrationRange(recovery.rehydrationMl, context?.athlete?.unitSystem)}, adjusting for thirst and your normal tolerance.`),
-      section('nutrition-recovery', 'Nutrition', recovery.proteinG ? `Choose a familiar meal or snack with ${formatRange(recovery.proteinG)} g protein${recovery.carbsG ? ` and ${formatRange(recovery.carbsG)} g carbohydrate` : ''}.` : 'Choose a familiar balanced meal or snack when comfortable.'),
-      hasPain && section('new-pain-soreness', 'New Pain or Soreness', 'Avoid movements that reproduce or worsen the current symptom and tell an adult or trainer if function changes.'),
-      section('next-few-hours', 'Next Few Hours', 'Keep the recovery plan simple.', ['Cool down with easy event-specific movement if it feels comfortable.', 'Eat and drink gradually instead of trying to catch up at once.', 'Recheck pain, soreness, and fatigue before adding more activity.']),
-    ], factors)
-  }
-
-  return baseFallback(context, hasPain ? 'Prepare with modifications' : 'Ready to prepare', hasPain ? 'Use a progressive warm-up and reassess the currently painful movement.' : 'Use the timeline below to arrive prepared for this event.', [
-    section('readiness-status', 'Readiness', hasPain ? 'Current pain is the main factor changing preparation.' : 'No current pain restriction was reported.'),
-    section('warm-up-focus', 'Warm-up Focus', sportWarmup(context), hasPain ? ['Build intensity gradually.', 'Reassess the painful movement before event speed.'] : ['Build from easy movement to event speed.', 'Finish with sport-specific actions.']),
-    section('hydration-target', 'Hydration Target', `Aim for ${formatHydrationRange(hydration.preEventMl, context?.athlete?.unitSystem)} ${hydration.preEventMl?.timing ?? 'before the event'}.${hydration.note ? ` ${hydration.note}` : ''}`),
-    section('fueling-target', 'Fueling Target', fueling.preEventCarbsG ? `Choose a ${fueling.mealType} with approximately ${formatRange(fueling.preEventCarbsG)} g carbohydrate and ${formatRange(fueling.preEventProteinG)} g protein.` : 'Choose a familiar meal or snack that fits the time available.'),
-    fueling.duringCarbsGPerHour && section('during-event-fueling', 'During-event Fueling', `For this longer event, approximately ${formatRange(fueling.duringCarbsGPerHour)} g carbohydrate per hour may be useful if tolerated.`),
-    section('performance-focus', 'Performance Focus', 'Start controlled, use the warm-up as feedback, and adjust only the demands affected by current symptoms.'),
-    hasPain && section('pain-guidance', 'Pain and Soreness Guidance', 'Modify only movements connected to the currently reported area; stop and tell an adult or trainer if symptoms worsen or movement changes.'),
-    section('pre-event-timeline', 'Quick Timeline', '', timelineItems(context, targets)),
-  ], factors)
-}
-
-function baseFallback(context, label, summary, sections, contextFactors) {
-  return {
-    _source: 'local', action: summary, avoid: [], breakdown: [], contextFactors, contextSnapshot: context,
-    during: [], focus: [], intensity: 'Use event-specific preparation', label, nextEventWarning: '', preparation: [],
-    reassess: [], reasons: contextFactors, recovery: [], reportSections: sections.filter(Boolean), schemaVersion: RECOMMENDATION_SCHEMA_VERSION,
-    score: Number(context?.current?.pain?.highestSeverity) > 0 ? 68 : 82, summary, targets: context?.targets ?? {}, tone: Number(context?.current?.pain?.highestSeverity) > 0 ? 'caution' : 'ready',
-  }
-}
-
-function section(id, title, summary, items = []) { return { id, title, summary, items } }
-function formatRange(value) { return value ? `${value.low}-${value.high}` : '' }
-function formatHydrationRange(value, unitSystem = 'imperial') {
-  if (!value) return ''
-  if (unitSystem === 'metric') return `${roundReadable(value.low / 1000)}-${roundReadable(value.high / 1000)} L`
-  return `${Math.round(millilitersToFluidOunces(value.low))}-${Math.round(millilitersToFluidOunces(value.high))} fl oz`
-}
-function roundReadable(value) { return Math.round(Number(value) * 100) / 100 }
-function sportWarmup(context) {
-  const sport = String(context?.athlete?.sport ?? context?.event?.type ?? 'event').toLowerCase()
-  if (/soccer|football|run/.test(sport)) return 'Prioritize ankles, calves, hips, progressive running, and event-speed direction changes.'
-  if (/weight|gym|lift/.test(sport)) return 'Prepare the joints and movement patterns used in the first working sets, then ramp load gradually.'
-  if (/volleyball|basketball/.test(sport)) return 'Prepare ankles, hips, shoulders, landing mechanics, and progressive jumping or overhead work.'
-  return 'Move through the event-specific ranges first, then build speed and intensity gradually.'
-}
-function timelineItems(context, targets) {
-  const items = []
-  if (Number(context?.event?.startsInMinutes) >= 120) items.push(`2-3 hours before: ${formatHydrationRange(targets?.hydration?.preEventMl, context?.athlete?.unitSystem)} fluid and a familiar ${targets?.fueling?.mealType ?? 'meal or snack'}.`)
-  items.push('30-60 minutes before: sip gradually, check current symptoms, and avoid last-minute catch-up eating or drinking.')
-  items.push('Warm-up: progress from comfortable movement to the exact speed, range, and skill the event requires.')
-  if (targets?.hydration?.duringMlPerHour || targets?.fueling?.duringCarbsGPerHour) items.push('During event: use the supplied fluid or fuel ranges as tolerated and never drink beyond losses.')
-  return items
 }
 
 function normalizeCurrentPain(report = {}) {

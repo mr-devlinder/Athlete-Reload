@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+test-results/
+playwright-report/
 *.local
+
+# Supabase CLI cache/version marker generated locally.
+supabase/.temp/
 
 # Editor directories and files
 .vscode/*

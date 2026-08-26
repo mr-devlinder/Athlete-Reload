@@ -34,6 +34,7 @@ export function RecommendationCard({ recommendation, recommendationStatus = 'loc
       </header>
       {drivers.length > 0 && <section className="key-driver-section"><div className="result-section-title"><span>Key drivers</span><small>Up to 3</small></div><div>{drivers.map((driver) => <article key={driver}><strong>{formatDriverTitle(driver)}</strong><p>{formatDriverExplanation(driver)}</p></article>)}</div></section>}
       <RecommendationOverview recommendation={recommendation} />
+      <ActionHorizons horizons={recommendation.actionHorizons} />
       {sections['pre-event-timeline'] && <TimelineSection section={sections['pre-event-timeline']} />}
       <details className="recommendation-details">
         <summary>More context and limits</summary>
@@ -58,6 +59,7 @@ export function RecoveryPlanCard({ recommendation, recommendationStatus = 'local
         <div><p className="report-kicker">Session saved</p><h2>{recommendation.label}</h2><p>{recommendation.summary}</p></div>
       </header>
       <RecommendationOverview recommendation={recommendation} />
+      <RecoveryHorizons horizons={recommendation.actionHorizons} />
       <details className="recommendation-details">
         <summary>Session details</summary>
         <div className="report-section-grid checkout-section-grid">
@@ -69,13 +71,40 @@ export function RecoveryPlanCard({ recommendation, recommendationStatus = 'local
   )
 }
 
+function RecoveryHorizons({ horizons }) {
+  if (!horizons) return null
+  const groups = [
+    ['Right after', horizons.right_after],
+    ['Later today', horizons.later_today],
+    ['Next few days', horizons.next_few_days],
+  ].filter(([, actions]) => actions?.length)
+  if (!groups.length) return null
+  return <section className="recommendation-horizons" aria-labelledby="recovery-actions-title">
+    <div className="result-section-title"><span id="recovery-actions-title">Recovery sequence</span><small>Based on this completed session</small></div>
+    <div>{groups.map(([label, actions]) => <article key={label}><strong>{label}</strong><ol>{actions.slice(0, 3).map((action) => <li key={action}>{action}</li>)}</ol></article>)}</div>
+  </section>
+}
+
 function RecommendationOverview({ recommendation }) {
   const actions = normalizeOverviewItems(recommendation.actions, 'instruction')
   const warnings = normalizeOverviewItems(recommendation.warnings, 'message')
   const primaryAction = recommendation.primaryAction?.instruction ?? recommendation.action
   return <section className="recommendation-overview recommendation-action-board">
-    <m.div className="action-tile primary" whileHover={{ y: -2 }}><span><AppIcon name="spark" size={17} />Do this now</span><strong>{primaryAction}</strong>{actions.length > 1 && <ul>{actions.slice(1, 3).map((item) => <li key={item}>{item}</li>)}</ul>}</m.div>
+    <m.div className="action-tile primary" whileHover={{ y: -2 }}><span><AppIcon name="performance" size={17} />Do this now</span><strong>{primaryAction}</strong>{actions.length > 1 && <ul>{actions.slice(1, 3).map((item) => <li key={item}>{item}</li>)}</ul>}</m.div>
     {warnings.length > 0 && <m.div className="action-tile watch" whileHover={{ y: -2 }}><span><AppIcon name="alert" size={17} />Watch</span><ul>{warnings.slice(0, 3).map((item) => <li key={item}>{item}</li>)}</ul></m.div>}
+  </section>
+}
+
+function ActionHorizons({ horizons }) {
+  if (!horizons) return null
+  const groups = [
+    ['Before this event', horizons.before_event],
+    ['During this event', horizons.during_event],
+  ].filter(([, actions]) => actions?.length)
+  if (!groups.length) return null
+  return <section className="recommendation-horizons" aria-labelledby="readiness-actions-title">
+    <div className="result-section-title"><span id="readiness-actions-title">Your best next actions</span><small>{groups.length} time horizon{groups.length === 1 ? '' : 's'}</small></div>
+    <div>{groups.map(([label, actions]) => <article key={label}><strong>{label}</strong><ol>{actions.slice(0, 3).map((action) => <li key={action}>{action}</li>)}</ol></article>)}</div>
   </section>
 }
 
@@ -90,7 +119,7 @@ export function PerformanceQuote({ date, surface }) {
 }
 
 function ReportSource({ session, status }) {
-  const statusLabel = { ai: 'Rules + personalized wording', loading: 'Generating', local: 'Deterministic guidance' }[status] ?? 'Deterministic guidance'
+  const statusLabel = { ai: 'Personalized plan', loading: 'Building your plan', local: 'Readiness plan' }[status] ?? 'Readiness plan'
   return <div className="recommendation-source"><p className="eyebrow">{session}</p><span>{statusLabel}</span></div>
 }
 
@@ -126,8 +155,9 @@ function TimelineSection({ section }) {
 }
 
 function ContextDisclosure({ recommendation }) {
-  if (!recommendation.contextFactors?.length) return null
-  return <details className="recommendation-context"><summary>What shaped this plan</summary><p>{recommendation.contextFactors.join(' / ')}</p></details>
+  const quality = recommendation.dataQuality
+  if (!recommendation.contextFactors?.length && !quality && !recommendation.evidenceSourceIds?.length) return null
+  return <details className="recommendation-context"><summary>Why this recommendation</summary><div className="recommendation-context-body">{recommendation.contextFactors?.length > 0 && <p><strong>Current inputs</strong>{recommendation.contextFactors.join(' / ')}</p>}{quality?.baselineStatus && <p><strong>Baseline</strong>{quality.baselineStatus === 'established' ? `${quality.baselineSamples} comparable inputs` : quality.baselineStatus === 'learning' ? `Learning from ${quality.baselineSamples} comparable input${quality.baselineSamples === 1 ? '' : 's'}` : 'No comparable baseline yet'}</p>}{quality?.limitations?.length > 0 && <ul>{quality.limitations.slice(0, 5).map((item) => <li key={item}>{item}</li>)}</ul>}{recommendation.evidenceSourceIds?.length > 0 && <small>Evidence controls: {recommendation.evidenceSourceIds.join(' · ')}</small>}</div></details>
 }
 
 function indexSections(sections = []) {
@@ -164,4 +194,3 @@ function getReadinessBand(score) {
 import { AppIcon } from './AppIcon'
 import { getPerformanceQuote } from '../data/performanceQuotes'
 import { m } from 'motion/react'
-import '../styles/recommendation-experience.css'

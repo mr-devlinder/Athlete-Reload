@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek, subMonths } from 'date-fns'
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { findFoodByBarcode, getFoodCuratorStatus, isSameSavedFood, loadFoodDetails, loadSavedFoods, recordFoodUsage, removeSavedFood, saveFood, searchFoods, validateCuratorFood, verifyFood } from '../lib/foodApi'
 import { attachFoodBarcode, normalizeFoodBarcode } from '../lib/foodBarcode'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals, mealOptions } from '../lib/nutrition'
@@ -10,15 +8,15 @@ import { getCanonicalServing, getSourceServingOptions, scaleFoodForServing } fro
 import { SectionHeading } from './SectionHeading'
 import { fluidOuncesToMilliliters, formatHydration } from '../utils/units'
 import { formatRecordingTime, useAudioRecorder } from '../hooks/useAudioRecorder'
-import { useModalAccessibility } from '../hooks/useModalAccessibility'
 import { AppIcon } from './AppIcon'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draftStorage'
-import '../styles/nutrition-rework.css'
+import { FuelingTimeline } from './visualizations/AthleteDataArt'
+import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
+import { Dialog, Popover, Sheet } from './overlays/OverlayPrimitives'
 
 const imperialWaterAmounts = [8, 16, 24]
 const metricWaterAmounts = [250, 500, 750]
 const mealCards = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
-
 export function NutritionView({ athleteProfile, isGuidedTour = false, nutritionHistory = [], onSaveWellness, schedule, showTargets = true }) {
   const today = format(new Date(), 'yyyy-MM-dd')
   const [selectedDate, setSelectedDate] = useState(today)
@@ -27,7 +25,6 @@ export function NutritionView({ athleteProfile, isGuidedTour = false, nutritionH
   const [selectedFood, setSelectedFood] = useState(null)
   const [openMeal, setOpenMeal] = useState(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const [nutritionSection, setNutritionSection] = useState('summary')
   const wellness = nutritionHistory.find((entry) => entry.date === selectedDate) ?? { date: selectedDate, hydrationMl: 0, nutritionEntries: [] }
   const entries = wellness.nutritionEntries ?? []
   const hasFoodLogs = entries.length > 0
@@ -59,41 +56,48 @@ export function NutritionView({ athleteProfile, isGuidedTour = false, nutritionH
   const displayedDate = selectedDate === today ? 'Today' : format(parseISO(selectedDate), 'EEE, MMM d')
 
   return (
-    <div className={`nutrition-view nutrition-section-${nutritionSection}`} data-tour="nutrition-page">
-      <section className="nutrition-dashboard-heading">
-        <div>
-          <SectionHeading eyebrow="Nutrition" title="Fuel for the day." />
-          <p className="page-header-description">Track the fuel and hydration supporting today&apos;s training.</p>
-          <div className="nutrition-date-menu">
-            <button aria-expanded={isDateOpen} aria-haspopup="dialog" className="nutrition-date-button" onClick={() => setIsDateOpen((current) => !current)} type="button">{displayedDate}<AppIcon name="chevron" size={20} /></button>
-            {isDateOpen && <NutritionCalendar onClose={() => setIsDateOpen(false)} onSelect={setSelectedDate} selectedDate={selectedDate} today={today} />}
+    <DestinationCanvas description="Strategic timing for energy that carries you through the work ahead." id="fuel" title="Fuel Your Session">
+      <DestinationSection className="nutrition-view" destinationId="fuel" id="overview" label="Fuel overview">
+      <section className={`nutrition-command-center demand-${fuelingContext.demand}`}>
+        <header className="nutrition-command-header">
+          <div className="nutrition-day-control">
+            <span>Fueling runway</span>
+            <div className="nutrition-date-menu">
+              <Popover label="Choose nutrition date" onOpenChange={setIsDateOpen} open={isDateOpen} placement="bottom-start" trigger={<button aria-haspopup="dialog" className="nutrition-date-button" type="button">{displayedDate}<AppIcon name="chevron" size={20} /></button>}>
+                <NutritionCalendar onClose={() => setIsDateOpen(false)} onSelect={setSelectedDate} selectedDate={selectedDate} today={today} />
+              </Popover>
+            </div>
+          </div>
+          <button className="nutrition-detail-button" disabled={isGuidedTour} onClick={() => setDetailsOpen(true)} type="button"><AppIcon name="expand" size={18} />Nutrient details</button>
+        </header>
+        <div className="nutrition-command-layout">
+          <div className="nutrition-command-copy">
+            <span className="nutrition-command-kicker">{fuelingContext.eventCount ? `${fuelingContext.eventCount} event${fuelingContext.eventCount === 1 ? '' : 's'} ahead` : 'Normal training day'}</span>
+            <h2>{fuelingContext.headline}</h2>
+            <p>{fuelingContext.summary}</p>
+            <div className="nutrition-command-moments" aria-label="Fueling moments">
+              {fuelingContext.moments.slice(0, 3).map((item) => <span className={item.tone} key={`${item.time}-${item.title}`}><time>{item.time}</time><strong>{item.title}</strong></span>)}
+            </div>
+          </div>
+          <div className="nutrition-command-intake">
+            <div className="nutrition-calorie-orbit" style={{ '--calorie-progress': `${Math.min(360, (totals.calories / Math.max(1, Number(visibleTargets.calories) || totals.calories || 1)) * 360)}deg` }}><span><strong>{Math.round(totals.calories)}</strong><small>kcal logged</small></span></div>
+            <div className="nutrition-command-intake-copy">
+              <span>Daily intake</span>
+              <strong>{hasFoodLogs ? `${Math.round(totals.calories)} kcal logged` : 'Start with what you actually ate'}</strong>
+              {showTargets && Number(targets.calories) > 0 ? <small><b>{Math.max(0, Math.round(targets.calories - totals.calories))}</b> estimated kcal remaining</small> : <small>Add profile details to estimate a target</small>}
+            </div>
           </div>
         </div>
-        <button className="nutrition-detail-button" disabled={isGuidedTour} onClick={() => setDetailsOpen(true)} type="button"><AppIcon name="expand" size={18} />More nutrients</button>
-      </section>
-
-      <nav className="nutrition-content-tabs" role="tablist" aria-label="Nutrition sections">
-        <button aria-selected={nutritionSection === 'summary'} className={nutritionSection === 'summary' ? 'active' : ''} onClick={() => setNutritionSection('summary')} role="tab" type="button"><AppIcon name="readiness" size={18} /><span><strong>Intake</strong><small>{Math.round(totals.calories)} kcal · {hydrationProgress}% hydration</small></span></button>
-        <button aria-selected={nutritionSection === 'fueling'} className={nutritionSection === 'fueling' ? 'active' : ''} onClick={() => setNutritionSection('fueling')} role="tab" type="button"><AppIcon name="performance" size={18} /><span><strong>Fueling plan</strong><small>{fuelingContext.eventCount ? `${fuelingContext.eventCount} event${fuelingContext.eventCount === 1 ? '' : 's'} today` : 'Normal day'}</small></span></button>
-        <button aria-selected={nutritionSection === 'meals'} className={nutritionSection === 'meals' ? 'active' : ''} onClick={() => setNutritionSection('meals')} role="tab" type="button"><AppIcon name="nutrition" size={18} /><span><strong>Meals</strong><small>{entries.length} item{entries.length === 1 ? '' : 's'} logged</small></span></button>
-      </nav>
-
-      <section className="nutrition-intake-card">
-        <div className="nutrition-calorie-orbit" style={{ '--calorie-progress': `${Math.min(360, (totals.calories / Math.max(1, Number(visibleTargets.calories) || totals.calories || 1)) * 360)}deg` }}><span><strong>{Math.round(totals.calories)}</strong><small>kcal logged</small></span></div>
-        <div className="nutrition-intake-content">
-          <header className="nutrition-intake-head">
-            <div><span>Daily intake</span><strong>{hasFoodLogs ? `${Math.round(totals.calories)} / ${Number(targets.calories) > 0 ? `~${Math.round(targets.calories)}` : '—'} kcal` : 'No food logged yet'}</strong></div>
-            {showTargets && Number(targets.calories) > 0 ? <small><b>{Math.max(0, Math.round(targets.calories - totals.calories))}</b> kcal estimated remaining</small> : <small>Add profile details to estimate a target</small>}
-          </header>
-          <Progress value={totals.calories} target={visibleTargets.calories} tone="calories" />
-          <div className="nutrition-macro-list">
-            <Macro label="Carbs" value={totals.carbohydrates} target={visibleTargets.carbohydrates} unit="g" tone="carbs" />
-            <Macro label="Fat" value={totals.fats} target={visibleTargets.fats} unit="g" tone="fat" />
-            <Macro label="Protein" value={totals.protein} target={visibleTargets.protein} unit="g" tone="protein" />
-          </div>
+        <div className="nutrition-macro-list nutrition-command-macros">
+          <Macro label="Carbs" value={totals.carbohydrates} target={visibleTargets.carbohydrates} unit="g" tone="carbs" />
+          <Macro label="Fat" value={totals.fats} target={visibleTargets.fats} unit="g" tone="fat" />
+          <Macro label="Protein" value={totals.protein} target={visibleTargets.protein} unit="g" tone="protein" />
         </div>
       </section>
+      </DestinationSection>
 
+      <DestinationSection className="nutrition-view" destinationId="fuel" id="hydration" label="Hydration path">
+      <div className="nutrition-section-title"><h2>Hydration path</h2><span>{hydrationProgress}% logged</span></div>
       <section className="nutrition-water-strip">
         <div className="nutrition-water-summary">
           <span>Hydration</span>
@@ -106,31 +110,31 @@ export function NutritionView({ athleteProfile, isGuidedTour = false, nutritionH
           <button aria-label={`Add ${waterNudge}${unitSystem === 'metric' ? ' milliliters' : ' fluid ounce'}`} className="nutrition-water-nudge" onClick={() => changeWater(waterNudge)} type="button"><AppIcon name="plus" size={18} /></button>
         </div>
       </section>
+      </DestinationSection>
 
-      <section className={`performance-fueling-strip daily-fueling-context demand-${fuelingContext.demand}`}>
-        <header><div><span>Today&apos;s fueling context</span><strong>{fuelingContext.headline}</strong></div><small>{fuelingContext.eventCount ? `${fuelingContext.eventCount} event${fuelingContext.eventCount === 1 ? '' : 's'}` : 'Normal day'}</small></header>
-        <p>{fuelingContext.summary}</p>
-        <details className="nutrition-fueling-details"><summary>Show timing guidance <span>{fuelingContext.moments.length} moments</span><AppIcon name="chevron" size={18} /></summary><div className="daily-fueling-timeline">{fuelingContext.moments.map((item) => <article className={item.tone} key={`${item.time}-${item.title}`}><time>{item.time}</time><div><strong>{item.title}</strong><p>{item.guidance}</p></div></article>)}</div></details>
+      <DestinationSection className="nutrition-view" destinationId="fuel" id="runway" label="Event fueling plan">
+      <div className="nutrition-section-title"><h2>Timing plan</h2><span>{fuelingContext.moments.length} moments</span></div>
+      <section className="performance-fueling-strip daily-fueling-context nutrition-timing-panel">
+        <details className="nutrition-fueling-details" open={fuelingContext.eventCount > 0 || undefined}><summary>Why these moments matter <span>{fuelingContext.eventCount ? 'Event-aware' : 'Baseline day'}</span><AppIcon name="chevron" size={18} /></summary><div className="daily-fueling-timeline">{fuelingContext.moments.map((item) => <article className={item.tone} key={`${item.time}-${item.title}`}><time>{item.time}</time><div><strong>{item.title}</strong><p>{item.guidance}</p></div></article>)}</div></details>
       </section>
+      </DestinationSection>
 
+      <DestinationSection className="nutrition-view" destinationId="fuel" id="meals" label="Meal ledger">
       <section className="nutrition-meals-section">
-        <div className="nutrition-section-title"><h2>Meals</h2><span>{entries.length} logged</span></div>
+        <div className="nutrition-section-title"><h2>Plan your fuel</h2><span>{entries.length} logged</span></div>
         <div className="nutrition-meal-grid">{mealCards.map((meal) => <MealCard disabled={isGuidedTour} key={meal} meal={meal} entries={entries} onOpen={() => setOpenMeal(meal === 'Snacks' ? 'Snack' : meal)} onLog={() => setLoggingMeal(meal === 'Snacks' ? 'Snack' : meal)} />)}</div>
       </section>
 
       {showTargets && <p className="nutrition-target-note">{targets.reason}</p>}
       <p className="nutrition-data-attribution"><a href="https://www.opennutrition.app" rel="noreferrer" target="_blank">OpenNutrition</a> is the sole external provider for food search, details, and barcode lookup. Verified Athlete Reload foods and your private saved/recent foods are ranked first when relevant.</p>
 
-      {loggingMeal && <NutritionModalPortal><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} onSave={(food) => { save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setLoggingMeal(null) }} /></NutritionModalPortal>}
-      {selectedFood && <NutritionModalPortal><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} onSave={(food) => { save({ nutritionEntries: selectedFood.entryId ? entries.map((entry) => entry.id === selectedFood.entryId ? { ...food, id: entry.id, loggedAt: entry.loggedAt } : entry) : [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setSelectedFood(null); setLoggingMeal(null) }} /></NutritionModalPortal>}
-      {openMeal && <NutritionModalPortal><MealDetailModal date={selectedDate} entries={entries} meal={openMeal} onClose={() => setOpenMeal(null)} onDateChange={setSelectedDate} onDelete={removeFood} onEdit={(entry) => { setOpenMeal(null); setSelectedFood({ food: entry, meal: openMeal, entryId: entry.id }) }} /></NutritionModalPortal>}
-      {detailsOpen && <NutritionModalPortal><NutritionDetailsModal entries={entries} hydrationMl={wellness.hydrationMl} onClose={() => setDetailsOpen(false)} targets={visibleTargets} totals={totals} unitSystem={unitSystem} /></NutritionModalPortal>}
-    </div>
+      {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => setLoggingMeal(null)} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} onSave={(food) => { save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setLoggingMeal(null) }} /></Sheet>}
+      {selectedFood && <Dialog className="nutrition-overlay-dialog" onClose={() => setSelectedFood(null)} open title={selectedFood.food.name}><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} onSave={(food) => { save({ nutritionEntries: selectedFood.entryId ? entries.map((entry) => entry.id === selectedFood.entryId ? { ...food, id: entry.id, loggedAt: entry.loggedAt } : entry) : [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setSelectedFood(null); setLoggingMeal(null) }} /></Dialog>}
+      {openMeal && <Dialog className="nutrition-overlay-dialog" onClose={() => setOpenMeal(null)} open title={openMeal === 'Snack' ? 'Snacks' : openMeal}><MealDetailModal date={selectedDate} entries={entries} meal={openMeal} onClose={() => setOpenMeal(null)} onDateChange={setSelectedDate} onDelete={removeFood} onEdit={(entry) => { setOpenMeal(null); setSelectedFood({ food: entry, meal: openMeal, entryId: entry.id }) }} /></Dialog>}
+      {detailsOpen && <Dialog className="nutrition-overlay-dialog" onClose={() => setDetailsOpen(false)} open title="Nutrition details"><NutritionDetailsModal entries={entries} hydrationMl={wellness.hydrationMl} onClose={() => setDetailsOpen(false)} targets={visibleTargets} totals={totals} unitSystem={unitSystem} /></Dialog>}
+      </DestinationSection>
+    </DestinationCanvas>
   )
-}
-
-function NutritionModalPortal({ children }) {
-  return createPortal(children, document.body)
 }
 
 function MealCard({ disabled = false, entries, meal, onLog, onOpen }) {
@@ -156,7 +160,6 @@ function FoodLogModal({ initialMeal, onClose, onSave, onSelectFood }) {
   const scannerSessionRef = useRef(0)
   const mountedRef = useRef(true)
   const voiceRecorderRef = useRef(null)
-  useModalAccessibility(true, closeModal)
   const isScanning = !['idle', 'error'].includes(scannerStatus)
   const voiceRecorder = useAudioRecorder({
     maxSeconds: 45,
@@ -242,7 +245,8 @@ function FoodLogModal({ initialMeal, onClose, onSave, onSelectFood }) {
             ? `Barcode ${normalizedBarcode} decoded. Confirm the product matches the package.`
             : `Barcode ${normalizedBarcode} decoded, but OpenNutrition has no barcode match. Search by name, then select the exact product to link it for future scans.`)
         } catch (error) {
-          setMessage(error.message)
+          console.error(error)
+          setMessage('That barcode could not be looked up right now. Search by name or try again in a moment.')
         }
       })
       if (sessionId === scannerSessionRef.current) {
@@ -276,7 +280,7 @@ function FoodLogModal({ initialMeal, onClose, onSave, onSelectFood }) {
       const keys = new Set(savedMatches.map(foodResultKey))
       setResults([...savedMatches, ...found.filter((food) => !keys.has(foodResultKey(food)))])
       if (pendingBarcode) setMessage(`Select the matching food to link barcode ${pendingBarcode} for future scans.`)
-    } catch (error) { setMessage(error.message) }
+    } catch (error) { console.error(error); setMessage('Food search is unavailable right now. Please try again in a moment.') }
   }
 
   async function selectFood(food) {
@@ -307,7 +311,7 @@ function FoodLogModal({ initialMeal, onClose, onSave, onSelectFood }) {
         setSavedFoods((current) => [saved, ...current.filter((item) => foodResultKey(item) !== foodResultKey(saved))])
         setResults((current) => current.map((item) => foodResultKey(item) === foodResultKey(food) ? saved : item))
       }
-    } catch (error) { setMessage(error.message) }
+    } catch (error) { console.error(error); setMessage('That saved food could not be updated right now. Please try again.') }
   }
 
   async function promoteFood(food) {
@@ -315,7 +319,7 @@ function FoodLogModal({ initialMeal, onClose, onSave, onSelectFood }) {
       const verified = await verifyFood(food)
       setResults((current) => current.map((item) => foodResultKey(item) === foodResultKey(food) ? { ...item, ...verified, isVerified: true } : item))
       setMessage(`${food.name} added to verified foods.`)
-    } catch (error) { setMessage(error.message) }
+    } catch (error) { console.error(error); setMessage('That verified food could not be saved right now. Please try again.') }
   }
 
   return <div className="modal-backdrop" onClick={closeModal}><section className="food-log-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><div className="food-meal-select-wrap"><span>Log food to</span><label><select value={meal} onChange={(event) => setMeal(event.target.value)}>{mealOptions.filter((option) => option !== 'Custom').map((option) => <option key={option} value={option}>{option === 'Snack' ? 'Snacks' : option}</option>)}</select><Icon name="chevron" /></label></div><button className="ghost-close" onClick={closeModal} type="button">Close</button></div><div className="food-modal-search"><Icon name="search" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="Search foods, brands, and flavors..." /><button aria-label="Search" onClick={() => search()} type="button"><Icon name="search" /></button></div><div className="food-modal-actions"><button disabled={scannerStatus === 'retrying'} onClick={isScanning ? stopScanner : startScanner} type="button"><Icon name="barcode" />{getScannerButtonLabel(scannerStatus)}</button><button disabled={voiceRecorder.status === 'requesting'} onClick={toggleVoiceSearch} type="button"><Icon name="mic" />{voiceRecorder.isRecording ? `Stop (${formatRecordingTime(voiceRecorder.elapsedSeconds)})` : voiceRecorder.status === 'requesting' ? 'Waiting...' : 'Voice Search'}</button><button onClick={() => { setPendingBarcode(''); setQuery(''); setResults(savedFoods); setMessage(''); setIsManualEntryOpen(false) }} type="button"><Icon name="bookmark" />Saved Foods</button><button className={isManualEntryOpen ? 'active' : ''} onClick={() => { stopScanner(false); setPendingBarcode(''); setIsManualEntryOpen((current) => !current); setMessage('') }} type="button"><Icon name="plus" />Manual Add</button></div>{voiceRecorder.isRecording && <p className="recording-indicator" role="status"><span aria-hidden="true" />Recording {formatRecordingTime(voiceRecorder.elapsedSeconds)}</p>}{voiceRecorder.error && <p className="form-message">{voiceRecorder.error}</p>}{isManualEntryOpen && <ManualFoodForm meal={meal} onCancel={() => setIsManualEntryOpen(false)} onSave={onSave} />}{isScanning && <div className={`barcode-scanner ${scannerStatus}`}><video autoPlay ref={videoRef} muted playsInline /><p>{message}</p></div>}{!isScanning && !isManualEntryOpen && message && <p className="form-message">{message}</p>}{!isManualEntryOpen && results.length > 0 && <div className="food-results">{results.map((food, index) => <FoodResult food={food} isCurator={isFoodCurator} key={`${foodResultKey(food)}-${index}`} onPromote={promoteFood} onSave={toggleSaved} onSelect={selectFood} />)}</div>}</section></div>
@@ -465,7 +469,6 @@ function Icon({ name }) {
 }
 
 function ServingModal({ canSaveReusable = false, food, meal, onClose, onSave }) {
-  useModalAccessibility(true, onClose)
   const existingServing = parseStoredServing(food)
   const options = getServingOptions(food)
   const [servingSize, setServingSize] = useState(options.includes(existingServing.servingSize) ? existingServing.servingSize : options[0])
@@ -485,7 +488,7 @@ function ServingModal({ canSaveReusable = false, food, meal, onClose, onSave }) 
 
   useEffect(() => {
     if (!canSaveReusable) return
-    loadSavedFoods().then(setSavedFoods).catch((error) => setSaveMessage(error.message))
+    loadSavedFoods().then(setSavedFoods).catch((error) => { console.error(error); setSaveMessage('Saved foods are unavailable right now. Please try again in a moment.') })
   }, [canSaveReusable])
 
   async function saveReusableFood() {
@@ -497,7 +500,8 @@ function ServingModal({ canSaveReusable = false, food, meal, onClose, onSave }) 
       setSavedFoods((current) => [savedFood, ...current.filter((item) => !isSameSavedFood(item, savedFood))])
       setSaveMessage('Saved to Saved Foods')
     } catch (error) {
-      setSaveMessage(error.message)
+      console.error(error)
+      setSaveMessage('That food could not be saved right now. Please try again.')
     } finally {
       setIsSavingFood(false)
     }
@@ -526,7 +530,6 @@ function NutritionProgressValue({ showTarget, target, unit, value }) {
 function Progress({ target, tone, value }) { return <div className={`nutrition-progress ${tone}`}><span style={{ width: `${target ? Math.min(100, (Number(value) / Number(target)) * 100) : 0}%` }} /></div> }
 
 function NutritionCalendar({ onClose, onSelect, selectedDate, today }) {
-  const dialogRef = useRef(null)
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(parseISO(selectedDate)))
   const days = useMemo(() => {
     const monthStart = startOfMonth(visibleMonth)
@@ -536,32 +539,13 @@ function NutritionCalendar({ onClose, onSelect, selectedDate, today }) {
     })
   }, [visibleMonth])
 
-  useEffect(() => {
-    function handlePointerDown(event) {
-      if (!dialogRef.current?.contains(event.target) && !event.target.closest?.('.nutrition-date-menu')) onClose()
-    }
-
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') onClose()
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    const frame = window.requestAnimationFrame(() => dialogRef.current?.querySelector('[aria-pressed="true"]')?.focus())
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-      window.cancelAnimationFrame(frame)
-    }
-  }, [onClose])
-
   function selectDate(date) {
     onSelect(format(date, 'yyyy-MM-dd'))
     onClose()
   }
 
   return (
-    <div aria-label="Choose nutrition date" className="nutrition-date-popover" ref={dialogRef} role="dialog">
+    <div className="nutrition-date-popover">
       <div className="nutrition-calendar-header">
         <button aria-label="Previous month" className="nutrition-calendar-arrow previous" onClick={() => setVisibleMonth((month) => subMonths(month, 1))} type="button"><AppIcon name="chevron" size={18} /></button>
         <strong>{format(visibleMonth, 'MMMM yyyy')}</strong>
@@ -580,7 +564,6 @@ function NutritionCalendar({ onClose, onSelect, selectedDate, today }) {
 }
 
 function MealDetailModal({ date, entries, meal, onClose, onDateChange, onDelete, onEdit }) {
-  useModalAccessibility(true, onClose)
   const mealEntries = entries.filter((entry) => entry.meal === meal)
   const totals = getNutritionTotals(mealEntries)
   const nutrientRows = [['Fiber', 'fiber', 'g'], ['Sugar', 'sugar', 'g'], ['Saturated fat', 'saturatedFat', 'g'], ['Sodium', 'sodium', 'mg'], ['Potassium', 'potassium', 'mg'], ['Calcium', 'calcium', 'mg'], ['Iron', 'iron', 'mg'], ['Vitamin A', 'vitaminA', 'mcg RAE'], ['Vitamin C', 'vitaminC', 'mg'], ['Vitamin D', 'vitaminD', 'mcg'], ['Vitamin E', 'vitaminE', 'mg'], ['Vitamin K', 'vitaminK', 'mcg']].filter(([, key]) => mealEntries.some((entry) => entry[key] != null))
@@ -588,9 +571,7 @@ function MealDetailModal({ date, entries, meal, onClose, onDateChange, onDelete,
 }
 
 function NutritionDetailsModal({ entries, hydrationMl, onClose, targets, totals, unitSystem }) {
-  useModalAccessibility(true, onClose)
   const mealTotals = Object.entries(entries.reduce((result, entry) => { const meal = entry.meal || 'Other'; result[meal] = (result[meal] || 0) + Number(entry.calories || 0); return result }, {})).map(([name, calories]) => ({ name, calories })).filter((item) => item.calories > 0)
-  const colors = ['#e43d30', '#111111', '#707070', '#b8b6b0', '#8a8992', '#6b879f']
   const nutrients = [['Fiber', totals.fiber, 'g'], ['Sugar', totals.sugar, 'g'], ['Saturated fat', totals.saturatedFat, 'g'], ['Polyunsaturated fat', totals.polyunsaturatedFat, 'g'], ['Monounsaturated fat', totals.monounsaturatedFat, 'g'], ['Trans fat', totals.transFat, 'g'], ['Cholesterol', totals.cholesterol, 'mg'], ['Sodium', totals.sodium, 'mg'], ['Potassium', totals.potassium, 'mg'], ['Vitamin A', totals.vitaminA, 'mcg RAE'], ['Vitamin C', totals.vitaminC, 'mg'], ['Vitamin D', totals.vitaminD, 'mcg'], ['Vitamin E', totals.vitaminE, 'mg'], ['Vitamin K', totals.vitaminK, 'mcg'], ['Calcium', totals.calcium, 'mg'], ['Iron', totals.iron, 'mg']]
-  return <div className="modal-backdrop" onClick={onClose}><section className="nutrition-details-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><SectionHeading eyebrow="Nutrition details" title="Your day at a glance." /><button className="ghost-close" onClick={onClose} type="button">Close</button></div><div className="nutrition-detail-list"><span>Calories<strong>{totals.calories} / {targets.calories ?? '—'}</strong></span><span>Protein<strong>{totals.protein}g / {targets.protein ?? '—'}g</strong></span><span>Carbohydrates<strong>{totals.carbohydrates}g / {targets.carbohydrates ?? '—'}g</strong></span><span>Fat<strong>{totals.fats}g / {targets.fats ?? '—'}g</strong></span><span>Water<strong>{formatHydration(hydrationMl, unitSystem)}</strong></span><span>Foods logged<strong>{entries.length}</strong></span></div><div className="nutrition-meal-chart"><h3>Calories by meal</h3>{mealTotals.length ? <ResponsiveContainer height={210} width="100%"><PieChart><Pie data={mealTotals} dataKey="calories" nameKey="name" cx="50%" cy="50%" innerRadius={48} outerRadius={78} paddingAngle={3}>{mealTotals.map((item, index) => <Cell fill={colors[index % colors.length]} key={item.name} />)}</Pie><Tooltip formatter={(value) => [`${value} calories`, '']} /></PieChart></ResponsiveContainer> : <p>No calorie breakdown yet.</p>}<div className="nutrition-chart-legend">{mealTotals.map((item, index) => <span key={item.name}><i style={{ background: colors[index % colors.length] }} />{item.name}: {item.calories} cal</span>)}</div></div><div className="nutrition-detail-list expanded">{nutrients.map(([label, value, unit]) => <span key={label}>{label}<strong>{Math.round(Number(value || 0) * 10) / 10}{unit}</strong></span>)}</div></section></div>
+  return <div className="modal-backdrop" onClick={onClose}><section className="nutrition-details-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><SectionHeading eyebrow="Nutrition details" title="Your day at a glance." /><button className="ghost-close" onClick={onClose} type="button">Close</button></div><div className="nutrition-detail-list"><span>Calories<strong>{totals.calories} / {targets.calories ?? 'Target not set'}</strong></span><span>Protein<strong>{totals.protein}g / {targets.protein == null ? 'Target not set' : `${targets.protein}g`}</strong></span><span>Carbohydrates<strong>{totals.carbohydrates}g / {targets.carbohydrates == null ? 'Target not set' : `${targets.carbohydrates}g`}</strong></span><span>Fat<strong>{totals.fats}g / {targets.fats == null ? 'Target not set' : `${targets.fats}g`}</strong></span><span>Water<strong>{formatHydration(hydrationMl, unitSystem)}</strong></span><span>Foods logged<strong>{entries.length}</strong></span></div><div className="nutrition-meal-chart"><h3>Fuel logged across the day</h3>{mealTotals.length ? <FuelingTimeline data={mealTotals} /> : <p>No fuel logged yet.</p>}</div><div className="nutrition-detail-list expanded">{nutrients.map(([label, value, unit]) => <span key={label}>{label}<strong>{Math.round(Number(value || 0) * 10) / 10}{unit}</strong></span>)}</div></section></div>
 }

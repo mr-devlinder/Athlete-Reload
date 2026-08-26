@@ -235,6 +235,8 @@ function toCheckInRow(checkIn, recommendation) {
 }
 
 function fromCheckoutRow(row) {
+  const heatSymptoms = row.heat_symptoms ?? []
+  const painMap = row.pain_map ?? {}
   return {
     actualMinutes: row.actual_minutes,
     completionLevel: row.completion_level,
@@ -244,7 +246,7 @@ function fromCheckoutRow(row) {
     date: row.session_date,
     difficulty: row.difficulty,
     fatigueAffectedTechnique: row.fatigue_affected_technique ?? false,
-    heatSymptoms: row.heat_symptoms ?? [],
+    heatSymptoms,
     eventId: row.schedule_event_id,
     id: row.id,
     movementEffect: row.movement_effect ?? null,
@@ -255,9 +257,10 @@ function fromCheckoutRow(row) {
     motivation: row.motivation ?? null,
     movementChanged: row.movement_changed ?? false,
     newPain: row.new_pain ?? false,
+    painConcern: Boolean(row.new_pain || ['Slightly worse', 'Much worse'].includes(row.pain_change) || Object.values(painMap).some((severity) => Number(severity) > 0)),
     painChange: row.pain_change,
     painDetails: row.pain_details ?? {},
-    painMap: row.pain_map ?? {},
+    painMap,
     participation: row.participation ?? row.completion_level,
     plannedLoad: row.planned_load,
     plannedMinutes: row.planned_minutes ?? estimatePlannedMinutes(row.planned_load),
@@ -270,6 +273,7 @@ function fromCheckoutRow(row) {
     sessionContent: row.session_content ?? [],
     sessionLoad: row.session_load ?? Number(row.actual_minutes ?? 0) * Number(row.difficulty ?? 0),
     sportWorkload: normalizeLegacySportWorkload(row.recommendation_json?._sportWorkload, row.recommendation_json?._workloadUnits),
+    symptomConcern: heatSymptoms.length > 0,
   }
 }
 
@@ -285,7 +289,7 @@ function toCheckoutRow(event, checkout, options = {}) {
     mental_focus: checkout.mentalFocus == null ? null : Number(checkout.mentalFocus),
     motivation: checkout.motivation == null ? null : Number(checkout.motivation),
     movement_changed: Boolean(checkout.movementChanged),
-    new_pain: Boolean(checkout.newPain),
+    new_pain: Boolean(checkout.painConcern || checkout.newPain),
     notes: checkout.notes ?? '',
     pain_change: checkout.painChange,
     pain_details: checkout.painDetails ?? {},

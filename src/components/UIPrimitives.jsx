@@ -1,4 +1,5 @@
 import { AppIcon } from './AppIcon'
+import { Sheet as OverlaySheet } from './overlays/OverlayPrimitives'
 
 export function Button({ children, className = '', fullWidth = false, icon, loading = false, size = 'md', variant = 'secondary', ...props }) {
   return <button className={`ui-button ui-button--${variant} ui-button--${size}${fullWidth ? ' ui-button--full' : ''} ${className}`.trim()} {...props}>{icon && <AppIcon name={icon} size={20} />}{loading ? 'Working...' : children}</button>
@@ -37,7 +38,7 @@ export function TextField({ description, error, label, required, ...props }) {
 }
 
 export function Sheet({ children, className = '', onClose, title }) {
-  return <div className="ui-sheet-backdrop" onClick={onClose}><section aria-label={title} aria-modal="true" className={`ui-sheet ${className}`.trim()} onClick={(event) => event.stopPropagation()} role="dialog"><header><h2>{title}</h2><button aria-label="Close" className="ui-icon-button" onClick={onClose} type="button">×</button></header>{children}</section></div>
+  return <OverlaySheet className={className} onClose={onClose} open title={title}>{children}</OverlaySheet>
 }
 
 export function ErrorState({ action, description = 'Try again in a moment.', title = 'Something went wrong' }) {

@@ -7,7 +7,6 @@ import { hasSupabaseConfig, supabase } from '../lib/supabaseClient'
 import { useModalAccessibility } from '../hooks/useModalAccessibility'
 import { LandingPage } from './LandingPage'
 import { AppIcon } from './AppIcon'
-import '../styles/public-auth.css'
 
 const authDefaults = {
   email: '',

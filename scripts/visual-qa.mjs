@@ -30,11 +30,11 @@ try {
   await enterDemo(page)
   await page.locator('button[data-view="Schedule"]').click()
   await page.waitForSelector('.schedule-view')
-  const eventCountBefore = await page.locator('.day-detail .event-card').count()
+  const eventCountBefore = await page.locator('.schedule-list-row').count()
   await page.getByRole('button', { name: 'Add Event', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Create event', exact: true }).click()
   await page.waitForSelector('[role="dialog"]', { state: 'detached' })
-  const eventCountAfter = await page.locator('.day-detail .event-card').count()
+  const eventCountAfter = await page.locator('.schedule-list-row').count()
   if (eventCountAfter !== eventCountBefore + 1) throw new Error(`Event creation did not update the calendar (${eventCountBefore} -> ${eventCountAfter})`)
   await page.screenshot({ path: path.join(outputDir, '390-event-created.png'), fullPage: true })
   await page.locator('button[data-view="Nutrition"]').click()
@@ -92,9 +92,11 @@ try {
 
   await page.locator('button[data-view="Recovery"]').click()
   await page.waitForSelector('.recovery-view')
-  await page.getByRole('radio', { name: /Quick reset/i }).click()
-  await page.getByRole('button', { name: /Generate recovery plan/i }).click()
-  await page.waitForSelector('.recovery-routine-panel', { timeout: 30_000 }).catch(async (error) => {
+  await page.getByRole('button', { name: /Full Body Mobility/i }).click()
+  await page.locator('.mobility-builder-actions').getByRole('button', { name: /Continue/i }).click()
+  await page.locator('.mobility-builder-actions').getByRole('button', { name: /Continue/i }).click()
+  await page.getByRole('button', { name: /Build my routine/i }).click()
+  await page.waitForSelector('.routine-player-shell', { timeout: 30_000 }).catch(async (error) => {
     await page.screenshot({ path: path.join(outputDir, '390-recovery-generation-failure.png'), fullPage: true })
     throw new Error(`${error.message}\nRecovery page: ${(await page.locator('body').innerText()).slice(-1200)}`)
   })
@@ -142,7 +144,7 @@ async function assertNoOverflow(page, label) {
 }
 
 async function assertReadableRecoveryColors(page) {
-  const failures = await page.locator('.recovery-routine-panel :is(h1,h2,h3,p,small,strong,span,button)').evaluateAll((nodes) => {
+  const failures = await page.locator('.routine-player-shell :is(h1,h2,h3,p,small,strong,span,button)').evaluateAll((nodes) => {
     function luminance(rgb) {
       const values = rgb.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0]
       const linear = values.map((value) => { const channel = value / 255; return channel <= .03928 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4 })

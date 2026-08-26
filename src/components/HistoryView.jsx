@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { format, parseISO, startOfYear } from 'date-fns'
 import { calendarWeekStart, localDateKey, parseLocalCalendarDate } from '../utils/calendarDate'
 import { createRecoveryHistoryRecords } from '../domain/recovery/historyRecords'
@@ -7,12 +6,14 @@ import { getRecoveryPriorities } from '../domain/recovery/recoveryPlanPresentati
 import { getAthleteInsights } from '../domain/insights'
 import { RecoveryPlanCard } from './RecommendationCard'
 import { AiDecisionReport, DecisionHeader } from './AiDecisionModal'
-import '../styles/history-rework.css'
 import { SectionHeading } from './SectionHeading'
 import { bodyPainAreas } from '../data/bodyPainMap'
 import { AppIcon } from './AppIcon'
 import { DialogShell } from './DialogShell'
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ReadinessRibbon, RecoverySignalBands, TrainingDemandRiver } from './visualizations/AthleteDataArt'
+import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
+import { Dialog, Menu } from './overlays/OverlayPrimitives'
+import { MetricStateCard } from './MetricStateCard'
 
 const clearOptions = [
   { label: 'Today', days: 0 },
@@ -26,7 +27,13 @@ const clearOptions = [
   { label: '2 years', days: 730 },
   { label: 'All time', days: null },
 ]
-
+const recordFilters = [
+  ['all', 'All'],
+  ['check-in', 'Check-Ins'],
+  ['checkout', 'Checkouts'],
+  ['recovery-plan', 'Recovery Plans'],
+  ['mobility-routine', 'Mobility Routines'],
+]
 export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, painReports = [], recoveryCompletions = [], recoveryPlans = [], savedRoutines = [], schedule = [], weekStartsOn = 1 }) {
   const hasSavedHistory = history.length > 0 || checkouts.length > 0 || recoveryCompletions.length > 0 || recoveryPlans.length > 0
   const [isClearModalOpen, setIsClearModalOpen] = useState(false)
@@ -36,41 +43,30 @@ export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, p
   const [expandedYears, setExpandedYears] = useState(() => new Set([getCurrentYearKey()]))
   const [timeWindow, setTimeWindow] = useState('7')
   const [recordFilter, setRecordFilter] = useState('all')
-  const [historySection, setHistorySection] = useState('overview')
+  const [focusView, setFocusView] = useState('readiness')
   const [customRange, setCustomRange] = useState({ start: '', end: '' })
-  const isModalOpen = Boolean(selectedEntry || isClearModalOpen || selectedWeek)
   const filteredHistory = filterByWindow(history, timeWindow, customRange)
   const filteredCheckouts = filterByWindow(checkouts, timeWindow, customRange)
   const filteredRecovery = filterByWindow(recoveryCompletions, timeWindow, customRange)
   const filteredPlans = filterByWindow(recoveryPlans, timeWindow, customRange)
   const filteredPainReports = filterByWindow(painReports, timeWindow, customRange)
-  const includeCheckIns = ['all', 'events', 'check-in'].includes(recordFilter)
-  const includeCheckouts = ['all', 'events', 'checkout'].includes(recordFilter)
+  const includeCheckIns = ['all', 'check-in'].includes(recordFilter)
+  const includeCheckouts = ['all', 'checkout'].includes(recordFilter)
   const includePlans = ['all', 'recovery-plan'].includes(recordFilter)
   const includeRoutines = ['all', 'mobility-routine'].includes(recordFilter)
   const archive = getHistoryArchive(includeCheckIns ? filteredHistory : [], includeCheckouts ? filteredCheckouts : [], includeRoutines ? filteredRecovery : [], includePlans ? filteredPlans : [], weekStartsOn)
+  const flatArchiveItems = archive.flatMap((year) => year.weeks.flatMap((week) => week.items))
   const summary = getWindowSummary(filteredHistory, filteredCheckouts)
   const analytics = getHistoryAnalytics(filteredHistory, filteredCheckouts, filteredRecovery)
   const chartData = getQuestionChartData(filteredHistory, filteredCheckouts, filteredRecovery, schedule)
   const windowInsights = getAthleteInsights({ history: filteredHistory, checkouts: filteredCheckouts, painReports: filteredPainReports, recoveryCompletions: filteredRecovery })
   const windowLabel = getHistoryWindowLabel(timeWindow, customRange)
-
-  useEffect(() => {
-    if (!isModalOpen) return undefined
-
-    const originalOverflow = document.body.style.overflow
-    const originalTouchAction = document.body.style.touchAction
-
-    document.body.classList.add('modal-open')
-    document.body.style.overflow = 'hidden'
-    document.body.style.touchAction = 'none'
-
-    return () => {
-      document.body.classList.remove('modal-open')
-      document.body.style.overflow = originalOverflow
-      document.body.style.touchAction = originalTouchAction
-    }
-  }, [isModalOpen])
+  const progressViews = {
+    readiness: { icon: 'readiness', title: 'Readiness', eyebrow: 'How prepared you have felt', rows: [['Average readiness', summary.readiness == null ? 'No data' : `${summary.readiness}/100`], ['Check-ins recorded', summary.checkInCount], ['Current direction', analytics.readinessDetail]] },
+    load: { icon: 'workload', title: 'Training load', eyebrow: 'What you have asked of your body', rows: [['Completed minutes', analytics.sessionMinutes], ['Session-RPE load', summary.load], ['High-intensity sessions', analytics.highIntensity]] },
+    recovery: { icon: 'recovery', title: 'Recovery', eyebrow: 'How your body has responded', rows: [['Average sleep', analytics.sleep], ['Average fatigue', analytics.fatigue], ['Recovery completion', analytics.recoveryRate == null ? 'No data' : `${analytics.recoveryRate}%`]] },
+    availability: { icon: 'pain', title: 'Pain & availability', eyebrow: 'What has affected movement', rows: [['Check-ins with pain', analytics.painReports], ['Recurring areas', analytics.painAreas], ['Current direction', analytics.painDirection]] },
+  }
 
   async function clearRange(option) {
     await onClear(getCutoffDate(option.days))
@@ -106,57 +102,49 @@ export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, p
   }
 
   return (
-    <div className={`history-view history-section-${historySection}`} data-tour="history-page">
-      <div className="schedule-header history-page-header">
-        <div className="page-header-copy"><SectionHeading eyebrow="History & insights" title="Learn what changes your day." /><p className="page-header-description">Patterns first. Every original record remains available below.</p></div>
-        <div className="history-actions">
-          <button
-            className="remove-button compact-action"
-            disabled={!hasSavedHistory}
-            onClick={() => setIsClearModalOpen(true)}
-            type="button"
-          >
-            Clear saved history
-          </button>
-        </div>
-      </div>
-
+    <DestinationCanvas description="Your performance trends, recent load, recovery response, and the records behind every signal." id="progress" title="Progress">
+      <DestinationSection className="history-view" destinationId="progress" id="summary" label="Progress summary">
       <section className="history-window-controls" aria-label="History time window">
         <div role="group" aria-label="Preset time windows">
           {[['7', '7 days'], ['28', '28 days'], ['84', '12 weeks'], ['all', 'All time'], ['custom', 'Custom']].map(([value, label]) => <button aria-pressed={timeWindow === value} className={timeWindow === value ? 'active' : ''} key={value} onClick={() => setTimeWindow(value)} type="button">{label}</button>)}
         </div>
         {timeWindow === 'custom' && <div className="history-custom-range"><label>From<input type="date" value={customRange.start} onChange={(event) => setCustomRange((current) => ({ ...current, start: event.target.value }))} /></label><label>To<input type="date" value={customRange.end} onChange={(event) => setCustomRange((current) => ({ ...current, end: event.target.value }))} /></label></div>}
+        <button className="remove-button compact-action" disabled={!hasSavedHistory} onClick={() => setIsClearModalOpen(true)} type="button">Clear saved history</button>
       </section>
-
-      <nav className="history-content-tabs" role="tablist" aria-label="History sections">
-        <button aria-selected={historySection === 'overview'} className={historySection === 'overview' ? 'active' : ''} onClick={() => setHistorySection('overview')} role="tab" type="button"><AppIcon name="readiness" size={18} /><span><strong>Overview</strong><small>{summary.checkInCount + summary.checkoutCount} contributing records</small></span></button>
-        <button aria-selected={historySection === 'trends'} className={historySection === 'trends' ? 'active' : ''} onClick={() => setHistorySection('trends')} role="tab" type="button"><AppIcon name="trend" size={18} /><span><strong>Trends</strong><small>{windowInsights.length} pattern{windowInsights.length === 1 ? '' : 's'} in {windowLabel.toLowerCase()}</small></span></button>
-        <button aria-selected={historySection === 'records'} className={historySection === 'records' ? 'active' : ''} onClick={() => setHistorySection('records')} role="tab" type="button"><AppIcon name="report" size={18} /><span><strong>Records</strong><small>Browse the archive</small></span></button>
-      </nav>
 
       <section className="history-overview" aria-label="Athlete analytics">
         <div className="history-overview-lead"><span>Current window</span><strong>{summary.readiness == null ? 'Building your baseline' : summary.readiness >= 80 ? 'Responding near your normal' : summary.readiness >= 65 ? 'More recovery demand than usual' : 'A demanding stretch'}</strong><p>{summary.checkInCount} check-ins and {summary.checkoutCount} completed sessions contribute to this view.</p></div>
-        <HistoryMetric label="Readiness" value={summary.readiness == null ? '—' : summary.readiness} unit={summary.readiness == null ? '' : '/100'} detail={analytics.readinessDetail} />
+        <HistoryMetric label="Readiness" value={summary.readiness == null ? 'No data' : summary.readiness} unit={summary.readiness == null ? '' : '/100'} detail={analytics.readinessDetail} />
         <HistoryMetric label="Weekly load" value={analytics.weeklyLoad} unit="units" detail={`${analytics.sessionMinutes} min completed`} />
-        <HistoryMetric label="Recovery" value={analytics.recoveryRate == null ? '—' : `${analytics.recoveryRate}%`} detail={`${filteredRecovery.length} routines recorded`} />
+        <HistoryMetric label="Recovery" value={analytics.recoveryRate == null ? 'No data' : `${analytics.recoveryRate}%`} detail={`${filteredRecovery.length} routines recorded`} />
       </section>
 
-      <div className="history-analytics-grid">
-        <AnalyticsPanel title="Performance" eyebrow="How sessions felt" rows={[['Performance vs normal', analytics.performance], ['Average session RPE', analytics.averageRpe], ['High-intensity sessions', analytics.highIntensity]]} />
-        <AnalyticsPanel title="Recovery" eyebrow="How your body responded" rows={[['Average sleep', analytics.sleep], ['Average fatigue', analytics.fatigue], ['Average soreness', analytics.soreness]]} />
-        <AnalyticsPanel title="Load" eyebrow="What you have done" rows={[['Completed minutes', analytics.sessionMinutes], ['Session-RPE load', summary.load], ['Completed sessions', summary.checkoutCount]]} />
-        <AnalyticsPanel title="Pain & availability" eyebrow="What affected movement" rows={[['Check-ins with pain', analytics.painReports], ['Recurring areas', analytics.painAreas], ['Current direction', analytics.painDirection]]} />
+      <div className="progress-focus">
+        <div className="progress-view-tabs" role="tablist" aria-label="Progress view">
+          {Object.entries(progressViews).map(([key, view]) => (
+            <button aria-controls={`progress-panel-${key}`} aria-selected={focusView === key} id={`progress-tab-${key}`} key={key} onClick={() => setFocusView(key)} role="tab" type="button">
+              <AppIcon name={view.icon} size={19} />
+              <span>{view.title}</span>
+            </button>
+          ))}
+        </div>
+        <div aria-labelledby={`progress-tab-${focusView}`} id={`progress-panel-${focusView}`} role="tabpanel">
+          <AnalyticsPanel key={focusView} {...progressViews[focusView]} />
+        </div>
       </div>
+
+      </DestinationSection>
+      <DestinationSection className="history-view" destinationId="progress" id="patterns" label="Performance patterns">
 
       <section className="history-question-charts" aria-label="History trend charts">
         <HistoryQuestionChart data={chartData.readiness} question="How has my readiness changed?" empty="Save at least three check-ins to see a readiness trend.">
-          <LineChart data={chartData.readiness}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis domain={[0, 100]} /><Tooltip /><Legend /><Line dataKey="readiness" name="Readiness" stroke="#57d7a0" strokeWidth={3} /><Line connectNulls={false} dataKey="importantEvent" name="Important event" stroke="transparent" dot={{ fill: '#ffb454', r: 5 }} /></LineChart>
+          <ReadinessRibbon data={chartData.readiness} eventKey="importantEvent" label="Readiness over the selected date range" />
         </HistoryQuestionChart>
         <HistoryQuestionChart data={chartData.load} question="How hard has training felt recently?" empty="Complete at least three checkouts to see session load.">
-          <BarChart data={chartData.load}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis /><Tooltip /><Legend /><Bar dataKey="sessionLoad" name="Session-RPE load" fill="#7f8cff" radius={[5, 5, 0, 0]} /></BarChart>
+          <TrainingDemandRiver data={chartData.load} />
         </HistoryQuestionChart>
-        <HistoryQuestionChart data={chartData.recovery} question="Is pain changing—and am I completing recovery?" empty="Three pain or recovery records are needed before this comparison appears.">
-          <LineChart data={chartData.recovery}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis domain={[0, 100]} /><Tooltip /><Legend /><Line connectNulls dataKey="pain" name="Pain severity ×10" stroke="#ff7f72" strokeWidth={2} /><Line connectNulls dataKey="completion" name="Routine completion %" stroke="#5bc0ff" strokeWidth={2} /></LineChart>
+        <HistoryQuestionChart data={chartData.recovery} question="Is pain changing, and am I completing recovery?" empty="Three pain or recovery records are needed before this comparison appears.">
+          <RecoverySignalBands data={chartData.recovery} />
         </HistoryQuestionChart>
       </section>
 
@@ -165,13 +153,29 @@ export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, p
         {windowInsights.length === 0 && <HistoryPatternEmptyState checkInCount={filteredHistory.length} checkoutCount={filteredCheckouts.length} painCount={filteredPainReports.length} recoveryCount={filteredRecovery.length} windowLabel={windowLabel} />}
       </div></section>
 
-      <section className="history-records-section"><div className="history-section-heading records-heading"><div><span>Records</span><h2>Your Athlete Reload archive</h2></div><div className="record-filters" role="group" aria-label="Record type">{[['all','All'],['events','Events'],['check-in','Check-Ins'],['checkout','Checkouts'],['recovery-plan','Recovery Plans'],['mobility-routine','Mobility Routines']].map(([value,label]) => <button aria-pressed={recordFilter === value} key={value} onClick={() => setRecordFilter(value)} type="button">{label}</button>)}</div></div>
+      <section className="future-metric-space" aria-labelledby="future-metrics-title">
+        <div className="history-section-heading">
+          <div><span>Connected metrics</span><h2 id="future-metrics-title">Ready when your data is</h2></div>
+        </div>
+        <div className="future-metric-grid">
+          <MetricStateCard description="A personal HRV baseline will appear after enough overnight readings from a supported source." icon="pulse" label="HRV baseline" state="empty" />
+          <MetricStateCard description="Connect a supported source in Settings to compare resting heart rate with your own normal range." icon="readiness" label="Resting heart rate" state="empty" />
+          <MetricStateCard description="Sleep timing will show regularity and event context—not a generic ideal bedtime." icon="sleep" label="Sleep timing" state="empty" />
+          <MetricStateCard description="Imported sessions remain separate from scheduled events until a verified source is connected." icon="sessions" label="Imported workouts" state="unsupported" />
+        </div>
+      </section>
+
+      </DestinationSection>
+      <DestinationSection className="history-view" destinationId="progress" id="records" label="Source records">
+
+      <section className="history-records-section"><div className="history-section-heading records-heading"><div><span>Records</span><h2>Your Athlete Reload archive</h2></div><div className="record-filters" role="group" aria-label="Record type">{recordFilters.map(([value,label]) => <button aria-pressed={recordFilter === value} key={value} onClick={() => setRecordFilter(value)} type="button">{label}</button>)}</div></div>
       <div className="history-list">
         {archive.length === 0 ? (
-          <article className="history-row empty-history">
-            <p>No saved check-ins yet.</p>
+          <article className="empty-history">
+            <span><AppIcon name="report" size={22} /></span>
+            <div><strong>{getRecordEmptyTitle(recordFilter)}</strong><p>Try a wider timeframe or keep logging to build this archive.</p></div>
           </article>
-        ) : (
+        ) : recordFilter === 'all' ? (
           archive.map((year) => (
             <section className="history-archive-group" key={year.key}>
               <button className="history-archive-toggle" onClick={() => toggleYear(year.key)} type="button">
@@ -213,26 +217,36 @@ export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, p
               )}
             </section>
           ))
+        ) : (
+          <section className="history-filtered-records" aria-label={`${getRecordFilterLabel(recordFilter)} records`}>
+            <HistoryGroup
+              checkouts={flatArchiveItems.filter((item) => item.kind === 'checkout')}
+              checkIns={flatArchiveItems.filter((item) => item.kind === 'check-in')}
+              recoveryCompletions={flatArchiveItems.filter((item) => item.kind === 'recovery-completion')}
+              recoveryPlans={flatArchiveItems.filter((item) => item.kind === 'recovery-plan')}
+              onDeleteEntry={onDeleteEntry}
+              onSelectEntry={setSelectedEntry}
+              visibleKinds={[recordFilter]}
+            />
+          </section>
         )}
       </div>
       </section>
 
-      {selectedEntry && createPortal(
+      {selectedEntry && <Dialog className="history-overlay-dialog" onClose={() => setSelectedEntry(null)} open title="Record details">
         <HistoryModal
           entry={selectedEntry}
           onClose={() => setSelectedEntry(null)}
           savedRoutines={savedRoutines}
-        />,
-        document.body,
-      )}
+        />
+      </Dialog>}
 
-      {isClearModalOpen && createPortal(
+      {isClearModalOpen && <Dialog className="history-overlay-dialog" onClose={() => setIsClearModalOpen(false)} open title="Clear saved history">
         <ClearHistoryModal
           onClear={clearRange}
           onClose={() => setIsClearModalOpen(false)}
-        />,
-        document.body,
-      )}
+        />
+      </Dialog>}
 
       {selectedWeek && (
         <WeeklyReportModal
@@ -240,12 +254,13 @@ export function HistoryView({ checkouts = [], history, onClear, onDeleteEntry, p
           onClose={() => setSelectedWeek(null)}
         />
       )}
-    </div>
+      </DestinationSection>
+    </DestinationCanvas>
   )
 }
 
 function HistoryQuestionChart({ children, data, empty, question }) {
-  return <details className="history-question-chart"><summary><span><small>Trend question</small><strong>{question}</strong></span><AppIcon name="chevron" size={19} /></summary><div className="history-question-chart-body">{data.length < 3 ? <p className="history-chart-empty">{empty}</p> : <div aria-label={question} className="history-chart-canvas" role="img"><ResponsiveContainer height="100%" width="100%">{children}</ResponsiveContainer></div>}</div></details>
+  return <details className="history-question-chart"><summary><span><small>Trend question</small><strong>{question}</strong></span><AppIcon name="chevron" size={19} /></summary><div className="history-question-chart-body">{data.length < 3 ? <p className="history-chart-empty">{empty}</p> : <div className="history-chart-canvas">{children}</div>}</div></details>
 }
 
 function getQuestionChartData(history, checkouts, recovery, schedule) {
@@ -253,7 +268,7 @@ function getQuestionChartData(history, checkouts, recovery, schedule) {
   const readiness = history.slice().sort(byDate).map((entry) => ({
     label: shortDate(entry.date),
     readiness: finiteOrNull(entry.score),
-    importantEvent: importantDates.has(entry.date) ? 100 : null,
+    importantEvent: importantDates.has(entry.date) ? 'Priority event' : '',
   })).filter((entry) => entry.readiness != null)
   const load = checkouts.slice().sort(byDate).map((entry) => ({
     label: shortDate(entry.sessionDate ?? entry.date),
@@ -291,7 +306,7 @@ function getHistoryWindowLabel(windowValue, customRange) {
   if (windowValue === '28') return 'Past 28 days'
   if (windowValue === '84') return 'Past 12 weeks'
   if (windowValue === 'all') return 'All time'
-  if (customRange.start && customRange.end) return `${shortDate(customRange.start)} – ${shortDate(customRange.end)}`
+  if (customRange.start && customRange.end) return `${shortDate(customRange.start)} to ${shortDate(customRange.end)}`
   if (customRange.start) return `Since ${shortDate(customRange.start)}`
   if (customRange.end) return `Through ${shortDate(customRange.end)}`
   return 'Custom range'
@@ -355,7 +370,7 @@ function getInsightIcon(id = '') {
 }
 
 function AnalyticsPanel({ eyebrow, rows, title }) {
-  return <details className="history-analytics-panel"><summary><header><span>{eyebrow}</span><h3>{title}</h3></header><AppIcon name="chevron" size={18} /></summary><div>{rows.map(([label, value]) => <p key={label}><span>{label}</span><strong>{value ?? 'Not enough data'}</strong></p>)}</div></details>
+  return <details className="history-analytics-panel" open><summary><header><span>{eyebrow}</span><h3>{title}</h3></header><AppIcon name="chevron" size={18} /></summary><div>{rows.map(([label, value]) => <p key={label}><span>{label}</span><strong>{value ?? 'Not enough data'}</strong></p>)}</div></details>
 }
 
 function getHistoryAnalytics(history, checkouts, recovery) {
@@ -402,11 +417,11 @@ function getWindowSummary(history, checkouts) {
   }
 }
 
-function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recoveryCompletions, recoveryPlans }) {
+function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recoveryCompletions, recoveryPlans, visibleKinds = ['check-in', 'checkout', 'recovery-plan', 'mobility-routine'] }) {
   const recoveryRecords = recoveryCompletions.map((item) => ({ ...item, historyKind: 'mobility-routine' }))
   return (
     <>
-      <div className="history-subsection">
+      {visibleKinds.includes('check-in') && <div className="history-subsection">
         <p className="eyebrow">Check-ins</p>
         {checkIns.length === 0 ? (
           <p>No check-ins this week.</p>
@@ -433,9 +448,9 @@ function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recov
             </HistoryRow>
           ))
         )}
-      </div>
+      </div>}
 
-      <div className="history-subsection">
+      {visibleKinds.includes('checkout') && <div className="history-subsection">
         <p className="eyebrow">Checkouts</p>
         {checkouts.length === 0 ? (
           <p>No checkouts this week.</p>
@@ -458,9 +473,9 @@ function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recov
             </HistoryRow>
           ))
         )}
-      </div>
+      </div>}
 
-      <div className="history-subsection">
+      {visibleKinds.includes('recovery-plan') && <div className="history-subsection">
         <p className="eyebrow">Recovery Plans</p>
         {recoveryPlans.length === 0 ? <p>No Recovery Plans this week.</p> : recoveryPlans.map((item) => {
           const plan = item.entry.plan ?? {}
@@ -468,9 +483,9 @@ function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recov
           const eventTitle = item.entry.contextSnapshot?.event?.title ?? item.entry.contextSnapshot?.checkout?.title ?? 'Post-event recovery'
           return <HistoryRow className="history-row recovery-plan-history-row" entry={item.entry} key={`recovery-plan-${item.entry.id}`} kind="recovery-plan" onDeleteEntry={onDeleteEntry} onSelectEntry={onSelectEntry}><span className="history-record-kind recovery-plan-record-kind">Recovery Plan</span><div><p className="eyebrow">{format(parseISO(item.entry.generatedAt ?? item.entry.refreshedAt), 'MMM d, yyyy · h:mm a')}</p><strong>{eventTitle}</strong><small>{priorities.length} priorit{priorities.length === 1 ? 'y' : 'ies'}{priorities[0] ? ` · ${priorities[0]}` : ''}</small></div></HistoryRow>
         })}
-      </div>
+      </div>}
 
-      <div className="history-subsection">
+      {visibleKinds.includes('mobility-routine') && <div className="history-subsection">
         <p className="eyebrow">Mobility Routines</p>
         {recoveryRecords.length === 0 ? (
           <p>No Mobility Routines this week.</p>
@@ -491,14 +506,24 @@ function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recov
             </HistoryRow>
           })
         )}
-      </div>
+      </div>}
     </>
   )
+}
+
+function getRecordFilterLabel(filter) {
+  return recordFilters.find(([value]) => value === filter)?.[1] ?? 'Records'
+}
+
+function getRecordEmptyTitle(filter) {
+  const label = filter === 'all' ? 'records' : getRecordFilterLabel(filter).toLowerCase()
+  return `No ${label} available within the selected timeframe.`
 }
 
 function HistoryRow({ children, className, entry, kind, onDeleteEntry, onSelectEntry }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const detailEntry = kind === 'check-in' ? entry : { ...entry, historyKind: kind }
 
   function openDetails() {
@@ -508,12 +533,14 @@ function HistoryRow({ children, className, entry, kind, onDeleteEntry, onSelectE
 
   async function deleteEntry() {
     if (!onDeleteEntry || isDeleting) return
+    setDeleteError('')
     setIsDeleting(true)
     try {
       await onDeleteEntry(entry, kind)
       setIsMenuOpen(false)
     } catch {
       setIsDeleting(false)
+      setDeleteError('This record could not be deleted right now. Check your connection and try again.')
     }
   }
 
@@ -523,21 +550,19 @@ function HistoryRow({ children, className, entry, kind, onDeleteEntry, onSelectE
         {children}
       </button>
       <div className="history-quick-actions">
-        <button
-          aria-expanded={isMenuOpen}
-          aria-label="History item actions"
-          className="history-more-button app-icon-button"
-          onClick={() => setIsMenuOpen((current) => !current)}
-          type="button"
-        >
-          <AppIcon name="more" size={20} />
-        </button>
-        {isMenuOpen && (
-          <div className="history-quick-menu">
-            <button onClick={openDetails} type="button">View details</button>
-            {onDeleteEntry && <button className="history-delete-action" disabled={isDeleting} onClick={deleteEntry} type="button">{isDeleting ? 'Deleting…' : 'Delete'}</button>}
-          </div>
-        )}
+        <Menu className="history-overlay-menu" label="History item actions" onOpenChange={setIsMenuOpen} open={isMenuOpen} placement="bottom-end" trigger={<button aria-label="History item actions" className="history-more-button app-icon-button" type="button"><AppIcon name="more" size={20} /></button>}>
+          <p className="overlay-menu-label">Record options</p>
+          <button onClick={openDetails} role="menuitem" type="button">
+            <span className="overlay-menu-icon"><AppIcon name="report" size={18} /></span>
+            <span><strong>View details</strong><small>Open inputs and recommendation</small></span>
+            <AppIcon name="arrow" size={16} />
+          </button>
+          {onDeleteEntry && <button className="history-delete-action overlay-menu-danger" disabled={isDeleting} onClick={deleteEntry} role="menuitem" type="button">
+            <span className="overlay-menu-icon"><AppIcon name="close" size={18} /></span>
+            <span><strong>{isDeleting ? 'Deleting…' : 'Delete record'}</strong><small>Remove this entry permanently</small></span>
+          </button>}
+          {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
+        </Menu>
       </div>
     </article>
   )
@@ -795,13 +820,13 @@ function RecoveryCompletionHistoryModal({ entry, onClose, savedRoutines }) {
           <span><strong>Finished</strong>{format(parseISO(entry.finishedAt ?? entry.completedAt), 'MMM d, yyyy · h:mm a')}</span>
           <span><strong>Routine type</strong>{formatRecoveryPlanType(entry.routineType ?? plan?.planType)}</span>
           <span><strong>Routine length</strong>{Math.max(1, Math.round(Number(entry.plannedDurationSeconds ?? routine.estimatedDurationSeconds ?? 0) / 60))} min</span>
-          <span><strong>Exercises</strong>{plan?.routine?.exercises?.length ?? entry.details?.exerciseCount ?? '—'}</span>
+          <span><strong>Exercises</strong>{plan?.routine?.exercises?.length ?? entry.details?.exerciseCount ?? 'Not recorded'}</span>
           <span><strong>Completion</strong>{entry.completionPercentage == null ? 'Not measured' : `${Math.round(entry.completionPercentage)}%`}</span>
           <span><strong>Completed / skipped</strong>{entry.movementsCompleted?.length ?? 0} / {entry.movementsSkipped?.length ?? 0}</span>
           <span><strong>Body areas</strong>{getRecoveryRoutineAreas(plan?.routine)}</span>
           <span><strong>Equipment</strong>{getRecoveryRoutineEquipment(plan?.routine)}</span>
         </div>
-        {entry.hurtEvents?.length > 0 && <section className="history-detail-section"><h3>Movement safety notes</h3><ul>{entry.hurtEvents.map((event, index) => <li key={`${event.movementId ?? event.exercise ?? 'movement'}-${index}`}>{event.exercise ?? event.movementId ?? 'Movement'}: {String(event.response ?? 'pain reported').replaceAll('_', ' ')} — {String(event.actionTaken ?? 'stopped').replaceAll('_', ' ')}</li>)}</ul></section>}
+        {entry.hurtEvents?.length > 0 && <section className="history-detail-section"><h3>Movement safety notes</h3><ul>{entry.hurtEvents.map((event, index) => <li key={`${event.movementId ?? event.exercise ?? 'movement'}-${index}`}>{event.exercise ?? event.movementId ?? 'Movement'}: {String(event.response ?? 'pain reported').replaceAll('_', ' ')}. Action: {String(event.actionTaken ?? 'stopped').replaceAll('_', ' ')}</li>)}</ul></section>}
         {routine?.exercises?.length ? <SavedRecoveryPlan plan={plan} /> : <p>No saved mobility sequence is available.</p>}
         {savedRoutine?.isFavorite && <p className="recovery-saved-message">Saved in your routine library.</p>}
       </section>

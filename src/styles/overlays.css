@@ -1,0 +1,142 @@
+  :root {
+    --layer-navigation: 20;
+    --layer-sticky: 30;
+    --layer-popover: 50;
+    --layer-sheet: 60;
+    --layer-dialog: 70;
+    --layer-alert: 80;
+    --layer-tour: 90;
+  }
+
+  #athlete-reload-overlays { position: relative; z-index: var(--layer-popover); }
+  .overlay-layer--popover { z-index: var(--layer-popover); }
+  .overlay-layer--sheet { z-index: var(--layer-sheet); }
+  .overlay-layer--dialog { z-index: var(--layer-dialog); }
+  .overlay-layer--alert { z-index: var(--layer-alert); }
+  .overlay-layer--tour { z-index: var(--layer-tour); }
+
+  .overlay-popover {
+    width: max-content;
+    max-width: min(360px, calc(100vw - 24px));
+    overflow: auto;
+    padding: 7px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 17px;
+    background: linear-gradient(145deg,rgba(35,36,36,.98),rgba(20,21,21,.98));
+    box-shadow: 0 28px 80px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.055);
+    color: var(--ar-color-ink);
+    transform-origin: var(--radix-popover-content-transform-origin, top left);
+    animation: overlay-popover-in 160ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .overlay-popover button,
+  .overlay-popover [role="menuitem"] {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: transparent;
+    color: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+  .overlay-popover button:hover { background: rgba(255,255,255,.065); }
+  .overlay-popover button:focus-visible { outline: 2px solid rgba(239,73,61,.82); outline-offset: -2px; background: rgba(255,255,255,.065); }
+  .overlay-menu-label { margin: 0; padding: 8px 11px 6px; color: var(--ui-faint); font-size: .62rem; font-weight: 720; letter-spacing: .12em; text-transform: uppercase; }
+  .overlay-popover button > span:not(.overlay-menu-icon) { display: grid; flex: 1; gap: 2px; min-width: 0; }
+  .overlay-popover button strong { color: var(--ui-ink); font-size: .78rem; font-weight: 630; line-height: 1.2; }
+  .overlay-popover button small { overflow: hidden; color: var(--ui-muted); font-size: .65rem; font-weight: 450; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+  .overlay-menu-icon { display: grid; flex: 0 0 32px; width: 32px; aspect-ratio: 1; place-items: center; border: 1px solid rgba(255,255,255,.075); border-radius: 9px; background: rgba(255,255,255,.035); color: var(--ui-muted); }
+  .overlay-popover button > .app-icon:last-child { color: var(--ui-faint); }
+  .overlay-popover button:hover .overlay-menu-icon { border-color: rgba(239,73,61,.22); background: var(--ar-color-accent-soft); color: #ff7167; }
+  .overlay-popover .overlay-menu-danger { margin-top: 4px; border-top: 1px solid rgba(255,255,255,.07); border-radius: 0 0 10px 10px; color: #efaaa5; }
+  .overlay-popover .overlay-menu-danger strong { color: #efaaa5; }
+  .overlay-popover .nutrition-date-popover { position: static; inset: auto; width: min(340px, calc(100vw - 38px)); border: 0; box-shadow: none; transform: none; }
+  .overlay-popover .nutrition-calendar-header { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 10px; }
+  .overlay-popover .nutrition-calendar-header strong { min-width: 0; text-align: center; }
+  .overlay-popover .nutrition-calendar-arrow { display: grid; width: 40px; min-width: 40px; min-height: 40px; place-items: center; padding: 0; }
+  .overlay-popover.schedule-action-menu { min-width: 288px; }
+  .overlay-popover.event-action-menu,
+  .overlay-popover.history-overlay-menu { min-width: 272px; }
+  .nutrition-overlay-sheet .modal-backdrop,
+  .nutrition-overlay-dialog .modal-backdrop { position: static; display: block; padding: 0; overflow: visible; background: transparent; backdrop-filter: none; }
+  .nutrition-overlay-sheet .food-log-modal,
+  .nutrition-overlay-dialog .serving-modal,
+  .nutrition-overlay-dialog .meal-detail-modal,
+  .nutrition-overlay-dialog .nutrition-details-modal { width: 100%; max-width: none; max-height: none; padding: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .nutrition-overlay-sheet .food-log-modal > .schedule-header,
+  .nutrition-overlay-dialog .serving-modal > .schedule-header,
+  .nutrition-overlay-dialog .meal-detail-modal > .schedule-header,
+  .nutrition-overlay-dialog .nutrition-details-modal > .schedule-header { display: none; }
+  .schedule-overlay-sheet .modal-backdrop,
+  .schedule-overlay-dialog .modal-backdrop { position: static; display: block; padding: 0; overflow: visible; background: transparent; backdrop-filter: none; }
+  .schedule-overlay-sheet .event-modal,
+  .schedule-overlay-sheet .tournament-modal,
+  .schedule-overlay-dialog .association-modal { width: 100%; max-width: none; max-height: none; padding: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .schedule-overlay-sheet .event-modal > .schedule-header,
+  .schedule-overlay-sheet .tournament-modal > .schedule-header,
+  .schedule-overlay-dialog .association-modal > .schedule-header { display: none; }
+  .overlay-popover .city-suggestions { position: static; width: min(360px, calc(100vw - 40px)); max-height: min(300px, 45dvh); overflow: auto; border: 0; box-shadow: none; }
+  .account-overlay-menu{min-width:min(310px,calc(100vw - 24px));padding:8px}.account-overlay-menu__content{display:grid;gap:5px}.account-overlay-menu__content>header{display:flex;align-items:center;margin-bottom:4px;padding:11px 10px 14px;border-bottom:1px solid var(--ui-line)}.account-overlay-menu__content>header>div{display:grid;gap:2px}.account-overlay-menu__content>header strong{font-size:.84rem;font-weight:650}.account-overlay-menu__content>header small{color:var(--ui-muted);font-size:.68rem}.account-overlay-menu__content>button{display:grid;grid-template-columns:32px 1fr auto;gap:10px;min-height:58px;padding:9px 10px}.account-overlay-menu__content>button>.app-icon:first-child{padding:7px;border:1px solid var(--ui-line);border-radius:9px;background:var(--ui-surface-soft);box-sizing:content-box}.account-overlay-menu__content>button>span{display:grid;gap:2px}.account-overlay-menu__content>button strong{font-size:.78rem;font-weight:620}.account-overlay-menu__content>button small{color:var(--ui-muted);font-size:.66rem}.account-overlay-menu__signout{margin-top:3px;border-top:1px solid var(--ui-line)!important;border-radius:0 0 11px 11px!important;color:#d4a09b!important}.account-overlay-menu__signout>.app-icon{transform:rotate(180deg)}
+  .history-overlay-dialog .modal-backdrop{position:static;display:block;padding:0;overflow:visible;background:transparent;backdrop-filter:none}.history-overlay-dialog .history-modal{width:100%;max-width:none;max-height:none;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}.history-overlay-dialog .history-modal>.schedule-header{display:none}
+  .athlete-profile-overlay{width:min(640px,100%)}.athlete-profile-overlay .athlete-profile-modal{width:100%;padding:0}.athlete-profile-overlay .settings-form{padding-bottom:12px}.delete-account-overlay .delete-account-modal,.recommendation-error-overlay .recommendation-modal,.legal-overlay .disclaimer-modal,.voice-checkin-overlay .voice-checkin-modal{width:100%;padding:0;border:0;background:transparent;box-shadow:none}.legal-overlay{width:min(760px,100%)}.voice-checkin-overlay{width:min(560px,100%)}
+
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    overflow: auto;
+    background: rgba(0,0,0,.72);
+    backdrop-filter: blur(8px);
+    animation: overlay-backdrop-in 180ms ease-out both;
+  }
+
+  .overlay-surface {
+    width: min(620px, 100%);
+    max-height: min(860px, calc(100dvh - 32px));
+    overflow: hidden;
+    border: 1px solid var(--ui-line-strong);
+    border-radius: var(--ui-radius-dialog);
+    background: var(--ar-color-surface);
+    box-shadow: var(--ui-shadow-raised);
+    color: var(--ar-color-ink);
+    animation: overlay-dialog-in 220ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .overlay-surface--sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); margin-left: auto; width: min(560px, 100%); height: 100%; max-height: 100dvh; border-radius: 24px 0 0 24px; animation-name: overlay-sheet-in; }
+  .overlay-surface__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 22px 14px; }
+  .overlay-surface__header h2 { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.65rem); font-weight: 600; letter-spacing: -.025em; }
+  .overlay-surface__header p { max-width: 54ch; margin: 6px 0 0; color: var(--ar-color-muted); line-height: 1.5; }
+  .overlay-surface__body { max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; padding: 8px 22px 24px; }
+  .overlay-surface--sheet > .overlay-surface__body { min-height: 0; max-height: none; }
+  .schedule-event-overlay-sheet > .overlay-surface__body { overflow: hidden; padding: 0; }
+  .schedule-event-overlay-sheet .event-form-modal { height: 100%; min-height: 0; overflow: hidden; }
+  .overlay-close { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface-soft); color: inherit; }
+  .overlay-confirm__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+  @keyframes overlay-popover-in { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
+  @keyframes overlay-backdrop-in { from { opacity: 0; } }
+  @keyframes overlay-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.975); } }
+  @keyframes overlay-sheet-in { from { opacity: .7; transform: translateX(34px); } }
+
+  @media (max-width: 640px) {
+    .overlay-backdrop { align-items: end; padding: 0; }
+    .overlay-surface,
+    .overlay-surface--sheet { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+    .overlay-surface__header { padding: max(18px, env(safe-area-inset-top)) 16px 12px; }
+    .overlay-surface__body { max-height: calc(100dvh - 84px); padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .overlay-popover,
+    .overlay-backdrop,
+    .overlay-surface { animation-duration: 120ms; animation-name: overlay-backdrop-in; }
+  }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDailyFuelingContext } from './dailyFuelingContext'
+import { buildDailyFuelingContext, selectCurrentFuelMoment } from './dailyFuelingContext'
 
 const profile = { weightKg: 70 }
 const date = '2026-08-12'
@@ -34,5 +34,11 @@ describe('daily fueling context', () => {
     const result = buildDailyFuelingContext({ athleteProfile: profile, date, entries: [], hydrationMl: 0, schedule: [] })
     expect(result.hasFoodLogs).toBe(false)
     expect(result.hasHydrationLogs).toBe(false)
+  })
+
+  it('selects the recommendation that belongs to the current event phase', () => {
+    const result = buildDailyFuelingContext({ athleteProfile: profile, date, schedule: [{ date, time: '18:00', title: 'Team training', load: 'Medium', plannedMinutes: 90 }] })
+    expect(selectCurrentFuelMoment(result.moments, 12 * 60).title).toBe('Fuel before Team training')
+    expect(selectCurrentFuelMoment(result.moments, 20 * 60).title).toBe('Recovery meal and fluids')
   })
 })

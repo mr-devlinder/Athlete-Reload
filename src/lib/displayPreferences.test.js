@@ -7,7 +7,7 @@ describe('display preferences', () => {
   })
 
   it('accepts supported operational values', () => {
-    expect(normalizeDisplayPreferences({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', unitSystem: 'metric', weekStartsOn: 0 })).toEqual({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', unitSystem: 'metric', weekStartsOn: 0 })
+    expect(normalizeDisplayPreferences({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })).toEqual({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })
   })
 
   it('rejects unsupported values', () => {

@@ -1,11 +1,9 @@
-import { createPortal } from 'react-dom'
-import { useEffect, useState } from 'react'
-import { SectionHeading } from './SectionHeading'
+import { useState } from 'react'
 import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../data/sportProfiles'
 import { dietaryOptions, goalOptions } from '../data/profileOptions'
 import { ProfileMeasurements } from './ProfileMeasurements'
-import { useModalAccessibility } from '../hooks/useModalAccessibility'
 import { getAgeAccess } from '../domain/age'
+import { Sheet } from './overlays/OverlayPrimitives'
 
 function ensurePrimaryGoal(goals) {
   if (goals.length === 0 || goals.some((goal) => goal.priority === 'primary')) return goals
@@ -20,7 +18,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
   const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState('')
   const positionOptions = getPositionOptions(draft.sport)
-  const dialogRef = useModalAccessibility(true, onClose)
 
   function toggleListValue(field, value) {
     setDraft((current) => {
@@ -63,34 +60,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
     })
   }
 
-  useEffect(() => {
-    const scrollY = window.scrollY
-    const previousBodyStyles = {
-      left: document.body.style.left,
-      overflow: document.body.style.overflow,
-      position: document.body.style.position,
-      right: document.body.style.right,
-      top: document.body.style.top,
-      width: document.body.style.width,
-    }
-
-    document.body.classList.add('modal-open')
-    Object.assign(document.body.style, {
-      left: '0',
-      overflow: 'hidden',
-      position: 'fixed',
-      right: '0',
-      top: `-${scrollY}px`,
-      width: '100%',
-    })
-
-    return () => {
-      document.body.classList.remove('modal-open')
-      Object.assign(document.body.style, previousBodyStyles)
-      window.scrollTo(0, scrollY)
-    }
-  }, [])
-
   async function save(event) {
     event.preventDefault()
     setIsSaving(true)
@@ -123,13 +92,9 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
     }
   }
 
-  return createPortal(
-    <div className="modal-backdrop athlete-profile-backdrop" onClick={onClose}>
-      <section aria-labelledby="athlete-profile-title" className="event-modal athlete-profile-modal glass-panel" onClick={(event) => event.stopPropagation()} ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1}>
-        <div className="schedule-header">
-          <div id="athlete-profile-title"><SectionHeading eyebrow="Athlete profile" title="Your training context." /></div>
-          <button className="ghost-close" onClick={onClose} type="button">Close</button>
-        </div>
+  return (
+    <Sheet className="athlete-profile-overlay" eyebrow="Athlete profile" onClose={onClose} open title="Your training context">
+      <section className="athlete-profile-modal">
 
         <form className="settings-form" onSubmit={save}>
           {message && <p className="form-error" role="alert">{message}</p>}
@@ -218,7 +183,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
           <button className="primary-button" disabled={isSaving} type="submit">{isSaving ? 'Saving...' : 'Save profile'}</button>
         </form>
       </section>
-    </div>,
-    document.body,
+    </Sheet>
   )
 }

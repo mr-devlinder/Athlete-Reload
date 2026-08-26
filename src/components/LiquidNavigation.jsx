@@ -1,5 +1,5 @@
-import appLogo from '../assets/athlete-reload-logo-transparent.png'
 import { AppIcon } from './AppIcon'
+import { BrandMark } from './BrandMark'
 
 export function LiquidNavigation({
   activeView,
@@ -13,35 +13,41 @@ export function LiquidNavigation({
   return (
     <nav aria-label="Primary views" className={`liquid-navigation ${className}`.trim()}>
       <button aria-label="Home" className="sidebar-brand" onClick={() => onSelect('Home')} type="button">
-        <img alt="" src={appLogo} />
-        <span><strong>Athlete</strong><strong>Reload</strong></span>
+        <span aria-hidden="true" className="sidebar-brand__mark"><BrandMark /></span>
+        <span className="sidebar-brand__copy"><strong>Athlete Reload</strong><small>Performance system</small></span>
       </button>
+
+      <p className="sidebar-section-label">Your day</p>
 
       <div className="sidebar-primary">
         {views.map((view) => {
-          const disabled = Boolean(lockedView && lockedView !== view.label)
+          const viewKey = view.key ?? view.label
+          const disabled = Boolean(lockedView && lockedView !== viewKey)
           return (
             <button
               aria-label={view.label}
-              aria-current={activeView === view.label ? 'page' : undefined}
-              className={activeView === view.label ? 'active' : ''}
-              data-view={view.label}
+              aria-current={activeView === viewKey ? 'page' : undefined}
+              className={activeView === viewKey ? 'active' : ''}
+              data-view={viewKey}
               disabled={disabled}
-              key={view.label}
-              onClick={() => onSelect(view.label)}
+              key={viewKey}
+              onClick={() => onSelect(viewKey)}
               type="button"
             >
-              <AppIcon name={view.icon} size={20} />
-              <span>{view.label}</span>
+              <span className="sidebar-nav-icon"><AppIcon name={view.icon} size={19} /></span>
+              <span className="sidebar-nav-label">{view.label}</span>
+              <i aria-hidden="true" />
             </button>
           )
         })}
       </div>
 
       <div className="sidebar-account">
-        <div className="sidebar-athlete"><strong>{athleteName}</strong></div>
-        <button className="sidebar-utility" onClick={() => onSelect('Settings')} type="button">Settings</button>
-        <button className="sidebar-utility" onClick={onSignOut} type="button">Sign out</button>
+        <div className="sidebar-athlete"><strong>{athleteName}</strong><small>Athlete account</small></div>
+        <div className="sidebar-account-actions">
+          <button aria-label="Open settings" className="sidebar-utility" onClick={() => onSelect('Settings')} type="button"><AppIcon name="status" size={17} /><span>Settings</span></button>
+          <button aria-label="Sign out" className="sidebar-utility" onClick={onSignOut} type="button"><AppIcon name="arrow" size={17} /><span>Sign out</span></button>
+        </div>
       </div>
     </nav>
   )

@@ -1,5 +1,6 @@
 export const RECOMMENDATION_SCHEMA_VERSION = 3
-export const RECOMMENDATION_ENGINE_VERSION = 'deterministic-3.0.0'
+export const RECOMMENDATION_ENGINE_VERSION = 'deterministic-4.0.0'
+export const RECOMMENDATION_EVIDENCE_VERSION = 'athlete-guidance-2026-08-22'
 
 export const recommendationStatuses = ['ready', 'adjust', 'limit', 'stop_and_seek_help']
 
@@ -38,6 +39,8 @@ export function createStructuredRecommendation(recommendation = {}, context = {}
     ...recommendation,
     schemaVersion: RECOMMENDATION_SCHEMA_VERSION,
     engineVersion: RECOMMENDATION_ENGINE_VERSION,
+    evidenceVersion: recommendation.evidenceVersion ?? RECOMMENDATION_EVIDENCE_VERSION,
+    decisionAuthority: 'deterministic',
     status,
     confidence: recommendation.confidence ?? getRecommendationConfidence(context),
     primaryAction: recommendation.primaryAction ?? {
@@ -51,19 +54,18 @@ export function createStructuredRecommendation(recommendation = {}, context = {}
   }
 }
 
-export function mergeAiExplanation(deterministic, ai = {}) {
+export function mergeAiExplanation(deterministic, ai = {}, { requestType = 'check_in' } = {}) {
   if (!deterministic) return deterministic
   const safetyLocked = deterministic.redFlag
     || ['limit', 'stop_and_seek_help'].includes(deterministic.status)
     || deterministic.label === 'Stop and Check In'
   const deterministicScore = Math.round(Number(deterministic.score) || 0)
-  const proposedScore = Number(ai.score)
-  const score = safetyLocked || !Number.isFinite(proposedScore)
-    ? deterministicScore
-    : Math.max(0, Math.min(100, Math.round(Math.max(deterministicScore - 12, Math.min(deterministicScore + 12, proposedScore)))))
+  const score = deterministicScore
   const aiPlan = !safetyLocked && Array.isArray(ai.reportSections) && ai.reportSections.length > 0
   const aiFocus = !safetyLocked && Array.isArray(ai.focus) ? ai.focus.filter(Boolean) : []
   const aiAvoid = !safetyLocked && Array.isArray(ai.avoid) ? ai.avoid.filter(Boolean) : []
+  const aiHorizons = sanitizeActionHorizons(ai.actionHorizons, requestType)
+  const aiCoachingActions = sanitizeCoachingActions(ai.coachingActions, requestType)
   const warnings = [...(deterministic.warnings ?? [])]
   for (const warning of aiAvoid) {
     const message = typeof warning === 'string' ? warning : warning?.message
@@ -77,20 +79,25 @@ export function mergeAiExplanation(deterministic, ai = {}) {
     ...(safetyLocked ? {} : {
       action: typeof ai.action === 'string' && ai.action.trim() ? ai.action.trim() : deterministic.action,
       avoid: aiAvoid.length ? aiAvoid : deterministic.avoid,
-      breakdown: Array.isArray(ai.breakdown) && ai.breakdown.length ? ai.breakdown : deterministic.breakdown,
-      contextFactors: Array.isArray(ai.contextFactors) && ai.contextFactors.length ? ai.contextFactors : deterministic.contextFactors,
       focus: aiFocus.length ? aiFocus : deterministic.focus,
-      intensity: typeof ai.intensity === 'string' && ai.intensity.trim() ? ai.intensity.trim() : deterministic.intensity,
-      label: typeof ai.label === 'string' && ai.label.trim() ? ai.label.trim() : deterministic.label,
-      reasons: Array.isArray(ai.reasons) && ai.reasons.length ? ai.reasons : deterministic.reasons,
       reportSections: aiPlan ? mergeReportSections(deterministic.reportSections, ai.reportSections) : deterministic.reportSections,
-      tone: ['danger', 'warning', 'caution', 'ready'].includes(ai.tone) ? ai.tone : deterministic.tone,
     }),
     summary: typeof ai.summary === 'string' && ai.summary.trim() ? ai.summary.trim() : deterministic.summary,
     explanation: typeof ai.explanation === 'string' ? ai.explanation.trim() : '',
+    actionHorizons: aiHorizons,
+    coachingActions: aiCoachingActions,
+    dataQuality: ai.dataQuality && typeof ai.dataQuality === 'object' ? ai.dataQuality : deterministic.dataQuality,
+    evidenceSourceIds: Array.isArray(ai.evidenceSourceIds) ? ai.evidenceSourceIds.slice(0, 12) : deterministic.evidenceSourceIds,
+    policyVersion: ai.policyVersion ?? deterministic.policyVersion,
     engineVersion: ai._source ? `${deterministic.engineVersion}+${ai._source}` : deterministic.engineVersion,
     score,
-    status: safetyLocked ? deterministic.status : getRecommendationStatus({ label: ai.label, score }),
+    status: deterministic.status,
+    label: deterministic.label,
+    tone: deterministic.tone,
+    intensity: deterministic.intensity,
+    breakdown: deterministic.breakdown,
+    contextFactors: deterministic.contextFactors,
+    reasons: deterministic.reasons,
     confidence: deterministic.confidence,
     primaryAction: safetyLocked
       ? deterministic.primaryAction
@@ -98,7 +105,24 @@ export function mergeAiExplanation(deterministic, ai = {}) {
     actions: safetyLocked || !aiFocus.length ? deterministic.actions : aiFocus,
     warnings,
     adjustments: deterministic.adjustments,
+    decisionAuthority: 'deterministic',
   })
+}
+
+function sanitizeActionHorizons(value, requestType) {
+  if (!value || typeof value !== 'object') return undefined
+  const allowed = new Set(['post_checkout', 'recovery_plan'].includes(requestType)
+    ? ['right_after', 'later_today', 'next_few_days']
+    : ['before_event', 'during_event'])
+  return Object.fromEntries(Object.entries(value).filter(([horizon, actions]) => allowed.has(horizon) && Array.isArray(actions)).map(([horizon, actions]) => [horizon, actions.filter((action) => typeof action === 'string' && action.trim()).slice(0, 3)]))
+}
+
+function sanitizeCoachingActions(value, requestType) {
+  if (!Array.isArray(value)) return []
+  const allowed = new Set(['post_checkout', 'recovery_plan'].includes(requestType)
+    ? ['right_after', 'later_today', 'next_few_days']
+    : ['before_event', 'during_event'])
+  return value.filter((action) => action && allowed.has(action.horizon) && action.actionId && action.title).slice(0, 4)
 }
 
 function mergeReportSections(deterministicSections = [], aiSections = []) {

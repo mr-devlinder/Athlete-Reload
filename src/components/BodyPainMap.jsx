@@ -160,13 +160,16 @@ export function BodyPainMap({
           {activePainScore > 0 && (
             <div className="body-part-pain-details">
               <p className="eyebrow">{activeArea.label} details</p>
-              <PainDetailSelect label="Injury type" options={injuryTypeOptions} value={details[activeArea.id]?.injuryType ?? injuryType ?? 'Unknown'} onChange={(value) => updateDetail('injuryType', value)} />
-              <PainDetailSelect label="Pain type" options={painTypeOptions} value={details[activeArea.id]?.painType ?? painType ?? 'Tight / pulling'} onChange={(value) => updateDetail('painType', value)} />
-              <PainDetailSelect label="When did it begin?" options={onsetOptions} value={details[activeArea.id]?.onset ?? 'Today'} onChange={(value) => updateDetail('onset', value)} />
-              <PainDetailSelect label="When it occurs" options={hurtsWhenOptions} value={details[activeArea.id]?.hurtsWhen ?? hurtsWhen ?? 'At rest'} onChange={(value) => updateDetail('hurtsWhen', value)} />
-              <PainDetailSelect label="Change since last session" options={painTrendOptions} value={details[activeArea.id]?.painTrend ?? painTrend ?? 'New'} onChange={(value) => updateDetail('painTrend', value)} />
-              <PainDetailSelect label="Affected movement" options={affectedMovementOptions} value={details[activeArea.id]?.affectedMovement ?? affectedMovement ?? 'None'} onChange={(value) => updateDetail('affectedMovement', value)} />
-              <PainDetailSelect label="How much does it affect movement?" options={movementEffectOptions} value={details[activeArea.id]?.movementEffect ?? 'Noticeable, but I can move'} onChange={(value) => updateDetail('movementEffect', value)} />
+              <PainDetailSelect label="What does it feel like?" options={painTypeOptions} value={details[activeArea.id]?.painType ?? painType ?? ''} onChange={(value) => updateDetail('painType', value)} />
+              <PainDetailSelect label="When it occurs" options={hurtsWhenOptions} value={details[activeArea.id]?.hurtsWhen ?? hurtsWhen ?? ''} onChange={(value) => updateDetail('hurtsWhen', value)} />
+              <PainDetailSelect label="Change since last session" options={painTrendOptions} value={details[activeArea.id]?.painTrend ?? painTrend ?? ''} onChange={(value) => updateDetail('painTrend', value)} />
+              <PainDetailSelect label="How much does it affect movement?" options={movementEffectOptions} value={details[activeArea.id]?.movementEffect ?? ''} onChange={(value) => updateDetail('movementEffect', value)} />
+              <details className="pain-detail-optional">
+                <summary>Add optional context</summary>
+                <PainDetailSelect label="Injury type" options={injuryTypeOptions} value={details[activeArea.id]?.injuryType ?? injuryType ?? ''} onChange={(value) => updateDetail('injuryType', value)} />
+                <PainDetailSelect label="When did it begin?" options={onsetOptions} value={details[activeArea.id]?.onset ?? ''} onChange={(value) => updateDetail('onset', value)} />
+                <PainDetailSelect label="Affected movement" options={affectedMovementOptions} value={details[activeArea.id]?.affectedMovement ?? affectedMovement ?? ''} onChange={(value) => updateDetail('affectedMovement', value)} />
+              </details>
             </div>
           )}
         </div>
@@ -188,15 +191,17 @@ export function BodyPainMap({
 }
 
 function PainDetailSelect({ label, onChange, options, value }) {
-  const isCustom = !options.includes(value)
+  const isUnanswered = value === null || value === undefined || value === ''
+  const isCustom = !isUnanswered && !options.includes(value)
 
   return (
     <label className="compact-field pain-detail-select">
       {label}
       <select
-        value={isCustom ? 'Other...' : value}
+        value={isCustom ? 'Other...' : isUnanswered ? '' : value}
         onChange={(event) => onChange(event.target.value === 'Other...' ? '' : event.target.value)}
       >
+        <option disabled value="">Choose one</option>
         {options.map((option) => <option key={option}>{option}</option>)}
         <option>Other...</option>
       </select>

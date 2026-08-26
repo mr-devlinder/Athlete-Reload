@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { getAuthRedirectUrl } from '../lib/authRedirect'
 import { hasSupabaseConfig, supabase } from '../lib/supabaseClient'
-import { SectionHeading } from './SectionHeading'
-import { useModalAccessibility } from '../hooks/useModalAccessibility'
 import { canRemoveAuthMethod, getUnlinkMessage, resolveAuthMethods, unlinkAuthIdentity } from '../lib/authMethods'
 import { AppIcon } from './AppIcon'
+import { IntegrationHub } from './IntegrationHub'
+import { ThemeControl } from './ThemeControl'
+import { Dialog } from './overlays/OverlayPrimitives'
 
 const brandIconBase = `${import.meta.env.BASE_URL}brand-icons/`
 
@@ -39,10 +40,9 @@ export function AccountPrivacyView({
   const [openShareAuditAction, setOpenShareAuditAction] = useState(null)
   const [activeSection, setActiveSection] = useState('account')
   const [identities, setIdentities] = useState([])
+  const [dataSourceConnections, setDataSourceConnections] = useState([])
   const [isClearHistoryModalOpen, setIsClearHistoryModalOpen] = useState(false)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const deleteDialogRef = useModalAccessibility(isDeleteModalOpen, () => setIsDeleteModalOpen(false))
-  const clearHealthDialogRef = useModalAccessibility(isClearHistoryModalOpen, () => setIsClearHistoryModalOpen(false))
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
   const [clearHistoryForm, setClearHistoryForm] = useState({ code: '', confirmation: '', password: '' })
   const [deleteForm, setDeleteForm] = useState({ code: '', confirmation: '', password: '' })
@@ -64,6 +64,7 @@ export function AccountPrivacyView({
     code: '',
     password: '',
   })
+  const loadDataSourceConnectionsEvent = useEffectEvent(loadDataSourceConnections)
   const emailVerified = Boolean(session?.user?.email_confirmed_at)
   const verifiedTotpFactors = useMemo(
     () => mfaState.factors.filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified'),
@@ -106,7 +107,50 @@ export function AccountPrivacyView({
 
     loadMfaFactors()
     loadIdentities()
-  }, [session?.user?.id])
+    loadDataSourceConnectionsEvent()
+  }, [athleteProfile?.athleteId, session?.user?.id])
+
+  async function loadDataSourceConnections() {
+    if (!athleteProfile?.athleteId) return
+
+    const { data, error } = await supabase
+      .from('data_source_connections')
+      .select('id, provider, connection_status, enabled_for_guidance, last_synced_at, last_error_code')
+      .eq('athlete_id', athleteProfile.athleteId)
+
+    if (!error) setDataSourceConnections(data ?? [])
+  }
+
+  async function manageDataSource(provider, action) {
+    setMessage('')
+    const connection = dataSourceConnections.find((item) => item.provider === provider)
+
+    if (connection && ['pause', 'resume'].includes(action)) {
+      const connectionStatus = action === 'pause' ? 'paused' : 'connected'
+      const { error } = await supabase
+        .from('data_source_connections')
+        .update({ connection_status: connectionStatus, enabled_for_guidance: action === 'resume', updated_at: new Date().toISOString() })
+        .eq('id', connection.id)
+      if (error) {
+        setMessage('Unable to update this data source right now.')
+        return
+      }
+      await loadDataSourceConnections()
+      setMessage(action === 'pause' ? 'This source is paused in readiness guidance.' : 'This source is active in readiness guidance.')
+      return
+    }
+
+    const { data, error } = await supabase.functions.invoke('manage-data-source', {
+      body: { action, provider },
+    })
+    if (error) {
+      setMessage('This data-source action is not available right now. Your existing readiness data is unchanged.')
+      return
+    }
+    if (data?.authorizationUrl) window.location.assign(data.authorizationUrl)
+    await loadDataSourceConnections()
+    if (!data?.authorizationUrl) setMessage(data?.message ?? 'Data source updated.')
+  }
 
   async function loadIdentities() {
     const { data, error } = await supabase.auth.getUserIdentities()
@@ -527,7 +571,7 @@ export function AccountPrivacyView({
 
       <div className="settings-layout">
         <aside className="settings-sidebar" aria-label="Settings sections">
-          {[['account', 'Account'], ['appearance', 'Appearance'], ['preferences', 'Preferences'], ['security', 'Security'], ['data', 'Privacy & Data'], ['legal', 'Legal']].map(([key, label]) => (
+          {[['account', 'Account'], ['appearance', 'Appearance'], ['preferences', 'Preferences'], ['sources', 'Data sources'], ['security', 'Security'], ['data', 'Privacy & Data'], ['legal', 'Legal']].map(([key, label]) => (
             <button className={activeSection === key ? 'active' : ''} key={key} onClick={() => setActiveSection(key)} type="button">
               {label}
             </button>
@@ -554,11 +598,15 @@ export function AccountPrivacyView({
 
         <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'appearance'}>
           <div className="settings-panel-heading"><div><span>Interface</span><h2>Appearance and behavior</h2></div><p>Choose how Athlete Reload looks and opens across your devices.</p></div>
+          <div className="settings-theme-choice">
+            <div><strong>Color theme</strong><span>Light is the default. Choose dark whenever you prefer it.</span></div>
+            <ThemeControl onChange={(theme) => onUpdateDisplayPreference?.('theme', theme)} value={preferences.display?.theme ?? 'light'} />
+          </div>
           <div className="settings-preference-grid">
             <label className="select-field">Units<select value={preferences.display?.unitSystem ?? athleteProfile?.unitSystem ?? 'imperial'} onChange={(event) => onUpdateDisplayPreference?.('unitSystem', event.target.value)}><option value="imperial">Imperial</option><option value="metric">Metric</option></select></label>
             <label className="select-field">Startup motion<select value={preferences.display?.startupMotion ?? 'full'} onChange={(event) => onUpdateDisplayPreference?.('startupMotion', event.target.value)}><option value="full">Full animation</option><option value="reduced">Reduced animation</option></select></label>
             <label className="select-field">Interface density<select value={preferences.display?.density ?? 'comfortable'} onChange={(event) => onUpdateDisplayPreference?.('density', event.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-            <label className="select-field">Default landing tab<select value={preferences.display?.defaultView ?? 'Home'} onChange={(event) => onUpdateDisplayPreference?.('defaultView', event.target.value)}>{['Home', 'Nutrition', 'Recovery', 'Check-in', 'Schedule', 'History'].map((view) => <option key={view}>{view}</option>)}</select></label>
+            <label className="select-field">Default landing tab<select value={preferences.display?.defaultView ?? 'Home'} onChange={(event) => onUpdateDisplayPreference?.('defaultView', event.target.value)}>{[['Home', 'Today'], ['Nutrition', 'Fuel'], ['Recovery', 'Recovery'], ['Schedule', 'Schedule'], ['History', 'Progress']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="select-field">Week starts on<select value={preferences.display?.weekStartsOn ?? 1} onChange={(event) => onUpdateDisplayPreference?.('weekStartsOn', Number(event.target.value))}><option value={1}>Monday</option><option value={0}>Sunday</option></select></label>
           </div>
           <label className="settings-toggle"><input checked={preferences.display?.showNutritionTargets !== false} onChange={(event) => onUpdateDisplayPreference?.('showNutritionTargets', event.target.checked)} type="checkbox" /><span>Show daily nutrition and hydration targets</span></label>
@@ -573,12 +621,20 @@ export function AccountPrivacyView({
           </label>
         </article>
 
+        <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'sources'}>
+          <div className="settings-panel-heading">
+            <div><span>Connections</span><h2>Training and recovery data</h2></div>
+            <p>Choose which approved sources can support your readiness. Pausing a source leaves imported records in your account; disconnecting removes its imported data.</p>
+          </div>
+          <IntegrationHub connections={dataSourceConnections} onManage={manageDataSource} />
+        </article>
+
         <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'preferences'}>
-          <h2>AI personalization</h2>
-          <p className="settings-copy">When enabled, recommendations may use your profile, prior training, pain, recovery, and nutrition context. When disabled, AI receives only the current request and event details needed to generate the feature you asked for.</p>
+            <h2>Guidance personalization</h2>
+            <p className="settings-copy">When enabled, personalized guidance may use your profile, prior training, pain, recovery, and nutrition context. When disabled, the personalization service receives only the current request and event details needed to build the feature you asked for.</p>
           <label className="settings-toggle">
             <input checked={preferences.aiPersonalizationEnabled !== false} onChange={(event) => onUpdateAiPersonalizationPreference?.(event.target.checked)} type="checkbox" />
-            <span>Personalize AI recommendations with my history</span>
+              <span>Personalize guidance with my history</span>
           </label>
         </article>
 
@@ -831,12 +887,8 @@ export function AccountPrivacyView({
       </div>
 
       {isDeleteModalOpen && (
-        <div className="modal-backdrop" onClick={() => setIsDeleteModalOpen(false)}>
-          <section aria-labelledby="delete-account-title" className="event-modal delete-account-modal glass-panel" onClick={(event) => event.stopPropagation()} ref={deleteDialogRef} role="dialog" aria-modal="true" tabIndex={-1}>
-            <div className="schedule-header">
-              <div id="delete-account-title"><SectionHeading eyebrow="Permanent action" title="Delete your account?" /></div>
-              <button className="ghost-close" onClick={() => setIsDeleteModalOpen(false)} type="button">Close</button>
-            </div>
+        <Dialog className="delete-account-overlay" eyebrow="Permanent action" onClose={() => setIsDeleteModalOpen(false)} open title="Delete your account?">
+          <section className="delete-account-modal">
             <p className="settings-copy">This permanently deletes your Athlete Reload account and its saved health, schedule, check-in, checkout, association, and preference data.</p>
             <form className="settings-form" onSubmit={deleteAccount}>
               <label className="select-field">
@@ -857,16 +909,12 @@ export function AccountPrivacyView({
               <button className="remove-button" disabled={isDeletingAccount} type="submit">{isDeletingAccount ? 'Deleting account...' : 'Permanently delete account'}</button>
             </form>
           </section>
-        </div>
+        </Dialog>
       )}
 
       {isClearHistoryModalOpen && (
-        <div className="modal-backdrop" onClick={() => setIsClearHistoryModalOpen(false)}>
-          <section aria-labelledby="clear-health-title" className="event-modal delete-account-modal glass-panel" onClick={(event) => event.stopPropagation()} ref={clearHealthDialogRef} role="dialog" aria-modal="true" tabIndex={-1}>
-            <div className="schedule-header">
-              <div id="clear-health-title"><SectionHeading eyebrow="Protected action" title="Clear all health data?" /></div>
-              <button className="ghost-close" onClick={() => setIsClearHistoryModalOpen(false)} type="button">Close</button>
-            </div>
+        <Dialog className="delete-account-overlay" eyebrow="Protected action" onClose={() => setIsClearHistoryModalOpen(false)} open title="Clear all health data?">
+          <section className="delete-account-modal">
             <p className="settings-copy">This permanently removes wellness, nutrition, pain, check-in, checkout, voice, and recovery records. Your account and schedule remain intact.</p>
             <form className="settings-form" onSubmit={clearHealthHistory}>
               <label className="select-field">
@@ -887,7 +935,7 @@ export function AccountPrivacyView({
               <button className="remove-button" type="submit">Permanently clear health history</button>
             </form>
           </section>
-        </div>
+        </Dialog>
       )}
     </section>
   )

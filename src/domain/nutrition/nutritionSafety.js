@@ -7,7 +7,7 @@ export function getNutritionSafetyContext(profile = {}) {
     isYouth,
     allowAutomatedDeficit: !isYouth,
     message: isYouth && requestsBodyComposition
-      ? 'For athletes 16–17, prioritize regular fueling, growth, recovery, and training demand. Discuss body-composition goals with a parent or guardian and a qualified sports-health professional.'
+      ? 'For athletes ages 16 to 17, prioritize regular fueling, growth, recovery, and training demand. Discuss body-composition goals with a parent or guardian and a qualified sports-health professional.'
       : null,
   }
 }

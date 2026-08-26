@@ -3,6 +3,7 @@ export const displayPreferenceDefaults = {
   density: 'comfortable',
   showNutritionTargets: true,
   startupMotion: 'full',
+  theme: 'light',
   unitSystem: 'imperial',
   weekStartsOn: 1,
 }
@@ -15,6 +16,7 @@ export function normalizeDisplayPreferences(value = {}, profileUnitSystem = 'imp
     density: value.density === 'compact' ? 'compact' : 'comfortable',
     showNutritionTargets: value.showNutritionTargets !== false,
     startupMotion: value.startupMotion === 'reduced' ? 'reduced' : 'full',
+    theme: ['light', 'dark'].includes(value.theme) ? value.theme : displayPreferenceDefaults.theme,
     unitSystem:
       value.unitSystem === 'metric' || value.unitSystem === 'imperial'
         ? value.unitSystem

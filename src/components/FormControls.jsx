@@ -4,15 +4,16 @@ export function Select({ description, label, value, options, onChange }) {
       {label}
       {description && <small className="field-description">{description}</small>}
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
+        {options.map((option) => {
+          const optionValue = typeof option === 'object' ? option.value : option
+          const optionLabel = typeof option === 'object' ? option.label : option
+          return <option key={optionValue} value={optionValue}>{optionLabel}</option>
+        })}
       </select>
     </label>
   )
 }
 
-import '../styles/form-controls.css'
 
 export function Slider({ description, formatValue, highLabel, label, lowLabel, min = 0, max, maxLabel, reverse = false, step = 1, value, unit, onChange }) {
   const numericMin = Number(min)

@@ -89,12 +89,12 @@ export async function generateAiRecommendation(payload, { personalize = true } =
       { signal: controller.signal },
     )
 
-    if (!data?.recommendation || !['gemini', 'openrouter'].includes(data?.source)) {
+    if (!data?.recommendation || !['personalized', 'gemini', 'openrouter'].includes(data?.source)) {
       await recordOperationalEvent('ai', 'INVALID_RECOMMENDATION_RESPONSE')
       throw new Error(friendlyFeatureError('ai'))
     }
 
-    return { ...data.recommendation, _source: data.provider === 'gemini' ? 'gemini' : data.source }
+    return { ...data.recommendation, _source: data.source }
   } finally {
     clearTimeout(timeoutId)
   }

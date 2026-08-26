@@ -18,8 +18,8 @@ export function buildDailyFuelingContext({ athleteProfile = {}, date, entries = 
     headline: 'Normal daily fueling',
     summary: 'No demanding event is scheduled. Use familiar meals, steady fluids, and your normal eating pattern.',
     moments: [
-      moment('Morning', 'Start normally', 'Choose a familiar breakfast and begin drinking fluids normally.'),
-      moment('Through the day', 'Keep a regular pattern', 'Use meals and snacks that fit hunger, goals, and dietary needs; missing logs are not treated as missed intake.'),
+      moment('Morning', 'Start normally', 'Choose a familiar breakfast and begin drinking fluids normally.', 'normal', 0, 719),
+      moment('Through the day', 'Keep a regular pattern', 'Use meals and snacks that fit hunger, goals, and dietary needs; missing logs are not treated as missed intake.', 'normal', 720, 1439),
     ],
   }
 
@@ -30,13 +30,17 @@ export function buildDailyFuelingContext({ athleteProfile = {}, date, entries = 
   const firstTargets = targetsFor(first, athleteProfile)
 
   moments.push(moment(
-    first.startMinutes < 720 ? 'Morning' : 'Earlier today',
-    events.length > 1 ? 'Build fuel before the first session' : 'Set up the day',
+    `Before ${formatMinutes(first.startMinutes)}`,
+    events.length > 1 ? 'Build fuel before the first session' : `Fuel before ${first.name}`,
     preEventGuidance(first, firstTargets, events.length),
+    'normal',
+    0,
+    first.startMinutes - 1,
   ))
 
   events.forEach((event, index) => {
-    moments.push(moment(formatMinutes(event.startMinutes), event.name, `${event.durationMinutes} min · ${event.load.toLowerCase()} expected demand`, 'event'))
+    const eventEnd = Math.min(1439, event.startMinutes + event.durationMinutes)
+    moments.push(moment(formatMinutes(event.startMinutes), event.name, `${event.durationMinutes} min · ${event.load.toLowerCase()} expected demand. Follow the familiar plan you prepared and use fluids when access allows.`, 'event', event.startMinutes, eventEnd))
     const next = events[index + 1]
     const currentTargets = targetsFor(event, athleteProfile)
     if (next) {
@@ -46,18 +50,25 @@ export function buildDailyFuelingContext({ athleteProfile = {}, date, entries = 
         gapMinutes <= 240 ? 'Rapid refuel between sessions' : 'Between sessions: recover, then rebuild',
         betweenEventGuidance(event, next, currentTargets, gapMinutes),
         'priority',
+        eventEnd,
+        next.startMinutes - 1,
       ))
       if (gapMinutes > 180) moments.push(moment(
         formatWindow(Math.max(event.startMinutes + event.durationMinutes + 90, next.startMinutes - 120), next.startMinutes - 45),
         `Top up before ${next.name}`,
         preEventGuidance(next, targetsFor(next, athleteProfile), events.length),
+        'normal',
+        Math.max(eventEnd, next.startMinutes - 120),
+        next.startMinutes - 1,
       ))
     } else {
       moments.push(moment(
-        'After the final event',
+        `After ${formatMinutes(eventEnd)}`,
         events.length > 1 ? 'Finish the day’s recovery' : 'Recovery meal and fluids',
         postEventGuidance(event, currentTargets, demand),
         'priority',
+        eventEnd,
+        1439,
       ))
     }
   })
@@ -115,8 +126,17 @@ function describeShortestTurnaround(events) {
   return `${Math.floor(shortest / 60)}h ${shortest % 60}m at the shortest turnaround`
 }
 
-function moment(time, title, guidance, tone = 'normal') { return { time, title, guidance, tone } }
+function moment(time, title, guidance, tone = 'normal', startMinutes = 0, endMinutes = 1439) { return { endMinutes, guidance, startMinutes, time, title, tone } }
 function parseTime(value) { const [hours, minutes] = String(value || '12:00').split(':').map(Number); return Math.max(0, Math.min(1439, (hours || 0) * 60 + (minutes || 0))) }
 function formatMinutes(value) { const minutes = Math.max(0, Math.min(1439, value)); const hours = Math.floor(minutes / 60); const mins = minutes % 60; const suffix = hours >= 12 ? 'PM' : 'AM'; return `${hours % 12 || 12}:${String(mins).padStart(2, '0')} ${suffix}` }
 function formatWindow(start, end) { return `${formatMinutes(start)}–${formatMinutes(Math.max(start, end))}` }
 function dedupeMoments(items) { return items.filter((item, index) => items.findIndex((candidate) => candidate.time === item.time && candidate.title === item.title) === index) }
+
+export function selectCurrentFuelMoment(moments = [], currentMinutes = null) {
+  if (!moments.length) return null
+  if (!Number.isFinite(currentMinutes)) return moments.find((item) => item.tone !== 'event') ?? moments[0]
+  const active = moments
+    .filter((item) => currentMinutes >= Number(item.startMinutes ?? 0) && currentMinutes <= Number(item.endMinutes ?? 1439))
+    .sort((first, second) => Number(second.startMinutes ?? 0) - Number(first.startMinutes ?? 0))
+  return active.find((item) => item.tone !== 'event') ?? active[0] ?? moments.at(-1)
+}

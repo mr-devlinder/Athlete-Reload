@@ -2,13 +2,15 @@ import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import { useEffect, useState } from 'react'
 import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
-import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import '../styles/home-rework.css'
 import { bodyPainAreas } from '../data/bodyPainMap'
 import { getCheckoutForEvent, hasEventStarted, isAllDayEvent, isEventActionable, isRestDayEvent, parseEventDateTime } from '../utils/events'
 import { formatHydration } from '../utils/units'
 import { PainShareModal } from './PainShareModal'
 import { getRecoveryPriorities } from '../domain/recovery/recoveryPlanPresentation'
+import { ReadinessRibbon } from './visualizations/AthleteDataArt'
+import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
+import { ActionRunway } from './layout/ActionRunway'
+import { AppIcon } from './AppIcon'
 
 export function HomeView({
   athleteProfile,
@@ -26,7 +28,6 @@ export function HomeView({
   onViewRecovery,
 }) {
   const [now, setNow] = useState(() => new Date())
-  const [homeSection, setHomeSection] = useState('today')
   const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
 
   useEffect(() => {
@@ -61,30 +62,84 @@ export function HomeView({
   const stateSignals = getCurrentStateSignals({ dailyRecommendation, dailyWellness, recovery, todayCheckIn, unitSystem })
   const readinessScore = Number(dailyRecommendation?.score)
   const hasReadinessScore = Number.isFinite(readinessScore)
+  const performanceSignals = getPerformanceSignals({
+    checkouts,
+    dailyWellness,
+    hasReadinessScore,
+    readinessScore,
+    recovery,
+    recoveryPriorities,
+    unitSystem,
+  })
+  const runwayItems = todayPlan.length ? todayPlan.map((moment) => ({
+    action: moment.action === 'pre'
+      ? { label: 'Check in', onClick: () => onGoCheckIn(moment) }
+      : moment.action === 'post'
+        ? { label: 'Checkout', onClick: () => onOpenCheckout(moment) }
+        : undefined,
+    complete: moment.statusTone === 'complete',
+    detail: moment.status,
+    icon: moment.kind === 'fueling' ? 'nutrition' : moment.kind === 'hydration' ? 'water' : moment.kind === 'recovery' ? 'recovery' : 'sessions',
+    id: moment.id,
+    time: moment.timeLabel ?? (formatTimeLabel(moment.time) || 'All day'),
+    title: moment.title ?? getEventName(moment),
+    tone: moment.statusTone === 'warning' ? 'warning' : moment.statusTone === 'complete' ? 'positive' : 'neutral',
+  })) : [{ id: 'empty-day', time: 'Today', title: 'Build today’s flow', detail: 'Schedule an event or log fueling to connect preparation and recovery.', icon: 'plus' }]
   return (
-    <div className={`home-view home-section-${homeSection}`} data-tour="home-page">
+    <DestinationCanvas description="Your performance state, the work ahead, and the one action that matters now." id="today" title="Today">
+      <DestinationSection className="home-view" destinationId="today" id="readiness" label="Current readiness">
       <m.section className="home-command-center" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}>
-        <div className="home-event-command">
-          <div className="command-label"><span>{getHomeModeLabel({ dueCheckout, checkInReminder, todayCheckIn, latestRecoveryPlan })}</span></div>
-          <h1>{primaryEvent ? getEventName(primaryEvent) : 'Build the next performance block'}</h1>
-          <p>{primaryEvent ? `${format(parseISO(primaryEvent.date), 'EEEE, MMM d')} · ${primaryEvent.time ? formatTimeLabel(primaryEvent.time) : 'All day'}${primaryEvent.association && primaryEvent.association !== 'Personal' ? ` · ${primaryEvent.association}` : ''}` : 'Add an event so preparation, fueling, checkout, and recovery work as one flow.'}</p>
-          <div className="event-countdown"><span>{dueCheckout ? 'Action due' : 'Starts in'}</span><strong>{dueCheckout ? 'Checkout' : primaryEvent ? getEventCountdown(primaryEvent, now) : 'Open schedule'}</strong>{primaryEvent && <small>{getEventDemandLabel(primaryEvent)}</small>}</div>
+        <div aria-hidden="true" className="home-command-visual">
+          <span className="home-command-orbit orbit-one" />
+          <span className="home-command-orbit orbit-two" />
+          <span className="home-command-orbit orbit-three" />
+          <span className="home-command-pulse"><AppIcon name="pulse" size={34} /></span>
         </div>
-        {dailyRecommendation ? <div className={`home-readiness-decision ${dailyRecommendation.tone ?? 'neutral'}`}>
-          {hasReadinessScore ? <div className="readiness-ring" style={{ '--readiness-progress': `${Math.max(0, Math.min(100, readinessScore)) * 3.6}deg` }}><div><NumberFlow value={Math.round(readinessScore)} /><small>/100</small></div></div> : <div className="readiness-ring empty"><div><strong>—</strong><small>saved</small></div></div>}
-          <div><span>{dailyRecommendation._source === 'gemini' ? 'AI event plan' : 'Event decision'}</span><strong>{dailyRecommendation.label ?? 'Check-in saved'}</strong><p>{dailyRecommendation.summary}</p>{dailyRecommendation.confidence != null && <small className="decision-confidence">{Math.round(Number(dailyRecommendation.confidence) * 100)}% context confidence · {dailyRecommendation.confidence < .5 ? 'baseline still developing' : 'personal history included'}</small>}</div>
-        </div> : <div className="home-readiness-decision awaiting-checkin">
-          <div className="readiness-ring empty"><div><strong>—</strong><small>no plan</small></div></div>
-          <div><span>Check-in required</span><strong>No event decision yet</strong><p>Complete the check-in for this event before Athlete Reload evaluates readiness or creates an event plan.</p>{checkInReminder && <button className="hero-checkin-button" onClick={() => onGoCheckIn(checkInReminder)} type="button">Complete check-in</button>}</div>
-        </div>}
+        <div className="home-event-command">
+          <span className="home-command-date">{format(now, 'EEEE · MMMM d')}</span>
+          <h1>{dailyRecommendation?.tone === 'positive' ? 'You’re primed to perform.' : dailyRecommendation ? 'Train with intention today.' : 'Ready to make today count.'}</h1>
+          <p>{dailyRecommendation?.summary ?? (primaryEvent ? `${getEventName(primaryEvent)} is next. Check in before the session so today’s guidance reflects how you actually feel.` : 'Build your day around one clear performance block, then let recovery respond to what actually happened.')}</p>
+          {primaryAction.onClick && <button className="home-command-cta" onClick={primaryAction.onClick} type="button"><span>{primaryAction.label}</span><AppIcon name="arrow" size={19} /></button>}
+        </div>
+        <div className={`home-readiness-decision ${dailyRecommendation?.tone ?? 'neutral'}`}>
+          <div className={`readiness-ring${hasReadinessScore || Number.isFinite(Number(recovery.readinessAverage)) ? '' : ' empty'}`} style={{ '--readiness-progress': `${Math.max(0, Math.min(100, hasReadinessScore ? readinessScore : Number(recovery.readinessAverage) || 0)) * 3.6}deg` }}>
+            <div>{hasReadinessScore || Number.isFinite(Number(recovery.readinessAverage)) ? <><NumberFlow value={Math.round(hasReadinessScore ? readinessScore : Number(recovery.readinessAverage))} /><small>/100</small></> : <><AppIcon name="readiness" size={28} /><small>Pending</small></>}</div>
+          </div>
+          <span>{hasReadinessScore ? 'Today’s readiness' : Number.isFinite(Number(recovery.readinessAverage)) ? 'Recent readiness' : 'Readiness'}</span>
+          <strong>{dailyRecommendation?.readinessState ?? dailyRecommendation?.label ?? 'Check in to unlock'}</strong>
+        </div>
       </m.section>
+      <section className="athlete-signal-rail" aria-label="Current performance signals">
+        {performanceSignals.map((signal, index) => (
+          <m.article
+            className={`athlete-signal athlete-signal--${signal.tone}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: .08 + index * .055, duration: .34 }}
+            key={signal.label}
+          >
+            <div className="athlete-signal__visual" style={signal.progress == null ? undefined : { '--signal-progress': `${signal.progress * 3.6}deg` }}>
+              <AppIcon name={signal.icon} size={19} />
+            </div>
+            <div className="athlete-signal__copy">
+              <span>{signal.label}</span>
+              <strong>{signal.value}</strong>
+              <small>{signal.detail}</small>
+            </div>
+            <div aria-hidden="true" className="athlete-signal__trace"><i /><i /><i /><i /><i /></div>
+          </m.article>
+        ))}
+      </section>
+      <section className="home-reference-plan" aria-label="Today’s primary plan">
+        <div className="home-reference-plan__lead"><span>Today&apos;s plan</span><strong>{primaryEvent ? getEventName(primaryEvent) : 'Build your next session'}</strong><small>{primaryEvent ? `${format(parseISO(primaryEvent.date), 'MMM d')} · ${primaryEvent.time ? formatTimeLabel(primaryEvent.time) : 'All day'}` : 'Open Schedule to connect your next event'}</small></div>
+        <div><span>Focus</span><strong>{primaryEvent?.association || 'Personal performance'}</strong></div>
+        <div><span>Demand</span><strong>{primaryEvent ? getEventDemandLabel(primaryEvent) : 'Not set'}</strong></div>
+        <div><span>Status</span><strong>{dueCheckout ? 'Checkout due' : checkInReminder ? 'Check-in due' : dailyRecommendation ? 'Plan ready' : 'Awaiting input'}</strong></div>
+        {primaryAction.onClick && <button aria-label={primaryAction.label} onClick={primaryAction.onClick} type="button"><AppIcon name="arrow" size={19} /></button>}
+      </section>
+      </DestinationSection>
 
-      <nav className="home-content-tabs" role="tablist" aria-label="Home sections">
-        <button aria-selected={homeSection === 'today'} className={homeSection === 'today' ? 'active' : ''} onClick={() => setHomeSection('today')} role="tab" type="button"><span>01</span><strong>Today</strong><small>Your next action</small></button>
-        <button aria-selected={homeSection === 'signals'} className={homeSection === 'signals' ? 'active' : ''} onClick={() => setHomeSection('signals')} role="tab" type="button"><span>02</span><strong>Signals</strong><small>State and trends</small></button>
-        <button aria-selected={homeSection === 'recovery'} className={homeSection === 'recovery' ? 'active' : ''} onClick={() => setHomeSection('recovery')} role="tab" type="button"><span>03</span><strong>Recovery</strong><small>{activePainSummaries.length ? `${activePainSummaries.length} area${activePainSummaries.length === 1 ? '' : 's'} to watch` : 'Plan and follow-up'}</small></button>
-      </nav>
-
+      <DestinationSection className="home-view" destinationId="today" id="next" label="Next actions">
       <section className="home-priority-grid">
         <m.article className={`right-now-command ${dailyRecommendation?.tone ?? 'neutral'}`} whileHover={{ y: -2 }}>
           <div className="priority-index">01</div><div><span>Right now</span><h2>{primaryAction.label}</h2><p>{primaryAction.detail}</p></div>
@@ -93,31 +148,28 @@ export function HomeView({
           {recommendationReasons.length > 0 && <details><summary>Why this is the priority</summary><ul>{recommendationReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></details>}
         </m.article>
         <article className="home-current-state" aria-labelledby="current-state-title">
-          <div className="home-section-heading"><div><span>Current state</span><h2 id="current-state-title">Signals that change today</h2></div>{todayCheckIn?.recommendation?.confidence != null && <small>{todayCheckIn.recommendation.confidence < .5 ? 'Learning baseline' : 'Personal baseline'}</small>}</div>
+          <div className="home-section-heading"><div><span>Current state</span><h2 id="current-state-title">What is shaping today</h2></div>{todayCheckIn?.recommendation?.confidence != null && <small>{todayCheckIn.recommendation.confidence < .5 ? 'Learning baseline' : 'Personal baseline'}</small>}</div>
           {stateSignals.length ? <div className="current-state-list">{stateSignals.slice(0, 3).map((signal) => <div className={signal.tone ?? ''} key={signal.label}><span>{signal.label}</span><strong>{signal.value}</strong><p>{signal.detail}</p></div>)}</div> : <p className="home-empty-copy">Complete a check-in to reveal only the signals that affect this event.</p>}
         </article>
       </section>
+      </DestinationSection>
 
+      <DestinationSection className="home-view" destinationId="today" id="day" label="Today’s flow and recent signals">
       <section className="home-day-grid">
         <article className="home-timeline" aria-labelledby="today-timeline-title">
           <div className="home-section-heading"><div><span>Today&apos;s flow</span><h2 id="today-timeline-title">Before → event → after</h2></div><small>{format(now, 'EEE, MMM d')}</small></div>
-          <ol>{todayPlan.length ? todayPlan.map((moment, index) => <li className={moment.kind ?? ''} key={moment.id}><i>{String(index + 1).padStart(2, '0')}</i><time>{moment.timeLabel ?? (formatTimeLabel(moment.time) || 'All day')}</time><div><strong>{moment.title ?? getEventName(moment)}</strong><span>{moment.status}</span></div>{moment.action === 'pre' ? <button onClick={() => onGoCheckIn(moment)} type="button">Check in</button> : moment.action === 'post' ? <button onClick={() => onOpenCheckout(moment)} type="button">Checkout</button> : null}</li>) : <li className="empty"><i>01</i><time>Today</time><div><strong>No activity yet</strong><span>Schedule an event or log fueling to build today&apos;s flow.</span></div></li>}</ol>
+          <ActionRunway items={runwayItems} label="Today’s event and recovery actions" />
         </article>
 
         {weeklySignals.length >= 4 ? <article className="home-trend-panel">
           <div className="home-section-heading"><div><span>Recent trend</span><h2>Readiness around events</h2></div><small>{weeklySignals.length} records</small></div>
-          <div className="home-chart" role="img" aria-label="Readiness, sleep, fatigue, and soreness over recent check-ins with event markers">
-            <ResponsiveContainer height="100%" width="100%"><AreaChart accessibilityLayer={false} data={weeklySignals} margin={{ bottom: 2, left: -20, right: 8, top: 10 }}>
-              <defs><linearGradient id="homeReadinessFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#e43d30" stopOpacity=".24"/><stop offset="100%" stopColor="#e43d30" stopOpacity="0"/></linearGradient></defs>
-              <CartesianGrid horizontal stroke="rgba(77,83,93,.12)" strokeDasharray="3 5" vertical={false}/><XAxis axisLine={false} dataKey="date" tick={{ fill: '#737984', fontSize: 11, fontWeight: 700 }} tickLine={false}/><YAxis domain={[0,100]} hide/><Tooltip content={<SignalTooltip/>}/>
-              <Area animationDuration={750} dataKey="readiness" fill="url(#homeReadinessFill)" stroke="#e43d30" strokeWidth={3} type="monotone"/>
-              {weeklySignals.filter((point) => point.event).map((point) => <ReferenceDot fill="#111" key={`${point.date}-${point.event}`} r={4} stroke="#fff" strokeWidth={2} x={point.date} y={point.readiness}/>) }
-            </AreaChart></ResponsiveContainer>
-          </div>
+          <div className="home-chart"><ReadinessRibbon data={weeklySignals} label="Readiness around recent events" /></div>
           <p className="trend-interpretation">{getTrendInterpretation(recovery, weeklySignals)}</p><div className="signal-legend"><span>Red line · readiness</span><span>Black dot · event</span></div>
-        </article> : <article className="home-trend-panel home-trend-empty"><div className="home-section-heading"><div><span>Recent trend</span><h2>Patterns need real records</h2></div></div><p>Complete four event check-ins to unlock a useful readiness trend—not a decorative chart.</p></article>}
+        </article> : <article className="home-trend-panel home-trend-empty"><div className="home-section-heading"><div><span>Recent trend</span><h2>Patterns need real records</h2></div></div><p>Complete four event check-ins to unlock a useful readiness trend. The chart appears when it has enough real data.</p></article>}
       </section>
+      </DestinationSection>
 
+      <DestinationSection className="home-view" destinationId="today" id="recovery" label="Recovery and health follow-up">
       <m.section className={`home-recovery-preview ${latestRecoveryPlan?.tone ?? 'neutral'}`} whileHover={{ y: -2 }}>
         <header><div><span>Recovery plan</span><strong>{latestRecoveryPlan ? 'Living plan' : 'Waiting for checkout'}</strong></div><em>{recoveryPriorities.length ? `${recoveryPriorities.length} active priorities` : checkouts.length ? 'Ready to build' : 'Not active'}</em></header>
         <div className="home-recovery-copy"><h3>{latestRecoveryPlan?.label ?? (checkouts.length ? 'Turn the latest checkout into clear priorities' : 'Recovery starts with what actually happened')}</h3><p>{recoveryStatus?.summary ?? latestRecoveryPlan?.summary ?? (checkouts.length ? 'Recovery can use the completed session, current body response, and next event to organize what matters now.' : 'Complete checkout after an event to unlock a recovery plan tied to the session and what comes next.')}</p></div>
@@ -126,8 +178,54 @@ export function HomeView({
       </m.section>
 
       {activePainSummaries.length > 0 && <section className="home-attention"><PainIssuesCard issues={painIssues} reportGroups={activePainSummaries} onSaveIssue={onSavePainIssue} onShareIssue={onSharePainIssue} /></section>}
-    </div>
+      </DestinationSection>
+    </DestinationCanvas>
   )
+}
+
+function getPerformanceSignals({ checkouts, dailyWellness, hasReadinessScore, readinessScore, recovery, recoveryPriorities, unitSystem }) {
+  const recentCheckouts = getEntriesSince(checkouts, 6)
+  const recentLoad = recentCheckouts.reduce((total, checkout) => total + Number(checkout.sessionLoad ?? 0), 0)
+  const readinessValue = hasReadinessScore
+    ? `${Math.round(readinessScore)}`
+    : recovery.readinessAverage !== '—'
+      ? `${recovery.readinessAverage}`
+      : 'Check in'
+
+  return [
+    {
+      label: 'Readiness',
+      value: readinessValue,
+      detail: hasReadinessScore ? 'Current event decision' : recovery.readinessAverage !== '—' ? 'Recent recorded average' : 'No current decision',
+      icon: 'readiness',
+      progress: hasReadinessScore ? Math.max(0, Math.min(100, readinessScore)) : null,
+      tone: hasReadinessScore && readinessScore < 65 ? 'warning' : 'primary',
+    },
+    {
+      label: 'Seven day load',
+      value: recentLoad > 0 ? `${Math.round(recentLoad)}` : 'No load',
+      detail: recentCheckouts.length ? `${recentCheckouts.length} completed session${recentCheckouts.length === 1 ? '' : 's'}` : 'Complete checkout to record load',
+      icon: 'sessions',
+      progress: null,
+      tone: 'neutral',
+    },
+    {
+      label: 'Hydration',
+      value: Number(dailyWellness?.hydrationMl) > 0 ? formatHydration(dailyWellness.hydrationMl, unitSystem) : 'Not logged',
+      detail: Number(dailyWellness?.hydrationMl) > 0 ? 'Recorded today' : 'Log actual intake in Fuel',
+      icon: 'water',
+      progress: null,
+      tone: 'water',
+    },
+    {
+      label: 'Recovery',
+      value: recoveryPriorities.length ? `${recoveryPriorities.length} priorit${recoveryPriorities.length === 1 ? 'y' : 'ies'}` : 'Not active',
+      detail: recoveryPriorities.length ? 'Built from the latest checkout' : 'Checkout unlocks your next plan',
+      icon: 'recovery',
+      progress: null,
+      tone: recoveryPriorities.length ? 'positive' : 'neutral',
+    },
+  ]
 }
 
 function getCurrentStateSignals({ dailyRecommendation, dailyWellness, recovery, todayCheckIn, unitSystem }) {
@@ -344,36 +442,6 @@ function formatPainAreaLabel(report) {
   return `${side}${report.bodyPart}`.replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
-function _PainTimelineChart({ timeline }) {
-  const gradientId = `pain-fill-${timeline.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-
-  return (
-    <article className="pain-timeline-chart">
-      <div className="pain-timeline-chart-heading">
-        <strong>{timeline.label}</strong>
-        <span>{timeline.points.length} days tracked</span>
-      </div>
-      <div className="pain-recharts-canvas" role="img" aria-label={`${timeline.label} pain over time`}>
-        <ResponsiveContainer height={188} width="100%">
-          <AreaChart accessibilityLayer={false} data={timeline.points} margin={{ bottom: 2, left: -12, right: 12, top: 10 }}>
-            <defs>
-              <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#ff6f61" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#ff6f61" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid horizontal stroke="rgba(77, 83, 93, 0.14)" strokeDasharray="3 5" vertical={false} />
-            <XAxis axisLine={false} dataKey="dateLabel" interval={0} minTickGap={0} tick={{ fill: '#737984', fontSize: 11, fontWeight: 700 }} tickLine={false} />
-            <YAxis allowDecimals={false} axisLine={false} domain={[0, 10]} tick={{ fill: '#737984', fontSize: 11, fontWeight: 800 }} tickLine={false} ticks={[0, 5, 10]} width={30} />
-            <Tooltip content={<PainTooltip />} cursor={{ stroke: 'rgba(233, 88, 74, 0.2)' }} />
-            <Area animationDuration={700} dataKey="score" dot={{ fill: '#ffffff', r: 4, stroke: '#e9584a', strokeWidth: 2 }} fill={`url(#${gradientId})`} fillOpacity={1} stroke="#e9584a" strokeWidth={3} type="monotone" />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </article>
-  )
-}
-
 function formatTimeLabel(value) {
   if (!value) return ''
   if (!/^\d{2}:\d{2}$/.test(value)) return value
@@ -482,7 +550,7 @@ function getRelevantCheckIn(history, event, now) {
 }
 
 function getPrimaryHomeAction({ dailyRecommendation, dueCheckout, checkInReminder, latestRecoveryPlan, nextEvent, onGoCheckIn, onOpenCheckout, onViewRecovery, recoveryPriorities, todayCheckIn }) {
-  if (dueCheckout) return { label: 'Complete checkout', detail: `Capture how ${getEventName(dueCheckout)} actually felt so Recovery can respond to the session—not the schedule.`, onClick: () => onOpenCheckout(dueCheckout) }
+  if (dueCheckout) return { label: 'Complete checkout', detail: `Capture how ${getEventName(dueCheckout)} actually felt so Recovery responds to the completed session.`, onClick: () => onOpenCheckout(dueCheckout) }
   if (checkInReminder) return { label: 'Complete check-in', detail: `Build a current plan for ${getEventName(checkInReminder)} from sleep, fatigue, soreness, stress, illness, and pain.`, onClick: () => onGoCheckIn(checkInReminder) }
   if (todayCheckIn && dailyRecommendation) {
     const action = dailyRecommendation.primaryAction
@@ -499,23 +567,19 @@ function getPrimaryHomeAction({ dailyRecommendation, dueCheckout, checkInReminde
 
 function getRecommendationNextMoves(recommendation, primaryDetail) {
   if (!recommendation) return []
+  const horizonActions = [
+    ...(recommendation.actionHorizons?.before_event ?? []),
+    ...(recommendation.actionHorizons?.during_event ?? []),
+  ]
   const preferredSections = ['pre-event-timeline', 'warm-up-focus', 'fueling-target', 'hydration-target', 'performance-focus', 'event-preparation']
   const sections = Object.fromEntries((recommendation.reportSections ?? []).map((section) => [section.id, section]))
   const structured = preferredSections.flatMap((id) => sections[id] ? [...(sections[id].items ?? []), sections[id].summary] : [])
   const legacy = [...(recommendation.preparation ?? []), ...(recommendation.focus ?? [])]
   const primaryKey = normalizeComparableText(primaryDetail)
-  return [...structured, ...legacy].map(normalizeRecommendationItem).filter(Boolean).filter((item, index, items) => {
+  return [...horizonActions, ...structured, ...legacy].map(normalizeRecommendationItem).filter(Boolean).filter((item, index, items) => {
     const key = normalizeComparableText(item)
     return key !== primaryKey && items.findIndex((candidate) => normalizeComparableText(candidate) === key) === index
   }).slice(0, 2)
-}
-
-function getHomeModeLabel({ dueCheckout, checkInReminder, todayCheckIn, latestRecoveryPlan }) {
-  if (dueCheckout) return 'After the event'
-  if (checkInReminder) return 'Before the event'
-  if (todayCheckIn) return 'Event plan active'
-  if (latestRecoveryPlan) return 'Recovery in progress'
-  return 'Next event'
 }
 
 function getEventDemandLabel(event) {
@@ -1005,17 +1069,6 @@ function normalizePainSeverity(value) {
   return Math.max(0, Math.min(10, Math.round(severity > 10 ? severity / 10 : severity)))
 }
 
-function getEventCountdown(event, now) {
-  const eventDate = parseEventDateTime(event)
-  if (!eventDate) return 'Scheduled'
-
-  const totalSeconds = Math.max(0, Math.floor((eventDate.getTime() - now.getTime()) / 1000))
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  return [hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
-}
-
 function _getSportInsight(profile, nextEvent, checkouts, painWatchlist) {
   const sport = profile?.sport || 'your sport'
   const position = profile?.position ? ` as a ${profile.position}` : ''
@@ -1042,30 +1095,6 @@ function _getSportInsight(profile, nextEvent, checkouts, painWatchlist) {
       ? `Use the next check-in to match your plan to the event's ${String(nextEvent.load ?? 'planned').toLowerCase()} load and the demands of ${sport}${position}.`
       : `Consistent check-ins and checkouts will make ${sport}${position} insights more specific over time.`,
   }
-}
-
-function SignalTooltip({ active, label, payload }) {
-  if (!active || !payload?.length) return null
-
-  return (
-    <div className="chart-tooltip">
-      <strong>{label}</strong>
-      {payload.map((item) => <span key={item.dataKey}>{item.name}: {Math.round(Number(item.value))}</span>)}
-    </div>
-  )
-}
-
-function PainTooltip({ active, payload }) {
-  if (!active || !payload?.length) return null
-  const point = payload[0].payload
-
-  return (
-    <div className="chart-tooltip">
-      <strong>{point.dateLabel}</strong>
-      <span>{point.score}/10 pain</span>
-      <small>{point.score === 0 ? 'Reported pain-free' : point.source}</small>
-    </div>
-  )
 }
 
 function capitalize(value) {

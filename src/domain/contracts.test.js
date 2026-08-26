@@ -23,7 +23,7 @@ describe('recommendation contracts', () => {
     expect(recommendation.confidence).toBeLessThan(0.2)
   })
 
-  it('uses AI scoring and event-specific sections when safety is not locked', () => {
+  it('uses AI event-specific wording while retaining the deterministic decision', () => {
     const deterministic = createStructuredRecommendation({
       score: 76.6,
       label: 'Controlled Training',
@@ -41,15 +41,15 @@ describe('recommendation contracts', () => {
       focus: ['Use two controlled approach-jump sets before normal team reps.'],
       reportSections: [{ id: 'warm-up-focus', title: 'Volleyball ramp', summary: 'Prepare for repeated jumps.', items: ['Start with controlled approach jumps.'] }],
     })
-    expect(merged.score).toBe(85)
-    expect(merged.label).toBe('Full Practice With a Short Ramp')
+    expect(merged.score).toBe(77)
+    expect(merged.label).toBe('Controlled Training')
     expect(merged.reportSections[0].title).toBe('Volleyball ramp')
     expect(merged.primaryAction.instruction).toContain('volleyball')
   })
 
-  it('bounds AI score changes around the deterministic readiness baseline', () => {
+  it('never lets AI change the deterministic readiness score', () => {
     const deterministic = createStructuredRecommendation({ score: 76.6, label: 'Controlled Training', tone: 'caution' })
-    expect(mergeAiExplanation(deterministic, { score: 100 }).score).toBe(89)
-    expect(mergeAiExplanation(deterministic, { score: 10 }).score).toBe(65)
+    expect(mergeAiExplanation(deterministic, { score: 100 }).score).toBe(77)
+    expect(mergeAiExplanation(deterministic, { score: 10 }).score).toBe(77)
   })
 })

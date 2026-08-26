@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useState } from 'react'
 import {
   addDays,
   addMonths,
@@ -26,13 +25,13 @@ import { getWorkloadFieldDisplay, workloadInputToCanonical } from '../utils/unit
 import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../domain/events/eventSemantics'
 import { getEventFormSchema } from '../domain/events/eventFormSchema'
 import { isTournamentSummaryVisible } from '../domain/events/tournamentVisibility'
-import '../styles/schedule-semantics.css'
+import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
+import { ComboboxPopover, Dialog, Menu, Sheet } from './overlays/OverlayPrimitives'
 
 const repeatOptions = ['Does not repeat', 'Daily', 'Weekly']
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const today = new Date()
 const todayIso = toIsoDate(today)
-
 const emptyEvent = {
   allDay: false,
   activityKind: 'training',
@@ -83,16 +82,14 @@ export function ScheduleView({
   const [modalMode, setModalMode] = useState(null)
   const [draftEvent, setDraftEvent] = useState(emptyEvent)
   const [isAssociationsOpen, setIsAssociationsOpen] = useState(false)
-  const [displayMode, setDisplayMode] = useState('calendar')
+  const [displayMode, setDisplayMode] = useState('week')
   const [isTournamentOpen, setIsTournamentOpen] = useState(false)
   const [tournamentModalMode, setTournamentModalMode] = useState('create')
   const [editingTournament, setEditingTournament] = useState(null)
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [isSavingEvent, setIsSavingEvent] = useState(false)
-  const [actionsMenuPosition, setActionsMenuPosition] = useState({ left: 12, top: 12 })
-  const actionsMenuRef = useRef(null)
-  const actionsMenuButtonRef = useRef(null)
+  const isCompactPlanner = useMediaQuery('(max-width: 760px)')
 
   const days = useMemo(() => getCalendarDays(visibleMonth), [visibleMonth])
   const visibleWeek = useMemo(() => eachDayOfInterval({
@@ -103,49 +100,11 @@ export function ScheduleView({
   const selectedTournaments = tournaments.filter((tournament) => isTournamentDate(tournament, selectedDate))
   const activeTournamentSummaries = tournaments.filter(isTournamentSummaryVisible)
   const monthLabel = format(visibleMonth, 'MMMM yyyy')
-
-  useEffect(() => {
-    if (!isActionsMenuOpen) return undefined
-
-    function updatePosition() {
-      const rect = actionsMenuButtonRef.current?.getBoundingClientRect()
-      if (!rect) return
-
-      const menuWidth = 220
-      const menuHeight = 148
-      setActionsMenuPosition({
-        left: Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12)),
-        top: rect.bottom + 8 + menuHeight > window.innerHeight
-          ? Math.max(12, rect.top - menuHeight - 8)
-          : rect.bottom + 8,
-      })
-    }
-
-    function closeOnOutsidePress(event) {
-      if (!actionsMenuButtonRef.current?.contains(event.target) && !actionsMenuRef.current?.contains(event.target)) {
-        setIsActionsMenuOpen(false)
-      }
-    }
-
-    function closeOnEscape(event) {
-      if (event.key !== 'Escape') return
-      setIsActionsMenuOpen(false)
-      actionsMenuButtonRef.current?.focus()
-    }
-
-    updatePosition()
-    document.addEventListener('pointerdown', closeOnOutsidePress)
-    document.addEventListener('keydown', closeOnEscape)
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
-
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsidePress)
-      document.removeEventListener('keydown', closeOnEscape)
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
-    }
-  }, [isActionsMenuOpen])
+  const upcomingRunway = useMemo(() => schedule
+    .filter((event) => event.date >= todayIso)
+    .slice()
+    .sort(compareEventsChronologically), [schedule])
+  const activeDisplayMode = isCompactPlanner ? 'agenda' : displayMode
 
   function runScheduleAction(action) {
     setIsActionsMenuOpen(false)
@@ -274,10 +233,7 @@ export function ScheduleView({
       closeModal()
     } catch (error) {
       console.error(error)
-      const cause = String(error?.message ?? '')
-      setSaveError(cause && cause !== 'create_failed'
-        ? `The event could not be saved: ${cause}`
-        : 'The event could not be saved. Check your connection and try again.')
+      setSaveError('The event could not be saved right now. Check your connection and try again.')
     } finally {
       setIsSavingEvent(false)
     }
@@ -307,47 +263,46 @@ export function ScheduleView({
   }
 
   return (
-    <div className="schedule-view">
+    <DestinationCanvas description="Your plan for the next seven days, with event context and workload in one place." id="schedule" title="Schedule">
+      <DestinationSection className="schedule-view" destinationId="schedule" id="upcoming" label="Upcoming schedule">
       <div className="schedule-header">
         <div className="page-header-copy">
           <SectionHeading eyebrow="Schedule" title="Training calendar." />
           <p className="page-header-description">Plan practices, events, rest days, and competition weekends.</p>
         </div>
-        <div className="schedule-actions">
-          <button
-            aria-expanded={isActionsMenuOpen}
-            aria-haspopup="menu"
-            aria-label="More schedule actions"
-            className="secondary-button schedule-more-button"
-            onClick={() => setIsActionsMenuOpen((current) => !current)}
-            ref={actionsMenuButtonRef}
-            type="button"
-          >
-            <AppIcon name="more" size={22} />
-          </button>
-          <button
-            data-tour="add-event"
-            className="secondary-button"
-            onClick={() => openCreateModal()}
-            type="button"
-          >
-            Add Event
-          </button>
+        <div className="schedule-header-tools">
+          {!isCompactPlanner && <div className="schedule-view-switch" role="tablist" aria-label="Schedule view">
+            <button aria-selected={displayMode === 'calendar'} className={displayMode === 'calendar' ? 'active' : ''} onClick={() => setDisplayMode('calendar')} role="tab" type="button">Calendar</button>
+            <button aria-selected={displayMode === 'week'} className={displayMode === 'week' ? 'active' : ''} onClick={() => setDisplayMode('week')} role="tab" type="button">Week</button>
+          </div>}
+          <div className="schedule-actions">
+            <Menu className="schedule-action-menu" label="Schedule actions" onOpenChange={setIsActionsMenuOpen} open={isActionsMenuOpen} placement="bottom-end" trigger={<button aria-haspopup="menu" aria-label="More schedule actions" className="secondary-button schedule-more-button" type="button"><AppIcon name="more" size={22} /></button>}>
+              <p className="overlay-menu-label">Schedule tools</p>
+              <button onClick={() => runScheduleAction(() => setIsAssociationsOpen(true))} role="menuitem" type="button">
+                <span className="overlay-menu-icon"><AppIcon name="sessions" size={18} /></span>
+                <span><strong>Associations</strong><small>Manage teams and programs</small></span>
+                <AppIcon name="arrow" size={16} />
+              </button>
+              <button onClick={() => runScheduleAction(openCreateTournament)} role="menuitem" type="button">
+                <span className="overlay-menu-icon"><AppIcon name="calendar" size={18} /></span>
+                <span><strong>New tournament</strong><small>Build a multi-event block</small></span>
+                <AppIcon name="arrow" size={16} />
+              </button>
+              <button onClick={() => runScheduleAction(exportCalendar)} role="menuitem" type="button">
+                <span className="overlay-menu-icon"><AppIcon name="report" size={18} /></span>
+                <span><strong>Export calendar</strong><small>Download the current schedule</small></span>
+                <AppIcon name="arrow" size={16} />
+              </button>
+            </Menu>
+            <button data-tour="add-event" className="primary-button" onClick={() => openCreateModal()} type="button">Add Event</button>
+          </div>
         </div>
-        {isActionsMenuOpen && createPortal(
-          <div
-            className="schedule-action-menu"
-            ref={actionsMenuRef}
-            role="menu"
-            style={{ left: actionsMenuPosition.left, top: actionsMenuPosition.top }}
-          >
-            <button onClick={() => runScheduleAction(() => setIsAssociationsOpen(true))} role="menuitem" type="button">Add Associations</button>
-            <button onClick={() => runScheduleAction(openCreateTournament)} role="menuitem" type="button">Create Tournament</button>
-            <button onClick={() => runScheduleAction(exportCalendar)} role="menuitem" type="button">Export Calendar</button>
-          </div>,
-          document.body,
-        )}
       </div>
+
+      <section className="schedule-runway" aria-label="Training runway">
+        <header><h2>{upcomingRunway.length ? 'Upcoming events' : 'Your runway is open'}</h2></header>
+        {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong><small>Practice, competition, recovery, or rest day</small></span><AppIcon name="arrow" size={18} /></button>}
+      </section>
 
       {activeTournamentSummaries.length > 0 && (
         <section className="tournament-summary-list" aria-label="Scheduled tournaments">
@@ -378,14 +333,13 @@ export function ScheduleView({
           })}
         </section>
       )}
+      </DestinationSection>
 
-      <div className="schedule-view-switch" role="tablist" aria-label="Schedule view">
-        <button aria-selected={displayMode === 'calendar'} className={displayMode === 'calendar' ? 'active' : ''} onClick={() => setDisplayMode('calendar')} role="tab" type="button">Calendar</button>
-        <button aria-selected={displayMode === 'week'} className={displayMode === 'week' ? 'active' : ''} onClick={() => setDisplayMode('week')} role="tab" type="button">Week</button>
-        <button aria-selected={displayMode === 'list'} className={displayMode === 'list' ? 'active' : ''} onClick={() => setDisplayMode('list')} role="tab" type="button">List</button>
-      </div>
-
-      {displayMode === 'calendar' ? <div className="calendar-shell">
+      <DestinationSection className="schedule-view" destinationId="schedule" id="planner" label="Calendar and timeline planner">
+      {activeDisplayMode === 'agenda' ? <section className="schedule-agenda" aria-label="Upcoming agenda">
+        <div className="schedule-agenda-heading"><div><span>Agenda</span><h2>Upcoming events</h2></div><button className="primary-button" onClick={() => openCreateModal()} type="button">Add Event</button></div>
+        {upcomingRunway.length ? <div className="schedule-agenda-list">{upcomingRunway.slice(0, 12).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <p className="empty-day">No upcoming events yet.</p>}
+      </section> : activeDisplayMode === 'calendar' ? <div className="calendar-shell">
         <section className="month-calendar">
           <div className="calendar-title">
             <strong>{monthLabel}</strong>
@@ -513,85 +467,45 @@ export function ScheduleView({
                     )}
                     {event.note && <p>{event.note}</p>}
                     {(event.opponent || event.venue) && <p>{event.opponent ? `vs ${event.opponent}` : ''}{event.opponent && event.venue ? ' · ' : ''}{event.venue}</p>}
-                    <div className="event-actions">
-                      <button
-                        className="secondary-button compact-action"
-                        onClick={() => openEditModal(event)}
-                        type="button"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="remove-button compact-action"
-                        onClick={() => onRemove(event.id)}
-                        type="button"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <EventActions event={event} onEdit={openEditModal} onRemove={onRemove} />
                   </article>
                 )
               })}
             </div>
           )}
         </aside>
-      </div> : displayMode === 'week' ? (
-        <section className="week-calendar">
-          <div className="calendar-title">
-            <strong>{format(visibleWeek[0], 'MMM d')} - {format(visibleWeek[visibleWeek.length - 1], 'MMM d')}</strong>
-            <span>Weekly workload</span>
-          </div>
-          <div className="calendar-controls" aria-label="Calendar week controls">
-            <button className="ghost-close" onClick={() => setSelectedDate(toIsoDate(subWeeks(parseISO(selectedDate), 1)))} type="button">Previous</button>
-            <button className="ghost-close" onClick={() => setSelectedDate(todayIso)} type="button">Today</button>
-            <button className="ghost-close" onClick={() => setSelectedDate(toIsoDate(addWeeks(parseISO(selectedDate), 1)))} type="button">Next</button>
-          </div>
-          <div className="week-grid">
-            {visibleWeek.map((day) => {
-              const iso = toIsoDate(day)
-              const events = schedule
-                .filter((event) => event.date === iso)
-                .slice()
-                .sort(compareEventsChronologically)
-
-              return (
-                <article className={`week-day${selectedDate === iso ? ' selected' : ''}`} key={iso}>
-                  <button className="week-day-heading" onClick={() => setSelectedDate(iso)} type="button">
-                    <span>{format(day, 'EEE')}</span>
-                    <strong>{format(day, 'd')}</strong>
-                  </button>
-                  <div className="week-day-events">
-                    {events.length === 0 ? <small>No event</small> : events.map((event) => (
-                      <button className={`week-event semantic-event semantic-${getEventSemanticType(event)}${isAllDayEvent(event) ? ' rest-day-event' : ''}`} key={event.id} onClick={() => openEditModal(event)} style={getEventColorStyle(event)} type="button">
-                        <strong>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</strong>
-                        <span>{getEventDisplayName(event)}</span>
-                        <em>{event.association || 'Personal'}</em>
-                      </button>
-                    ))}
-                  </div>
-                  <button className="week-add-event" onClick={() => openCreateModal(iso)} type="button">Add</button>
+      </div> : (
+        <section className="schedule-week-reference">
+          <header className="schedule-week-reference__header">
+            <div><span>Next seven days</span><strong>{format(visibleWeek[0], 'MMM d')} — {format(visibleWeek[visibleWeek.length - 1], 'MMM d')}</strong></div>
+            <div className="calendar-controls" aria-label="Calendar week controls">
+              <button className="ghost-close" onClick={() => setSelectedDate(toIsoDate(subWeeks(parseISO(selectedDate), 1)))} type="button">Previous</button>
+              <button className="ghost-close" onClick={() => setSelectedDate(todayIso)} type="button">Today</button>
+              <button className="ghost-close" onClick={() => setSelectedDate(toIsoDate(addWeeks(parseISO(selectedDate), 1)))} type="button">Next</button>
+            </div>
+          </header>
+          <div className="schedule-week-reference__layout">
+            <div className="schedule-week-agenda" aria-label="Seven day agenda">
+              {visibleWeek.map((day) => {
+                const iso = toIsoDate(day)
+                const events = schedule.filter((event) => event.date === iso).slice().sort(compareEventsChronologically)
+                return <article className={selectedDate === iso ? 'selected' : ''} key={iso}>
+                  <button className="schedule-week-date" onClick={() => setSelectedDate(iso)} type="button"><span>{format(day,'EEE')}</span><strong>{format(day,'d')}</strong></button>
+                  <div className="schedule-week-events">{events.length ? events.map((event) => <button className={`semantic-${getEventSemanticType(event)}`} key={event.id} onClick={() => { setSelectedDate(iso); openEditModal(event) }} style={getEventColorStyle(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'TBA'}</span><strong>{getEventDisplayName(event)}</strong><small>{event.association || 'Personal'}</small></button>) : <button className="schedule-week-empty" onClick={() => openCreateModal(iso)} type="button">Open day · Add event</button>}</div>
+                  <button aria-label={`Add event on ${format(day,'MMMM d')}`} className="schedule-week-add" onClick={() => openCreateModal(iso)} type="button"><AppIcon name="plus" size={17} /></button>
                 </article>
-              )
-            })}
+              })}
+            </div>
+            <aside className="schedule-week-detail">
+              <span>{formatDisplayDate(selectedDate)}</span><h3>{selectedEvents.length ? getEventDisplayName(selectedEvents[0]) : 'Open training day'}</h3>
+              {selectedEvents.length ? selectedEvents.map((event) => <button className="schedule-week-detail__event" key={event.id} onClick={() => openEditModal(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</span><strong>{event.association || 'Personal'}</strong><p>{event.note || event.venue || `${event.load || 'Medium'} demand`}</p><AppIcon name="arrow" size={18} /></button>) : <p>No event is planned yet. Keep it open or add a session when the plan is ready.</p>}
+              <button className="primary-button" onClick={() => openCreateModal(selectedDate)} type="button">Add event</button>
+            </aside>
           </div>
-        </section>
-      ) : (
-        <section className="schedule-list-view">
-          {schedule.length === 0 ? <p>No scheduled events yet.</p> : schedule
-            .slice()
-            .sort(compareEventsChronologically)
-            .map((event) => (
-              <article className={`schedule-list-row semantic-event semantic-${getEventSemanticType(event)}`} key={event.id} style={getEventColorStyle(event)}>
-                <div><strong>{formatDisplayDate(event.date)}</strong><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time not set'}</span></div>
-                <div><strong>{getEventDisplayName(event)}</strong><span>{event.association || 'Personal'}{event.opponent ? ` · vs ${event.opponent}` : ''}</span></div>
-                <em>{formatImportance(event.importance ?? importanceFromAvailability(event.availability))}</em>
-                <button className="secondary-button compact-action" onClick={() => openEditModal(event)} type="button">Edit</button>
-              </article>
-            ))}
         </section>
       )}
 
-      {modalMode && createPortal(
+      {modalMode && <Sheet className="schedule-overlay-sheet schedule-event-overlay-sheet" id="schedule-event-sheet" onClose={closeModal} open title={modalMode === 'edit' ? 'Edit event' : 'Add event'}>
         <EventModal
           athleteProfile={athleteProfile}
           associations={associations}
@@ -604,21 +518,19 @@ export function ScheduleView({
           onDuplicate={duplicateDraft}
           onSave={saveDraft}
           onUpdate={updateDraft}
-        />,
-        document.body,
-      )}
+        />
+      </Sheet>}
 
-      {isAssociationsOpen && createPortal(
+      {isAssociationsOpen && <Dialog className="schedule-overlay-dialog" onClose={() => setIsAssociationsOpen(false)} open title="Associations">
         <AssociationsModal
           associations={associations}
           onAdd={onAddAssociation}
           onClose={() => setIsAssociationsOpen(false)}
           onRemove={onRemoveAssociation}
           onRename={onRenameAssociation}
-        />,
-        document.body,
-      )}
-      {isTournamentOpen && createPortal(
+        />
+      </Dialog>}
+      {isTournamentOpen && <Sheet className="schedule-overlay-sheet" id="schedule-tournament-sheet" onClose={() => setIsTournamentOpen(false)} open title={tournamentModalMode === 'edit' ? 'Edit tournament' : 'Create tournament'}>
         <TournamentModal
           associations={associations}
           athleteProfile={athleteProfile}
@@ -638,9 +550,45 @@ export function ScheduleView({
               : await onAddTournament?.(tournament, games)
             if (saved) setIsTournamentOpen(false)
           }}
-        />,
-        document.body,
-      )}
+        />
+      </Sheet>}
+      </DestinationSection>
+    </DestinationCanvas>
+  )
+}
+
+function ScheduleRunwayCard({ checkIn, checkout, event, index, onOpen }) {
+  const status = checkout ? 'Completed' : checkIn ? 'Checked in' : 'Upcoming'
+  return <button className={`schedule-runway-card semantic-${getEventSemanticType(event)}`} onClick={() => onOpen(event)} style={getEventColorStyle(event)} type="button">
+    <span className="schedule-runway-index">{String(index + 1).padStart(2, '0')}</span>
+    <time dateTime={`${event.date}${event.time ? `T${event.time}` : ''}`}><strong>{format(parseISO(event.date), 'EEE')}</strong><b>{format(parseISO(event.date), 'd')}</b><small>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</small></time>
+    <span className="schedule-runway-event"><small>{event.association || 'Personal'} · {event.load || 'Medium'} demand</small><strong>{getEventDisplayName(event)}</strong><em>{event.venue || event.location || event.note || 'Event details ready to edit'}</em></span>
+    <span className={`schedule-runway-status ${status.toLowerCase().replace(' ', '-')}`}><i />{status}</span>
+    <AppIcon name="arrow" size={18} />
+  </button>
+}
+
+function EventActions({ event, onEdit, onRemove }) {
+  const [isOpen, setIsOpen] = useState(false)
+
+  function run(action) {
+    setIsOpen(false)
+    action()
+  }
+
+  return (
+    <div className="event-actions">
+      <Menu className="event-action-menu" label={`Actions for ${getEventDisplayName(event)}`} onOpenChange={setIsOpen} open={isOpen} placement="bottom-end" trigger={<button aria-label={`Actions for ${getEventDisplayName(event)}`} className="event-actions__trigger app-icon-button" type="button"><AppIcon name="more" size={19} /></button>}>
+        <p className="overlay-menu-label">Event options</p>
+        <button onClick={() => run(() => onEdit(event))} role="menuitem" type="button">
+          <span className="overlay-menu-icon"><AppIcon name="calendar" size={18} /></span>
+          <span><strong>Edit event</strong><small>Update timing and demand</small></span>
+        </button>
+        <button className="overlay-menu-danger" onClick={() => run(() => onRemove(event.id))} role="menuitem" type="button">
+          <span className="overlay-menu-icon"><AppIcon name="close" size={18} /></span>
+          <span><strong>Remove event</strong><small>Delete it from this schedule</small></span>
+        </button>
+      </Menu>
     </div>
   )
 }
@@ -685,7 +633,8 @@ function TournamentModal({ associations, athleteProfile, existingGames = [], mod
       } catch (error) {
         if (error.name === 'AbortError') return
         setCityResults([])
-        setCitySearchError(error.message)
+        console.error(error)
+        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
       } finally {
         if (!controller.signal.aborted) setIsCitySearching(false)
       }
@@ -748,8 +697,9 @@ function TournamentModal({ associations, athleteProfile, existingGames = [], mod
           <label className="compact-field">End date<input min={draft.startDate} type="date" value={draft.endDate} onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))} /></label>
           <div className="compact-field city-autocomplete">
             <span>City or location</span>
-            <input aria-autocomplete="list" aria-expanded={isCityMenuOpen && cityResults.length > 0} aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => { setCityQuery(event.target.value); setCitySearchError(''); setIsCityMenuOpen(true); setDraft((current) => ({ ...current, location: '' })) }} onFocus={() => setIsCityMenuOpen(true)} />
-            {isCityMenuOpen && cityResults.length > 0 && <div className="city-suggestions" role="listbox">{cityResults.map((city) => <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => { setCityQuery(city.label); setCityResults([]); setCitySearchError(''); setIsCityMenuOpen(false); setDraft((current) => ({ ...current, location: city.label })) }} role="option" type="button">{city.label}</button>)}</div>}
+            <ComboboxPopover label="Tournament location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-tournament-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => { setCityQuery(event.target.value); setCitySearchError(''); setIsCityMenuOpen(true); setDraft((current) => ({ ...current, location: '' })) }} onFocus={() => setIsCityMenuOpen(true)} />}>
+              <div className="city-suggestions" role="listbox">{cityResults.map((city) => <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => { setCityQuery(city.label); setCityResults([]); setCitySearchError(''); setIsCityMenuOpen(false); setDraft((current) => ({ ...current, location: city.label })) }} role="option" type="button">{city.label}</button>)}</div>
+            </ComboboxPopover>
             {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
             {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
             {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
@@ -814,19 +764,13 @@ function isTournamentDate(tournament, date) {
   return Boolean(tournament?.startDate && tournament?.endDate && date >= tournament.startDate && date <= tournament.endDate)
 }
 
-function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onClose, onDuplicate, onSave, onUpdate }) {
+function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onDuplicate, onSave, onUpdate }) {
   const [cityQuery, setCityQuery] = useState(draftEvent.location ?? '')
   const [cityResults, setCityResults] = useState([])
   const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
   const [citySearchError, setCitySearchError] = useState('')
   const [isCitySearching, setIsCitySearching] = useState(false)
   const [positionOverride, setPositionOverride] = useState(() => Boolean(draftEvent.positionOrEvent && draftEvent.positionOrEvent !== athleteProfile?.position))
-
-  useEffect(() => {
-    document.body.classList.add('modal-open')
-
-    return () => document.body.classList.remove('modal-open')
-  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -847,7 +791,8 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
       } catch (error) {
         if (error.name === 'AbortError') return
         setCityResults([])
-        setCitySearchError(error.message)
+        console.error(error)
+        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
       } finally {
         if (!controller.signal.aborted) setIsCitySearching(false)
       }
@@ -888,30 +833,8 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
   }
 
   return (
-    <div
-      className={`modal-backdrop${isOnboardingEventCreation ? ' onboarding-event-backdrop' : ''}`}
-      style={isOnboardingEventCreation
-        ? { alignItems: 'start', paddingTop: 'var(--guided-tour-form-top, 140px)' }
-        : undefined}
-    >
-      <section
-        className="event-modal associations-modal glass-panel"
-        role="dialog"
-        aria-modal="true"
-        style={isOnboardingEventCreation
-          ? { maxHeight: 'calc(100dvh - var(--guided-tour-form-top, 140px))' }
-          : undefined}
-      >
-        <div className="schedule-header">
-          <SectionHeading
-            eyebrow={mode === 'edit' ? 'Edit event' : 'New event'}
-            title={mode === 'edit' ? 'Adjust this training day.' : 'Create a training event.'}
-          />
-          <button className="ghost-close" onClick={onClose} type="button">
-            Close
-          </button>
-        </div>
-
+    <div className={`event-modal event-form-modal${isOnboardingEventCreation ? ' onboarding-event-form' : ''}`}>
+      <div className="event-form-scroll">
         <div className="modal-form">
           <div className="event-type-lead">
             <Select
@@ -920,7 +843,6 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
               options={eventTypes.includes(draftEvent.type) ? eventTypes : [draftEvent.type, ...eventTypes]}
               onChange={(value) => onUpdate('type', value)}
             />
-            <p>The questions below adapt to this event, so you only enter details that matter.</p>
           </div>
           <label className="compact-field">
             Date
@@ -960,8 +882,8 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
               ))}
             </select>
           </label>
-          {!isAllDay && <Select label="Event importance" value={draftEvent.importance ?? importanceFromAvailability(draftEvent.availability)} options={['normal', 'important', 'priority']} onChange={(value) => onUpdate('importance', value)} />}
-          {!isAllDay && formSchema.kind !== 'competition' && <Select label="Expected intensity" value={draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load)} options={['low', 'moderate', 'high', 'maximal']} onChange={(value) => { onUpdate('expectedIntensity', value); onUpdate('load', loadFromIntensity(value)) }} />}
+          {!isAllDay && <Select label="Event importance" value={draftEvent.importance ?? importanceFromAvailability(draftEvent.availability)} options={[{ label: 'Normal', value: 'normal' }, { label: 'Important', value: 'important' }, { label: 'Priority', value: 'priority' }]} onChange={(value) => onUpdate('importance', value)} />}
+          {!isAllDay && formSchema.kind !== 'competition' && <Select label="Expected intensity" value={draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load)} options={[{ label: 'Low', value: 'low' }, { label: 'Moderate', value: 'moderate' }, { label: 'High', value: 'high' }, { label: 'Maximal', value: 'maximal' }]} onChange={(value) => { onUpdate('expectedIntensity', value); onUpdate('load', loadFromIntensity(value)) }} />}
           {formSchema.showOpponent && (
             <>
               {formSchema.showVenue && <label className="compact-field">
@@ -996,16 +918,7 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
           ))}
           {!isAllDay && <div className="compact-field city-autocomplete">
             <span>City or location</span>
-            <input
-              aria-autocomplete="list"
-              aria-expanded={isCityMenuOpen && cityResults.length > 0}
-              aria-invalid={!cityIsValid}
-              autoComplete="off"
-              value={cityQuery}
-              onChange={(event) => updateCity(event.target.value)}
-              onFocus={() => setIsCityMenuOpen(true)}
-            />
-            {isCityMenuOpen && cityResults.length > 0 && (
+            <ComboboxPopover label="Location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-event-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => updateCity(event.target.value)} onFocus={() => setIsCityMenuOpen(true)} />}>
               <div className="city-suggestions" role="listbox">
                 {cityResults.map((city) => (
                   <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCity(city)} role="option" type="button">
@@ -1013,7 +926,7 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
                   </button>
                 ))}
               </div>
-            )}
+            </ComboboxPopover>
             {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
             {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
             {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
@@ -1052,13 +965,13 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
 
         {isAllDay && <p className="field-description">{isRestDay ? 'Rest Day' : 'Recovery Day'} is all day and will not request an event check-in or checkout. It provides schedule context but does not confirm recovery status.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="event-modal-actions">
-          {mode === 'edit' && <button className="secondary-button" disabled={isSaving} onClick={onDuplicate} type="button">Duplicate event</button>}
-          <button className="primary-button" disabled={isSaving || (!isAllDay && (!cityIsValid || !draftEvent.time)) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
-            {isSaving ? 'Saving...' : mode === 'edit' ? 'Save changes' : 'Create event'}
-          </button>
-        </div>
-      </section>
+      </div>
+      <footer className="event-modal-actions">
+        {mode === 'edit' && <button className="secondary-button" disabled={isSaving} onClick={onDuplicate} type="button">Duplicate event</button>}
+        <button className="primary-button" disabled={isSaving || (!isAllDay && (!cityIsValid || !draftEvent.time)) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
+          {isSaving ? 'Saving...' : mode === 'edit' ? 'Save changes' : 'Create event'}
+        </button>
+      </footer>
     </div>
   )
 }
@@ -1267,6 +1180,21 @@ function getCheckInForEvent(checkIns, eventId) {
   return checkIns.find((checkIn) => checkIn.eventId === eventId)
 }
 
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => globalThis.matchMedia?.(query).matches ?? false)
+
+  useEffect(() => {
+    const media = globalThis.matchMedia?.(query)
+    if (!media) return undefined
+    const update = () => setMatches(media.matches)
+    update()
+    media.addEventListener?.('change', update)
+    return () => media.removeEventListener?.('change', update)
+  }, [query])
+
+  return matches
+}
+
 function getDefaultLoadForEvent(type) {
   if (['Game', 'Tournament', 'Conditioning'].includes(type)) return 'High'
   if (['Recovery', 'Recovery Day', 'Rest Day', 'Rest day'].includes(type)) return 'Low'
@@ -1332,9 +1260,4 @@ function importanceFromAvailability(value) {
   if (value === 'Required max effort') return 'priority'
   if (value === 'Required') return 'important'
   return 'normal'
-}
-
-function formatImportance(value) {
-  if (value === 'priority') return 'Priority competition'
-  return value === 'important' ? 'Important' : 'Normal'
 }
