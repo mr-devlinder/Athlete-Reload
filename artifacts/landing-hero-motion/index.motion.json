@@ -1,0 +1,8 @@
+{
+  "duration": 6,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#hero-photo", "bySec": 0.1 },
+    { "kind": "staysInFrame", "selector": "#hero-photo" },
+    { "kind": "keepsMoving", "withinSelector": "#root", "maxStaticSec": 2 }
+  ]
+}

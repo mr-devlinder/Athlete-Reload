@@ -1,10 +1,12 @@
 export type ProviderResult = { output: any; operationalModel: string }
 
-const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash']
+const transientStatusCodes = new Set([429, 500, 502, 503, 504])
 
 export async function requestProviderJson(apiKey: string, instruction: string, packet: any): Promise<ProviderResult> {
   let lastResponse: Response | null = null
-  for (const model of models) {
+  const attempts = models.flatMap((model) => [model, model])
+  for (const [attemptIndex, model] of attempts.entries()) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -17,9 +19,14 @@ export async function requestProviderJson(apiKey: string, instruction: string, p
       if (!text) throw new Error('Provider returned no structured output')
       return { output: JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim()), operationalModel: model }
     }
-    if (![429, 503].includes(response.status)) break
+    if (!transientStatusCodes.has(response.status)) break
+    if (attemptIndex < attempts.length - 1) await delay(250 * (attemptIndex + 1))
   }
   throw new Error(`Provider request failed (${lastResponse?.status ?? 'no response'})`)
+}
+
+function delay(milliseconds: number) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
 export async function transcribeProviderAudio(apiKey: string, audioBase64: string, mimeType: string) {

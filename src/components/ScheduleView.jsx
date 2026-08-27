@@ -89,6 +89,7 @@ export function ScheduleView({
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [isSavingEvent, setIsSavingEvent] = useState(false)
+  const [pendingDeleteEvent, setPendingDeleteEvent] = useState(null)
   const isCompactPlanner = useMediaQuery('(max-width: 760px)')
 
   const days = useMemo(() => getCalendarDays(visibleMonth), [visibleMonth])
@@ -515,11 +516,26 @@ export function ScheduleView({
           mode={modalMode}
           isOnboardingEventCreation={isOnboardingEventCreation && modalMode === 'create'}
           onClose={closeModal}
+          onDelete={() => setPendingDeleteEvent(draftEvent)}
           onDuplicate={duplicateDraft}
           onSave={saveDraft}
           onUpdate={updateDraft}
         />
       </Sheet>}
+
+      {pendingDeleteEvent && <Dialog className="schedule-delete-confirmation" onClose={() => setPendingDeleteEvent(null)} open title="Delete event?">
+        <div className="schedule-delete-confirmation__content">
+          <p><strong>{getEventDisplayName(pendingDeleteEvent)}</strong> will be removed from your schedule. This can’t be undone.</p>
+          <div className="schedule-delete-confirmation__actions">
+            <button className="secondary-button" onClick={() => setPendingDeleteEvent(null)} type="button">Cancel</button>
+            <button className="remove-button" onClick={async () => {
+              await onRemove(pendingDeleteEvent.id)
+              setPendingDeleteEvent(null)
+              closeModal()
+            }} type="button">Delete event</button>
+          </div>
+        </div>
+      </Dialog>}
 
       {isAssociationsOpen && <Dialog className="schedule-overlay-dialog" onClose={() => setIsAssociationsOpen(false)} open title="Associations">
         <AssociationsModal
@@ -764,7 +780,7 @@ function isTournamentDate(tournament, date) {
   return Boolean(tournament?.startDate && tournament?.endDate && date >= tournament.startDate && date <= tournament.endDate)
 }
 
-function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onDuplicate, onSave, onUpdate }) {
+function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onDelete, onDuplicate, onSave, onUpdate }) {
   const [cityQuery, setCityQuery] = useState(draftEvent.location ?? '')
   const [cityResults, setCityResults] = useState([])
   const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
@@ -967,6 +983,7 @@ function EventModal({ associations, athleteProfile, draftEvent, error, isOnboard
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
       <footer className="event-modal-actions">
+        {mode === 'edit' && <button className="remove-button" disabled={isSaving} onClick={onDelete} type="button">Delete event</button>}
         {mode === 'edit' && <button className="secondary-button" disabled={isSaving} onClick={onDuplicate} type="button">Duplicate event</button>}
         <button className="primary-button" disabled={isSaving || (!isAllDay && (!cityIsValid || !draftEvent.time)) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
           {isSaving ? 'Saving...' : mode === 'edit' ? 'Save changes' : 'Create event'}

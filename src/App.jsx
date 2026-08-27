@@ -288,8 +288,12 @@ function normalizeFivePointValue(value, fallback = 1) {
   return Math.max(0, Math.min(5, Math.round(number)))
 }
 
-function isAiGeneratedRecoveryPlan(plan) {
-  return Boolean(plan && (plan.generationSource === 'ai' || ['personalized', 'gemini', 'openrouter'].includes(plan._source)))
+function hasRecoveryPlan(plan) {
+  return Boolean(plan && (
+    plan.recordType === 'recovery_plan'
+    || plan.generationSource === 'ai'
+    || ['personalized', 'gemini', 'openrouter'].includes(plan._source)
+  ))
 }
 
 function normalizeCheckInScales(checkIn) {
@@ -2289,13 +2293,16 @@ function App() {
     if (!recommendation || !checkout?.id || sourceStatus !== 'ai') return null
     generatedRecoveryCheckoutIdsRef.current.add(checkout.id)
     const existing = findRecoveryPlanForCheckout(recoveryPlans, checkout.id)
-    if (isAiGeneratedRecoveryPlan(existing?.plan)) {
+    if (hasRecoveryPlan(existing?.plan)) {
       setGeneratedRecoveryPlan({ ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: checkout.id })
       setRecoveryPlanStatus('saved')
       return existing
     }
 
-    const recoveryPlan = { ...createCheckoutRecoveryPlan(recommendation, checkout), generationSource: 'ai' }
+    const recoveryPlan = {
+      ...createCheckoutRecoveryPlan(recommendation, checkout),
+      generationSource: 'ai',
+    }
     setGeneratedRecoveryPlan(recoveryPlan)
     setRecoveryPlanStatus('ai')
     try {
@@ -2365,8 +2372,8 @@ function App() {
 
     if (!isMobility && contextCheckout) {
       const existing = findRecoveryPlanForCheckout(recoveryPlans, contextCheckout.id)
-      if (generatedRecoveryPlan?.sourceCheckoutId === contextCheckout.id && isAiGeneratedRecoveryPlan(generatedRecoveryPlan)) return generatedRecoveryPlan
-      if (isAiGeneratedRecoveryPlan(existing?.plan)) {
+      if (generatedRecoveryPlan?.sourceCheckoutId === contextCheckout.id && hasRecoveryPlan(generatedRecoveryPlan)) return generatedRecoveryPlan
+      if (hasRecoveryPlan(existing?.plan)) {
         const savedPlan = { ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: contextCheckout.id }
         setGeneratedRecoveryPlan(savedPlan)
         setRecoveryPlanStatus('saved')

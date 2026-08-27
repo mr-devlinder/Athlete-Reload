@@ -68,14 +68,14 @@ export function RecoveryView({
   const [activeRoutineRecordId, setActiveRoutineRecordId] = useState(null)
   const [routineOrigin, setRoutineOrigin] = useState('generated')
   const savedPlanRecord = findRecoveryPlanForCheckout(recoveryPlans, latestCheckout?.id)
-  const savedPlan = isPersonalizedRecoveryPlan(savedPlanRecord?.plan) ? {
+  const savedPlan = hasRecoveryPlan(savedPlanRecord?.plan) ? {
     ...savedPlanRecord.plan,
     generatedAt: savedPlanRecord.generatedAt ?? savedPlanRecord.refreshedAt,
     recordType: 'recovery_plan',
     sourceCheckoutId: latestCheckout.id,
   } : null
   const generatedPlanForCheckout = !generatedPlan?.sourceCheckoutId || generatedPlan.sourceCheckoutId === latestCheckout?.id ? generatedPlan : null
-  const currentPlan = savedPlan ?? (isPersonalizedRecoveryPlan(generatedPlanForCheckout) ? generatedPlanForCheckout : null)
+  const currentPlan = savedPlan ?? (hasRecoveryPlan(generatedPlanForCheckout) ? generatedPlanForCheckout : null)
 
   useEffect(() => {
     if (!generatedRoutine) return
@@ -243,7 +243,7 @@ function RecoveryPlanPanel({ checkout, event, loading, onGenerate, onViewMobilit
   ] : []
   return <div className="recovery-plan-stack">
     {checkout && !plan && <CheckoutContext checkout={checkout} event={event} />}
-    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p>{status === 'error' && <p className="recovery-error" role="status">We couldn’t prepare personalized recovery guidance right now. Your checkout is saved, and you can try again in a moment.</p>}</div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build recovery plan'}</button></section>}
+    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p>{status === 'error' && <p className="recovery-error" role="status">Your checkout is saved. Personalized guidance is unavailable right now, so please try again in a moment.</p>}</div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build recovery plan'}</button></section>}
     {plan && <section className="recovery-plan-panel recovery-plan-only glass-panel"><header><div><p className="eyebrow"><AppIcon name="status" size={15} />Current recovery protocol</p><h2>Start with these actions</h2></div><span>{plan.generatedAt ? format(parseISO(plan.generatedAt), 'MMM d · h:mm a') : 'Current plan'}</span></header>
       <div className="recovery-plan-tab-panel" id="recovery-priorities-panel"><div className="recovery-priority-visual"><span><AppIcon name="recovery" size={25} /></span><div><strong>Highest value first</strong><small>Actions are ordered from the latest session and what comes next.</small></div></div>{priorities.length > 0 ? <div className="recovery-action-windows">{actionWindows.map((window) => <article className={`recovery-action-window ${window.tone}`} key={window.label}><span>{window.label}</span>{window.items.length ? <ul>{window.items.map((priority) => <li key={priority}>{priority}</li>)}</ul> : <p>No additional action is called out in this window.</p>}</article>)}</div> : <p className="recovery-empty-copy">Recheck how you feel before your next session.</p>}</div>
       {detailSections.length > 0 && <div className="recovery-plan-tab-panel recovery-accordion" id="recovery-details-panel">{detailSections.map((section, index) => <RecoveryDetailCard initiallyOpen={index === 0} key={section.id} section={section} />)}</div>}
@@ -252,8 +252,12 @@ function RecoveryPlanPanel({ checkout, event, loading, onGenerate, onViewMobilit
   </div>
 }
 
-function isPersonalizedRecoveryPlan(plan) {
-  return Boolean(plan && (plan.generationSource === 'ai' || ['personalized', 'gemini', 'openrouter'].includes(plan._source)))
+function hasRecoveryPlan(plan) {
+  return Boolean(plan && (
+    plan.recordType === 'recovery_plan'
+    || plan.generationSource === 'ai'
+    || ['personalized', 'gemini', 'openrouter'].includes(plan._source)
+  ))
 }
 
 function RecoveryDetailCard({ initiallyOpen, section }) {
