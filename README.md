@@ -59,6 +59,22 @@ When adding schema changes:
 3. Run Supabase security and performance advisors.
 4. Verify the new table or column through the app and with a signed-in account.
 
+## Dev and Production Projects
+
+| | Supabase project ref |
+| --- | --- |
+| Dev (testing) | `jkkxevnmggwacuokoxqg` |
+| Production | `oysoenfgjdpuygosmrzo` |
+
+For local work, point `.env.local` at the dev project.
+
+Before the first release, record the one migration production already has but never logged (it was run by hand):
+
+```bash
+npx supabase link --project-ref oysoenfgjdpuygosmrzo
+npx supabase migration repair --status applied 20260730210000
+```
+
 ## Branches and Deployment
 
 Work flows `feature branch -> dev -> main`.

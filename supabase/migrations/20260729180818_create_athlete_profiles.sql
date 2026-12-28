@@ -11,24 +11,20 @@ create table if not exists public.athlete_profiles (
 );
 
 alter table public.athlete_profiles enable row level security;
-
 grant select, insert, update on public.athlete_profiles to authenticated;
 
 drop policy if exists "Users can read own athlete profile" on public.athlete_profiles;
 create policy "Users can read own athlete profile"
-on public.athlete_profiles for select
-to authenticated
+on public.athlete_profiles for select to authenticated
 using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert own athlete profile" on public.athlete_profiles;
 create policy "Users can insert own athlete profile"
-on public.athlete_profiles for insert
-to authenticated
+on public.athlete_profiles for insert to authenticated
 with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update own athlete profile" on public.athlete_profiles;
 create policy "Users can update own athlete profile"
-on public.athlete_profiles for update
-to authenticated
+on public.athlete_profiles for update to authenticated
 using ((select auth.uid()) = user_id)
 with check ((select auth.uid()) = user_id);

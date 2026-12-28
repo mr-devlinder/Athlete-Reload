@@ -30,14 +30,9 @@ create table if not exists public.pain_reports (
   created_at timestamptz not null default now()
 );
 
-create index if not exists training_checkouts_user_date_idx
-  on public.training_checkouts(user_id, session_date desc, created_at desc);
-
-create index if not exists training_checkouts_event_idx
-  on public.training_checkouts(schedule_event_id);
-
-create index if not exists pain_reports_user_part_date_idx
-  on public.pain_reports(user_id, body_part, side, report_date desc);
+create index if not exists training_checkouts_user_date_idx on public.training_checkouts(user_id, session_date desc, created_at desc);
+create index if not exists training_checkouts_event_idx on public.training_checkouts(schedule_event_id);
+create index if not exists pain_reports_user_part_date_idx on public.pain_reports(user_id, body_part, side, report_date desc);
 
 alter table public.training_checkouts enable row level security;
 alter table public.pain_reports enable row level security;

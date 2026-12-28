@@ -33,11 +33,8 @@ create table if not exists public.check_ins (
   created_at timestamptz not null default now()
 );
 
-create index if not exists schedule_events_user_date_idx
-  on public.schedule_events(user_id, event_date);
-
-create index if not exists check_ins_user_date_idx
-  on public.check_ins(user_id, check_in_date desc, created_at desc);
+create index if not exists schedule_events_user_date_idx on public.schedule_events(user_id, event_date);
+create index if not exists check_ins_user_date_idx on public.check_ins(user_id, check_in_date desc, created_at desc);
 
 alter table public.schedule_events enable row level security;
 alter table public.check_ins enable row level security;
@@ -46,41 +43,41 @@ drop policy if exists "Users can read own schedule events" on public.schedule_ev
 create policy "Users can read own schedule events"
 on public.schedule_events for select
 to authenticated
-using ((select auth.uid()) = user_id);
+using (auth.uid() = user_id);
 
 drop policy if exists "Users can insert own schedule events" on public.schedule_events;
 create policy "Users can insert own schedule events"
 on public.schedule_events for insert
 to authenticated
-with check ((select auth.uid()) = user_id);
+with check (auth.uid() = user_id);
 
 drop policy if exists "Users can update own schedule events" on public.schedule_events;
 create policy "Users can update own schedule events"
 on public.schedule_events for update
 to authenticated
-using ((select auth.uid()) = user_id)
-with check ((select auth.uid()) = user_id);
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
 
 drop policy if exists "Users can delete own schedule events" on public.schedule_events;
 create policy "Users can delete own schedule events"
 on public.schedule_events for delete
 to authenticated
-using ((select auth.uid()) = user_id);
+using (auth.uid() = user_id);
 
 drop policy if exists "Users can read own check ins" on public.check_ins;
 create policy "Users can read own check ins"
 on public.check_ins for select
 to authenticated
-using ((select auth.uid()) = user_id);
+using (auth.uid() = user_id);
 
 drop policy if exists "Users can insert own check ins" on public.check_ins;
 create policy "Users can insert own check ins"
 on public.check_ins for insert
 to authenticated
-with check ((select auth.uid()) = user_id);
+with check (auth.uid() = user_id);
 
 drop policy if exists "Users can delete own check ins" on public.check_ins;
 create policy "Users can delete own check ins"
 on public.check_ins for delete
 to authenticated
-using ((select auth.uid()) = user_id);
+using (auth.uid() = user_id);

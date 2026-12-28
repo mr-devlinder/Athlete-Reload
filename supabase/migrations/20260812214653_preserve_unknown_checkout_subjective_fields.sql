@@ -1,6 +1,3 @@
--- Optional athlete-reported values must remain unknown when they were not asked.
--- Dropping defaults does not rewrite existing rows; historical default values remain
--- untouched because their provenance cannot be inferred safely.
 alter table public.training_checkouts
   alter column post_fatigue drop not null,
   alter column post_fatigue drop default,
