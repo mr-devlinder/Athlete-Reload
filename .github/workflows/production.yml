@@ -34,7 +34,7 @@ jobs:
     name: Apply to production Supabase
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: supabase-production
+    environment: supabase-prod
     concurrency:
       group: supabase-production
       cancel-in-progress: false

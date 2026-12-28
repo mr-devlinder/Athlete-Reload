@@ -90,7 +90,7 @@ The workflows need these GitHub secrets:
 | --- | --- |
 | `supabase-dev` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DEV_PROJECT_ID`, `SUPABASE_DEV_DB_PASSWORD` |
 | `supabase-preview` | `SUPABASE_PREVIEW_DB_URL` (read-only) |
-| `supabase-production` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` |
+| `supabase-prod` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` |
 
 ## Health and Safety
 
