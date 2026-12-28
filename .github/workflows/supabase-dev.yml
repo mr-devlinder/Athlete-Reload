@@ -1,0 +1,70 @@
+name: Supabase (dev)
+
+# Every non-draft PR that changes supabase/ pushes its branch's migrations and
+# edge functions to the dev Supabase project. Keep the PR as a draft to hold
+# unfinished work off dev.
+#
+# Applied migrations are not rolled back if the PR is closed without merging;
+# revert them on dev by hand.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - "supabase/**"
+
+permissions:
+  contents: read
+
+jobs:
+  apply-dev:
+    name: Push to dev project
+    # Never for drafts or forks.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: supabase-dev
+    concurrency:
+      group: supabase-dev
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DEV_DB_PASSWORD }}
+      SUPABASE_DEV_PROJECT_ID: ${{ secrets.SUPABASE_DEV_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+
+      - name: Link dev project
+        run: supabase link --project-ref "$SUPABASE_DEV_PROJECT_ID"
+
+      # Other open PRs push to dev too. The CLI refuses to push while an applied
+      # version has no local file, so give each of those an empty placeholder.
+      - name: Add placeholders for migrations other PRs applied to dev
+        run: |
+          pooler_url_file=supabase/.temp/pooler-url
+          if [ ! -s "$pooler_url_file" ]; then
+            echo "::error::supabase link did not write $pooler_url_file"
+            exit 1
+          fi
+          applied=$(PGPASSWORD="$SUPABASE_DB_PASSWORD" psql "$(cat "$pooler_url_file")" \
+            --no-psqlrc --tuples-only --no-align \
+            --command "select version from supabase_migrations.schema_migrations order by version")
+          for version in $applied; do
+            if ! compgen -G "supabase/migrations/${version}_*.sql" > /dev/null; then
+              echo "-- Applied to dev by another PR." \
+                > "supabase/migrations/${version}_applied_by_another_pr.sql"
+            fi
+          done
+
+      - name: Push migrations
+        run: supabase db push --include-all
+
+      - name: Deploy edge functions
+        run: supabase functions deploy --project-ref "$SUPABASE_DEV_PROJECT_ID"

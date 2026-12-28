@@ -1,0 +1,82 @@
+name: Production
+
+# PRs into main preview the pending migrations. Every push to main applies them,
+# deploys the edge functions, then publishes the site to GitHub Pages.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Preview pending migrations
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    environment: supabase-preview
+    env:
+      # A read-only connection string, so PR runs never hold a prod-write credential.
+      SUPABASE_PREVIEW_DB_URL: ${{ secrets.SUPABASE_PREVIEW_DB_URL }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: supabase migration list --db-url "$SUPABASE_PREVIEW_DB_URL"
+      - run: supabase db push --dry-run --db-url "$SUPABASE_PREVIEW_DB_URL"
+
+  apply:
+    name: Apply to production Supabase
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase-production
+    concurrency:
+      group: supabase-production
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - run: supabase migration list --linked
+      - run: supabase db push
+      - run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: apply
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: github-pages-production
+      cancel-in-progress: false
+    env:
+      # Both are public: they ship in the built site.
+      VITE_SUPABASE_URL: https://oysoenfgjdpuygosmrzo.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_RjlYJTN4bv-nY-IyN6tw7A_JcyQNKzk
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Publish dist to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npx gh-pages -d dist \
+            -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            -u "github-actions[bot] <41898283+github-actions[bot]@users.noreply.github.com>"

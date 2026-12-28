@@ -32,6 +32,8 @@ create table if not exists public.athlete_metric_baselines (like public.athlete_
 -- Production's older user-owned tables predate athlete_id. Add the canonical
 -- owner explicitly and resolve it through the active athlete membership. The
 -- preflight for this migration verifies that every legacy user has one.
+-- On a database built from scratch the legacy tables already have athlete_id, so
+-- the backfill below fills columns by name rather than appending one.
 alter table public.training_events add column if not exists athlete_id uuid;
 alter table public.pre_event_check_ins add column if not exists athlete_id uuid;
 alter table public.post_event_reviews add column if not exists athlete_id uuid;
@@ -61,14 +63,14 @@ revoke all on function private.resolve_legacy_athlete_id(uuid) from public, anon
 grant execute on function private.resolve_legacy_athlete_id(uuid) to service_role;
 
 insert into public.athlete_sports select * from public.athlete_activities on conflict do nothing;
-insert into public.training_events select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.schedule_events source on conflict do nothing;
-insert into public.pre_event_check_ins select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.check_ins source on conflict do nothing;
-insert into public.post_event_reviews select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.training_checkouts source on conflict do nothing;
-insert into public.health_concerns select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.pain_issues source on conflict do nothing;
-insert into public.daily_wellness_entries select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.daily_wellness source on conflict do nothing;
-insert into public.athlete_organizations select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.athlete_associations source on conflict do nothing;
-insert into public.recovery_templates select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.saved_recovery_routines source on conflict do nothing;
-insert into public.recovery_template_completions select source.*, private.resolve_legacy_athlete_id(source.user_id) from public.recovery_routine_completions source on conflict do nothing;
+insert into public.training_events select (jsonb_populate_record(null::public.training_events, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.schedule_events source on conflict do nothing;
+insert into public.pre_event_check_ins select (jsonb_populate_record(null::public.pre_event_check_ins, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.check_ins source on conflict do nothing;
+insert into public.post_event_reviews select (jsonb_populate_record(null::public.post_event_reviews, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.training_checkouts source on conflict do nothing;
+insert into public.health_concerns select (jsonb_populate_record(null::public.health_concerns, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.pain_issues source on conflict do nothing;
+insert into public.daily_wellness_entries select (jsonb_populate_record(null::public.daily_wellness_entries, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.daily_wellness source on conflict do nothing;
+insert into public.athlete_organizations select (jsonb_populate_record(null::public.athlete_organizations, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.athlete_associations source on conflict do nothing;
+insert into public.recovery_templates select (jsonb_populate_record(null::public.recovery_templates, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.saved_recovery_routines source on conflict do nothing;
+insert into public.recovery_template_completions select (jsonb_populate_record(null::public.recovery_template_completions, to_jsonb(source) || jsonb_build_object('athlete_id', private.resolve_legacy_athlete_id(source.user_id)))).* from public.recovery_routine_completions source on conflict do nothing;
 insert into public.readiness_assessments select * from public.recommendations on conflict do nothing;
 insert into public.athlete_metric_baselines select * from public.athlete_baselines on conflict do nothing;
 

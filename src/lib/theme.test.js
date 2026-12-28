@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { applyTheme, normalizeThemePreference, persistTheme, readStoredTheme, resolveTheme } from './theme'
 
 describe('theme preferences', () => {
-  it('normalizes unknown values to system', () => {
-    expect(normalizeThemePreference('sepia')).toBe('system')
+  it('normalizes unknown values to light', () => {
+    expect(normalizeThemePreference('sepia')).toBe('light')
     expect(normalizeThemePreference('dark')).toBe('dark')
   })
 
-  it('resolves system against the operating-system preference', () => {
-    expect(resolveTheme('system', true)).toBe('dark')
-    expect(resolveTheme('system', false)).toBe('light')
-    expect(resolveTheme('light', true)).toBe('light')
+  it('resolves only the light and dark themes', () => {
+    expect(resolveTheme('dark')).toBe('dark')
+    expect(resolveTheme('system')).toBe('light')
   })
 
   it('reads and persists a supported choice', () => {
@@ -20,21 +19,20 @@ describe('theme preferences', () => {
     expect(readStoredTheme(storage)).toBe('dark')
   })
 
-  it('starts new sessions in the cinematic dark theme', () => {
-    expect(readStoredTheme({ getItem: () => null })).toBe('dark')
+  it('starts new sessions in the light theme', () => {
+    expect(readStoredTheme({ getItem: () => null })).toBe('light')
   })
 
-  it('applies the resolved theme before rendering', () => {
+  it('applies the theme before rendering', () => {
     const attributes = new Map()
     const root = { dataset: {}, style: {} }
     const meta = { setAttribute: (name, value) => attributes.set(name, value) }
-    const resolved = applyTheme('system', {
+    const resolved = applyTheme('dark', {
       documentRef: { documentElement: root, querySelector: () => meta },
-      windowRef: { matchMedia: () => ({ matches: true }) },
     })
     expect(resolved).toBe('dark')
     expect(root.dataset.theme).toBe('dark')
-    expect(root.dataset.themePreference).toBe('system')
+    expect(root.dataset.themePreference).toBe('dark')
     expect(attributes.get('content')).toBe('#090a09')
   })
 })
