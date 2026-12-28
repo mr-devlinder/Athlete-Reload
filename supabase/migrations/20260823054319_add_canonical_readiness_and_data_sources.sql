@@ -510,15 +510,7 @@ begin
   select assessment.athlete_id into target_athlete_id
   from public.readiness_assessments assessment
   where assessment.id = p_readiness_assessment_id
-    and exists (
-      select 1
-      from public.athlete_memberships membership
-      where membership.athlete_id = assessment.athlete_id
-        and membership.user_id = (select auth.uid())
-        and membership.status = 'active'
-        and membership.relationship_role = 'athlete'
-        and 'health' = any(membership.permission_scopes)
-    );
+    and private.has_athlete_access(assessment.athlete_id, 'health', 'athlete');
 
   if target_athlete_id is null then
     raise exception 'Assessment not found or not accessible' using errcode = '42501';

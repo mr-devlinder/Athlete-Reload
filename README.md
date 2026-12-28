@@ -59,18 +59,38 @@ When adding schema changes:
 3. Run Supabase security and performance advisors.
 4. Verify the new table or column through the app and with a signed-in account.
 
-## Deployment
+## Dev and Production Projects
 
-GitHub Pages is deployed with `gh-pages`:
+| | Supabase project ref |
+| --- | --- |
+| Dev (testing) | `jkkxevnmggwacuokoxqg` |
+| Production | `oysoenfgjdpuygosmrzo` |
+
+For local work, point `.env.local` at the dev project.
+
+Before the first release, record the one migration production already has but never logged (it was run by hand):
 
 ```bash
-git add .
-git commit -m "Describe the change"
-git push
-npm.cmd run deploy
+npx supabase link --project-ref oysoenfgjdpuygosmrzo
+npx supabase migration repair --status applied 20260730210000
 ```
 
-`predeploy` runs the production build before publishing `dist`.
+## Branches and Deployment
+
+Work flows `feature branch -> dev -> main`.
+
+1. Branch from `dev`: `git switch dev`, `git pull`, `git switch -c my-change`.
+2. Open a PR into `dev`. CI runs, and a non-draft PR that touches `supabase/` is applied to the dev Supabase project.
+3. To release, open a PR from `dev` into `main`. Only `dev` can merge into `main`.
+4. Merging into `main` applies migrations and edge functions to production, then publishes to GitHub Pages. Don't run `npm run deploy` by hand.
+
+The workflows need these GitHub secrets:
+
+| Environment | Secrets |
+| --- | --- |
+| `supabase-dev` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DEV_PROJECT_ID`, `SUPABASE_DEV_DB_PASSWORD` |
+| `supabase-preview` | `SUPABASE_PREVIEW_DB_URL` (read-only) |
+| `supabase-prod` | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` |
 
 ## Health and Safety
 

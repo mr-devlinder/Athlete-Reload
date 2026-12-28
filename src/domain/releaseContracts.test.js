@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const migration = readFileSync(
-  new URL('../../supabase/migrations/20260811223000_complete_athlete_ownership.sql', import.meta.url),
+  new URL('../../supabase/migrations/20261228000100_complete_athlete_ownership.sql', import.meta.url),
   'utf8',
 )
 const recommendationFunction = readFileSync(

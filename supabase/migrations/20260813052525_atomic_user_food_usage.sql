@@ -16,19 +16,9 @@ begin
   end if;
 
   insert into public.user_food_usage (
-    user_id,
-    source_key,
-    food_json,
-    selection_count,
-    first_selected_at,
-    last_selected_at
+    user_id, source_key, food_json, selection_count, first_selected_at, last_selected_at
   ) values (
-    (select auth.uid()),
-    trim(p_source_key),
-    coalesce(p_food_json, '{}'::jsonb),
-    1,
-    now(),
-    now()
+    (select auth.uid()), trim(p_source_key), coalesce(p_food_json, '{}'::jsonb), 1, now(), now()
   )
   on conflict (user_id, source_key) do update
     set food_json = excluded.food_json,

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const migration = readFileSync(new URL('../../supabase/migrations/20260821004807_add_canonical_readiness_and_data_sources.sql', import.meta.url), 'utf8')
+const migration = readFileSync(new URL('../../supabase/migrations/20260823054319_add_canonical_readiness_and_data_sources.sql', import.meta.url), 'utf8')
 
 describe('canonical Supabase migration', () => {
   it('creates physical canonical tables and idempotently backfills them', () => {
