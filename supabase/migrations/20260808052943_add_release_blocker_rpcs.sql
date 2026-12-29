@@ -193,9 +193,6 @@ create table if not exists public.ai_request_windows (
 
 alter table public.ai_request_windows enable row level security;
 revoke all on public.ai_request_windows from anon, authenticated;
-create policy "AI request windows are RPC-only"
-on public.ai_request_windows as restrictive for all to authenticated
-using (false) with check (false);
 
 create or replace function public.consume_ai_request(p_limit integer default 3, p_window_seconds integer default 60)
 returns boolean language plpgsql security definer set search_path = '' as $$
