@@ -14,6 +14,7 @@ import {
   normalizeFivePointValue,
 } from '../helpers/checkIn'
 import { getNextTodayEventAfter, isInsideCheckInWindow } from '../helpers/schedule'
+import { getReadinessContext } from '../helpers/readiness'
 import { getHydrationStatus } from '../helpers/wellness'
 
 export function createCheckInActions(ctx) {
@@ -29,6 +30,7 @@ export function createCheckInActions(ctx) {
     isEditingToday,
     isSavingCheckIn,
     isSupabaseSession,
+    painIssues,
     painReports,
     recoveryCompletions,
     schedule,
@@ -152,7 +154,7 @@ export function createCheckInActions(ctx) {
       ...savedCheckIn,
       baseline,
       baselineSampleSize: baseline.sampleSize,
-    }), {
+    }, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso })), {
       fuelStatus: eventPreparationContext?.fuel?.status,
       hydrationStatus: eventPreparationContext?.hydration?.status,
       requestType: 'check_in',

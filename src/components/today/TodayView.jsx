@@ -1,6 +1,7 @@
 import NumberFlow from '@number-flow/react'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
+import { READINESS_VERSION } from '../../domain/readiness/weights'
 import { getRecoveryPriorities } from '../../domain/recovery/recoveryPlanPresentation'
 import { getCheckoutForEvent, hasEventStarted } from '../../utils/events'
 import { AppIcon } from '../ui/AppIcon'
@@ -95,7 +96,7 @@ export function TodayView({
             ? <button className="primary-button" onClick={primaryAction.onClick} type="button">{primaryAction.label}<AppIcon name="arrow" size={18} /></button>
             : !primaryEvent && <button className="primary-button" onClick={onOpenSchedule} type="button">Add an event<AppIcon name="arrow" size={18} /></button>}
         </div>
-        <Readiness label={plan?.readinessState ?? plan?.label} score={score} />
+        <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} />
       </DestinationSection>
 
       {plan && <PlanCard moves={getRecommendationNextMoves(plan, primaryAction.detail)} plan={plan} signals={getCurrentStateSignals({ dailyRecommendation: plan, dailyWellness, recovery, todayCheckIn, unitSystem })} />}
@@ -112,7 +113,17 @@ export function TodayView({
   )
 }
 
-function Readiness({ label, score }) {
+function Readiness({ label, plan, score }) {
+  // Words come first; the number sits under them.
+  if (plan?.readinessVersion === READINESS_VERSION) {
+    return (
+      <div className={`today-verdict ${plan.tone}`}>
+        <strong>{label}</strong>
+        {!plan.override && <span>{score} of 100 · {plan.certainty}</span>}
+        {!plan.override && plan.certainty === 'Less certain' && <span>{plan.ask}</span>}
+      </div>
+    )
+  }
   return (
     <div className={`today-readiness${score == null ? ' empty' : ''}`} style={{ '--readiness': `${(score ?? 0) * 3.6}deg` }}>
       <div>{score == null ? <AppIcon name="readiness" size={26} /> : <NumberFlow value={score} />}</div>
@@ -126,8 +137,11 @@ function PlanCard({ moves, plan, signals }) {
   return (
     <DestinationSection className="today-plan card" destinationId="today" id="plan" label="Your plan">
       <h2 className="section-title">Your plan</h2>
+      {plan.headNote && <p className="today-head-note" role="alert">{plan.headNote}</p>}
+      {plan.readinessVersion === READINESS_VERSION && !plan.override && reasons.length > 0 && <p className="today-reasons">{reasons.map(sentenceCase).join(' · ')}</p>}
       <p>{plan.primaryAction?.instruction ?? plan.action ?? plan.summary}</p>
-      {moves.length > 0 && <ol>{moves.map((move) => <li key={move}>{move}</li>)}</ol>}
+      {plan.helps?.length > 0 && <ul className="today-helps">{plan.helps.map((help) => <li key={help}>{help}</li>)}</ul>}
+      {!plan.override && moves.length > 0 && <ol>{moves.map((move) => <li key={move}>{move}</li>)}</ol>}
       {(reasons.length > 0 || signals.length > 0) && (
         <details>
           <summary>Why<AppIcon name="chevron" size={17} /></summary>
@@ -138,6 +152,8 @@ function PlanCard({ moves, plan, signals }) {
     </DestinationSection>
   )
 }
+
+const sentenceCase = (value) => value.charAt(0).toUpperCase() + value.slice(1)
 
 function describeEvent(event, now) {
   const day = event.date === format(now, 'yyyy-MM-dd') ? 'Today' : format(new Date(`${event.date}T12:00:00`), 'EEEE, MMM d')

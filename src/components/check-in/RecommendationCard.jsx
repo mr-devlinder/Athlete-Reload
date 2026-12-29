@@ -29,8 +29,8 @@ export function RecommendationCard({ recommendation, scoreLabel = 'readiness', s
     <m.aside className={`recommendation recommendation-report checkin-report ${recommendation.tone} ${readinessBand}`} initial={{ opacity: 0, scale: .97, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }}>
       <ReportSource session={session} />
       <header className="checkin-result-hero">
-        <div><p className="report-kicker">Current state</p><h2>{recommendation.redFlag ? 'A safety concern needs attention' : recommendation.label}</h2><p>{recommendation.summary}</p></div>
-        <div className="context-score"><span>{scoreLabel} context indicator</span><strong>{recommendation.score}<small>/100</small></strong><em>{recommendation.confidence < .5 ? 'Learning your baseline' : `${Math.round(recommendation.confidence * 100)}% data confidence`}</em></div>
+        <div><p className="report-kicker">Current state</p><h2>{recommendation.redFlag ? 'A safety concern needs attention' : recommendation.label}</h2><p>{recommendation.summary}</p>{recommendation.headNote && <p role="alert"><strong>{recommendation.headNote}</strong></p>}</div>
+        {!recommendation.override && <div className="context-score"><span>{scoreLabel} context indicator</span><strong>{recommendation.score}<small>/100</small></strong><em>{recommendation.certainty ?? (recommendation.confidence < .5 ? 'Learning your baseline' : `${Math.round(recommendation.confidence * 100)}% data confidence`)}</em></div>}
       </header>
       {drivers.length > 0 && <section className="key-driver-section"><div className="result-section-title"><span>Key drivers</span><small>Up to 3</small></div><div>{drivers.map((driver) => <article key={driver}><strong>{formatDriverTitle(driver)}</strong><p>{formatDriverExplanation(driver)}</p></article>)}</div></section>}
       <RecommendationOverview recommendation={recommendation} />
