@@ -71,15 +71,6 @@ html:has(.au) body::before { display: none; }
   .au-brand span { display: none; }
 }
 
-/* Short and wide, such as a laptop or a phone on its side: sign-in email and password sit side by side. */
-@media (max-height: 760px) and (min-width: 640px) {
-  .au-column:has(.au-field + .au-password) { width: min(680px, 100%); }
-  .au-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 14px; }
-  .au-form > * { grid-column: 1 / -1; }
-  .au-form:has(.au-field + .au-password) > :is(.au-field, .au-password) { grid-column: auto; }
-  .au-submit, .au-social { width: min(400px, 100%); justify-self: center; }
-}
-
 @media (max-height: 430px) {
   .au > header { padding-top: calc(4px + var(--lp-safe-top)); }
   .au-main { padding-top: 0; padding-bottom: 6px; }
