@@ -12,7 +12,7 @@
   align-items: center;
   gap: 40px;
   border-right: 1px solid var(--ui-line);
-  padding: 20px 10px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 10px 20px;
   background: var(--ar-shell);
 }
 
@@ -45,10 +45,11 @@
   z-index: var(--layer-sticky);
   top: 0;
   display: flex;
-  height: var(--app-header-height);
+  height: calc(var(--app-header-height) + env(safe-area-inset-top, 0px));
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(16px, 4vw, 48px);
+  /* Added to Home Screen, the page runs under the iPhone's status bar. */
+  padding: env(safe-area-inset-top, 0px) clamp(16px, 4vw, 48px) 0;
   background: var(--ar-shell-translucent);
   backdrop-filter: blur(16px);
 }
