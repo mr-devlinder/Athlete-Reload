@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, m } from 'motion/react'
-import appLogo from '../assets/athlete-reload-logo-transparent.png'
+import { MailCheck, X } from 'lucide-react'
 import { getAuthRedirectUrl } from '../lib/authRedirect'
 import { hasSupabaseConfig, supabase } from '../lib/supabaseClient'
 import { useModalAccessibility } from '../hooks/useModalAccessibility'
 import { LandingPage } from './LandingPage'
-import { AppIcon } from './AppIcon'
+import { AuthShell } from './AuthShell'
 
 const authDefaults = {
+  confirmPassword: '',
   email: '',
   legalConsent: false,
   password: '',
@@ -16,6 +17,13 @@ const authDefaults = {
 
 const brandIconBase = `${import.meta.env.BASE_URL}brand-icons/`
 const pendingLegalConsentKey = 'athlete-reload-pending-legal-consent'
+
+// Sign in and create account are their own views with their own address (#signin, #signup).
+// Creating an account is: email or provider, then password (email only), then the policies.
+const authViews = { '#signin': 'signin', '#signup': 'signup', '#signup-password': 'signup', '#signup-terms': 'signup' }
+const readAuthView = () => authViews[window.location.hash] ?? null
+const providerNames = { google: 'Google', discord: 'Discord', github: 'GitHub' }
+const pageUrl = () => `${window.location.pathname}${window.location.search}`
 
 export function AuthGate({
   initialMode = 'landing',
@@ -25,18 +33,18 @@ export function AuthGate({
   onUseRememberedSession,
   rememberedSession,
 }) {
-  const [mode, setMode] = useState(initialMode)
+  const [mode, setMode] = useState(() => (initialMode === 'landing' && readAuthView()) || initialMode)
   const [authForm, setAuthForm] = useState(authDefaults)
+  // null on the first page, then 'password' or 'terms'. The provider is null when signing up by email.
+  const [signupStep, setSignupStep] = useState(null)
+  const [signupProvider, setSignupProvider] = useState(null)
+  const [verificationSent, setVerificationSent] = useState(false)
   const [authMessage, setAuthMessage] = useState('')
   const [emailNotice, setEmailNotice] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [mfaChallenge, setMfaChallenge] = useState(null)
   const [mfaCode, setMfaCode] = useState('')
   const [landingVisit, setLandingVisit] = useState(0)
-  const [isLeavingLanding, setIsLeavingLanding] = useState(false)
-  const [isReturningToLanding, setIsReturningToLanding] = useState(false)
-  const authTransitionTimerRef = useRef(null)
-  const returnTimerRef = useRef(null)
   const [resetForm, setResetForm] = useState({
     password: '',
     confirmPassword: '',
@@ -44,15 +52,33 @@ export function AuthGate({
   })
   const isSigningUp = mode === 'signup'
   const isResettingPassword = mode === 'reset-password'
+  const step = isSigningUp ? signupStep : null
   const canResendVerification = isSigningUp && isValidEmail(authForm.email)
   const passwordStrength = useMemo(
     () => getPasswordStrength(isResettingPassword ? resetForm.password : authForm.password),
     [authForm.password, isResettingPassword, resetForm.password],
   )
 
-  useEffect(() => () => {
-    window.clearTimeout(authTransitionTimerRef.current)
-    window.clearTimeout(returnTimerRef.current)
+  // Browser Back and Forward move between the landing page and the account views.
+  useEffect(() => {
+    // Stop the browser from putting the landing page back where it was scrolled.
+    const previousRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    const syncView = () => {
+      const view = readAuthView()
+      setAuthMessage('')
+      setEmailNotice(null)
+      if (!view) setLandingVisit((current) => current + 1)
+      setMode(view ?? 'landing')
+      setSignupStep(window.history.state?.signupStep ?? null)
+      setSignupProvider(window.history.state?.signupProvider ?? null)
+      window.scrollTo({ top: 0 })
+    }
+    window.addEventListener('popstate', syncView)
+    return () => {
+      window.removeEventListener('popstate', syncView)
+      window.history.scrollRestoration = previousRestoration
+    }
   }, [])
 
   useEffect(() => {
@@ -60,35 +86,57 @@ export function AuthGate({
     const timer = window.setTimeout(() => {
       const heading = document.querySelector('.auth-panel-heading h2')
       heading?.setAttribute('tabindex', '-1')
-      heading?.focus({ preventScroll: true })
+      if (document.activeElement?.tagName !== 'INPUT') heading?.focus({ preventScroll: true })
     }, 520)
     return () => window.clearTimeout(timer)
-  }, [mode])
+  }, [mode, step])
+
+  // A refresh on a later page loses what was typed, so start over at the first.
+  useEffect(() => {
+    if (window.location.hash.startsWith('#signup-')) {
+      window.history.replaceState({ fromLanding: false }, '', '#signup')
+    }
+  }, [])
 
   function openAuth(nextMode) {
-    if (isLeavingLanding) return
-    setIsLeavingLanding(true)
-    window.clearTimeout(authTransitionTimerRef.current)
-    authTransitionTimerRef.current = window.setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'auto' })
-      setMode(nextMode)
-      setIsLeavingLanding(false)
-      authTransitionTimerRef.current = null
-    }, 340)
+    window.history.pushState({ fromLanding: true }, '', `#${nextMode}`)
+    window.scrollTo({ top: 0 })
+    setSignupStep(null)
+    setMode(nextMode)
+  }
+
+  function switchAuth(nextMode) {
+    window.history.replaceState(window.history.state, '', `#${nextMode}`)
+    setAuthMessage('')
+    setSignupStep(null)
+    setMode(nextMode)
+  }
+
+  function openSignupStep(nextStep, provider = null) {
+    const depth = (window.history.state?.depth ?? 0) + 1
+    window.history.pushState({ ...window.history.state, depth, signupProvider: provider, signupStep: nextStep }, '', `#signup-${nextStep}`)
+    window.scrollTo({ top: 0 })
+    setAuthMessage('')
+    setVerificationSent(false)
+    setSignupProvider(provider)
+    setSignupStep(nextStep)
   }
 
   function returnToLanding() {
-    if (isReturningToLanding) return
-    setIsReturningToLanding(true)
-    window.clearTimeout(returnTimerRef.current)
-    returnTimerRef.current = window.setTimeout(() => {
-      window.scrollTo({ top: 0 })
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
-      setLandingVisit((current) => current + 1)
-      setMode('landing')
-      setIsReturningToLanding(false)
-      returnTimerRef.current = null
-    }, 280)
+    // Going back keeps the history clean when the landing page is behind us.
+    if (window.history.state?.fromLanding) {
+      window.history.go(-1 - (window.history.state.depth ?? 0))
+      return
+    }
+    window.history.replaceState(null, '', pageUrl())
+    window.scrollTo({ top: 0 })
+    setLandingVisit((current) => current + 1)
+    setMode('landing')
+  }
+
+  function finishSignIn(session) {
+    if (readAuthView()) window.history.replaceState(null, '', pageUrl())
+    onAuthenticated(session)
   }
 
   function updateAuthField(field, value) {
@@ -188,7 +236,7 @@ export function AuthGate({
     const factor = data.totp.find((item) => item.status === 'verified')
 
     if (!factor) {
-      onAuthenticated(session)
+      finishSignIn(session)
       return
     }
 
@@ -258,7 +306,7 @@ export function AuthGate({
     setIsSubmitting(false)
 
     if (data.session) {
-      onAuthenticated(data.session)
+      finishSignIn(data.session)
     }
   }
 
@@ -297,7 +345,7 @@ export function AuthGate({
     setIsSubmitting(false)
 
     if (data.session) {
-      onAuthenticated(data.session)
+      finishSignIn(data.session)
     } else {
       setMode('signin')
       setAuthMessage('Password updated. Sign in again to continue.')
@@ -308,13 +356,32 @@ export function AuthGate({
     event.preventDefault()
     setAuthMessage('')
 
-    if (!hasSupabaseConfig) {
-      onDemoSession(authForm.email || 'demo@athletereload.local')
+    if (isSigningUp && !step) {
+      openSignupStep('password')
       return
     }
 
-    if (isSigningUp && !isStrongEnough(authForm.password)) {
-      setAuthMessage('Choose a stronger password before creating the account.')
+    if (step === 'password') {
+      if (hasSupabaseConfig && !isStrongEnough(authForm.password)) {
+        setAuthMessage('Choose a stronger password before continuing.')
+        return
+      }
+      if (authForm.password !== authForm.confirmPassword) {
+        setAuthMessage('Passwords do not match.')
+        return
+      }
+      openSignupStep('terms')
+      return
+    }
+
+    if (step === 'terms' && signupProvider) {
+      await signInWithProvider(signupProvider)
+      return
+    }
+
+    if (!hasSupabaseConfig) {
+      if (readAuthView()) window.history.replaceState(null, '', pageUrl())
+      onDemoSession(authForm.email || 'demo@athletereload.local')
       return
     }
 
@@ -353,6 +420,7 @@ export function AuthGate({
     }
 
     if (isSigningUp) {
+      setVerificationSent(true)
       showEmailNotice(
         'Confirm your email',
         'We sent a confirmation link to finish creating your Athlete Reload account.',
@@ -367,26 +435,10 @@ export function AuthGate({
 
   if (mfaChallenge) {
     return (
-      <section className="auth-content">
-        <form className="auth-panel glass-panel" onSubmit={verifyMfa}>
-          <button
-            className="ghost-close auth-back"
-            onClick={() => {
-              setMfaChallenge(null)
-              setMfaCode('')
-            }}
-            type="button"
-          >
-            Back
-          </button>
-          <div className="landing-logo">
-            <img src={appLogo} alt="Athlete Reload logo" />
-            <span>Two-factor check</span>
-          </div>
-          <p className="auth-message">
-            Enter the six-digit code from your authenticator app to finish signing in.
-          </p>
-          <label className="select-field">
+      <AuthShell onBack={() => { setMfaChallenge(null); setMfaCode('') }}>
+        <form className="au-form" onSubmit={verifyMfa}>
+          <div className="auth-panel-heading"><h2>Two-factor check</h2></div>
+          <label className="au-field">
             Authenticator code
             <input
               autoComplete="one-time-code"
@@ -399,12 +451,12 @@ export function AuthGate({
               value={mfaCode}
             />
           </label>
-          {authMessage && <p className="auth-message">{authMessage}</p>}
-          <button className="primary-button" disabled={isSubmitting || mfaCode.length < 6} type="submit">
+          {authMessage && <p className="au-message" role="alert">{authMessage}</p>}
+          <button className="lp-pill lp-pill--navy au-submit" disabled={isSubmitting || mfaCode.length < 6} type="submit">
             {isSubmitting ? 'Checking...' : 'Verify code'}
           </button>
         </form>
-      </section>
+      </AuthShell>
     )
   }
 
@@ -419,7 +471,6 @@ export function AuthGate({
           transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
         >
           <LandingPage
-            returningFromAuth={landingVisit > 0}
             onCreateAccount={() => openAuth('signup')}
             onOpenLegal={onOpenLegal}
             onSignIn={() => {
@@ -430,9 +481,6 @@ export function AuthGate({
               openAuth('signin')
             }}
           />
-          <AnimatePresence>
-            {isLeavingLanding && <m.div animate={{ opacity: 1, scaleY: 1 }} className="public-auth-route-curtain" exit={{ opacity: 0 }} initial={{ opacity: 0.2, scaleY: 0 }} key="auth-route-curtain" transition={{ duration: 0.34, ease: [0.65, 0, 0.35, 1] }} />}
-          </AnimatePresence>
         </m.div>
       </AnimatePresence>
     )
@@ -440,13 +488,10 @@ export function AuthGate({
 
   if (isResettingPassword) {
     return (
-      <section className="auth-content">
-        <form className="auth-panel glass-panel" onSubmit={finishPasswordReset}>
-          <div className="landing-logo">
-            <img src={appLogo} alt="Athlete Reload logo" />
-            <span>Create new password</span>
-          </div>
-          <label className="select-field">
+      <AuthShell>
+        <form className="au-form" onSubmit={finishPasswordReset}>
+          <div className="auth-panel-heading"><h2>New password</h2></div>
+          <label className="au-field">
             New password
             <input
               autoComplete="new-password"
@@ -458,7 +503,7 @@ export function AuthGate({
             />
           </label>
           <PasswordStrength strength={passwordStrength} />
-          <label className="select-field">
+          <label className="au-field">
             Confirm password
             <input
               autoComplete="new-password"
@@ -469,7 +514,7 @@ export function AuthGate({
               value={resetForm.confirmPassword}
             />
           </label>
-          <label className="setting-toggle inline-toggle">
+          <label className="au-check">
             <input
               checked={resetForm.signOutOtherSessions}
               onChange={(event) => setResetForm((current) => ({
@@ -478,161 +523,134 @@ export function AuthGate({
               }))}
               type="checkbox"
             />
-            Sign out other sessions after changing password
+            <span>Sign out other sessions after changing password</span>
           </label>
-          {authMessage && <p className="auth-message">{authMessage}</p>}
-          <button className="primary-button" disabled={isSubmitting} type="submit">
+          {authMessage && <p className="au-message" role="alert">{authMessage}</p>}
+          <button className="lp-pill lp-pill--navy au-submit" disabled={isSubmitting} type="submit">
             {isSubmitting ? 'Saving...' : 'Save new password'}
           </button>
         </form>
-      </section>
+      </AuthShell>
     )
   }
 
+  const passwordField = (field, label, autoComplete, placeholder) => (
+    <label className="au-field">
+      {label}
+      <input
+        autoComplete={autoComplete}
+        minLength={10}
+        onChange={(event) => updateAuthField(field, event.target.value)}
+        placeholder={placeholder}
+        required={hasSupabaseConfig}
+        type="password"
+        value={authForm[field]}
+      />
+    </label>
+  )
+
+  const heading = !isSigningUp ? 'Sign in' : !step ? 'Create account' : step === 'password' ? 'Set a password' : 'Terms and privacy'
+  const submitLabel = !isSigningUp ? 'Sign in' : step !== 'terms' ? 'Continue' : signupProvider ? `Continue with ${providerNames[signupProvider]}` : 'Create account'
+
   return (
-    <m.section
-      animate={isReturningToLanding ? { opacity: 0, y: -10 } : { opacity: 1, y: 0 }}
-      className={`auth-experience${isReturningToLanding ? ' is-returning' : ''}`}
-      initial={{ opacity: 0, y: 20 }}
-      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+    <m.div
+      animate={{ opacity: 1 }}
+      className="au-route"
+      initial={{ opacity: 0 }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
     >
-      <m.a animate={{ opacity: 1, y: 0 }} className="auth-experience-brand" href="#" initial={{ opacity: 0, y: -12 }} onClick={(event) => { event.preventDefault(); returnToLanding() }} transition={{ delay: 0.08, duration: 0.42 }}>
-        <img src={appLogo} alt="" />
-        <span>Athlete Reload</span>
-      </m.a>
-      <aside className="auth-experience-copy">
-        <AnimatePresence mode="wait">
-          <m.div animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} initial={{ opacity: 0, x: 16 }} key={isSigningUp ? 'signup-copy' : 'signin-copy'} transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}>
-            <p className="eyebrow">{isSigningUp ? 'Build your performance context' : 'Return to your workspace'}</p>
-            <h1>{isSigningUp ? 'Start each session with a clearer plan.' : 'Pick up where your training left off.'}</h1>
-            <p>{isSigningUp ? 'Bring readiness, schedule, nutrition, workload, and recovery into one private athlete workspace.' : 'Your schedule, check-ins, recovery routines, and history are ready when you are.'}</p>
-            <div className="auth-context-list">
-              <span><AppIcon name="shield" size={20} /> Athlete-owned records</span>
-              <span><AppIcon name="spark" size={20} /> Context-aware guidance</span>
-              <span><AppIcon name="trend" size={20} /> A continuous training history</span>
-            </div>
-          </m.div>
-        </AnimatePresence>
-      </aside>
-      <m.form animate={{ opacity: 1, y: 0 }} className="auth-panel glass-panel" initial={{ opacity: 0, y: 18 }} layout onSubmit={submitAuth} transition={{ opacity: { delay: 0.08, duration: 0.34 }, y: { delay: 0.08, duration: 0.42, ease: [0.22, 1, 0.36, 1] }, layout: { type: 'spring', stiffness: 360, damping: 34 } }}>
-        <button
-          className="ghost-close auth-back"
-          onClick={returnToLanding}
-          type="button"
-        >
-          Back
-        </button>
-        <div className="landing-logo">
-          <img src={appLogo} alt="Athlete Reload logo" />
-          <span>{isSigningUp ? 'Create your account' : 'Welcome back'}</span>
-        </div>
-        <div className="auth-panel-heading">
-          <h2>{isSigningUp ? 'Create account' : 'Sign in'}</h2>
-          <p>{isSigningUp ? 'Free to use. For athletes age 16 and older.' : 'Use your email or a connected provider.'}</p>
-        </div>
-
-        <label className="select-field">
-          Email
-          <input
-            autoComplete="email"
-            onChange={(event) => updateAuthField('email', event.target.value)}
-            placeholder="you@example.com"
-            required={hasSupabaseConfig}
-            type="email"
-            value={authForm.email}
-          />
-        </label>
-
-        <label className="select-field">
-          Password
-          <input
-            autoComplete={isSigningUp ? 'new-password' : 'current-password'}
-            minLength={10}
-            onChange={(event) => updateAuthField('password', event.target.value)}
-            placeholder="password"
-            required={hasSupabaseConfig}
-            type="password"
-            value={authForm.password}
-          />
-        </label>
-
-        <AnimatePresence initial={false}>
-          {isSigningUp && <m.div animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} initial={{ height: 0, opacity: 0 }} key="password-strength"><PasswordStrength strength={passwordStrength} /></m.div>}
-        </AnimatePresence>
-
-        <AnimatePresence initial={false}>
-          {isSigningUp && (
-          <m.label animate={{ height: 'auto', opacity: 1 }} className="settings-toggle" exit={{ height: 0, opacity: 0 }} initial={{ height: 0, opacity: 0 }} key="legal-consent">
-            <input checked={authForm.legalConsent} onChange={(event) => updateAuthField('legalConsent', event.target.checked)} required type="checkbox" />
-            <span>I am at least 16 and agree to the <button className="auth-legal-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('privacy') }} type="button">Privacy Policy</button>, <button className="auth-legal-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('terms') }} type="button">Terms of Service</button>, <button className="auth-legal-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('medical') }} type="button">Medical Disclaimer</button>, and processing of the health and wellness information I choose to enter.</span>
-          </m.label>
-          )}
-        </AnimatePresence>
-
-        {authMessage && <p className="auth-message" role="alert">{authMessage}</p>}
-
-        {!hasSupabaseConfig && (
-          <p className="auth-message">
-            Supabase keys are not connected yet, so this opens a local demo
-            session.
-          </p>
-        )}
-
-        <button
-          className="primary-button"
-          disabled={isSubmitting}
-          type="submit"
-        >
-          {isSubmitting ? 'Working...' : isSigningUp ? 'Create account' : 'Sign in'}
-        </button>
-
-        <div className="social-auth" aria-label="Social sign-in options">
-          <span className="social-auth-divider">or continue with</span>
-          <div className="social-auth-grid">
-            {[
-              ['google', 'Google', `${brandIconBase}google.svg`],
-              ['discord', 'Discord', `${brandIconBase}discord.svg`],
-              ['github', 'GitHub', `${brandIconBase}github.svg`],
-            ].map(([provider, label, icon]) => (
-              <button
-                className="social-auth-button"
-                disabled={isSubmitting}
-                key={provider}
-                onClick={() => signInWithProvider(provider)}
-                type="button"
-              >
-                <img src={icon} alt="" aria-hidden="true" />
-                {isSigningUp ? 'Sign up' : 'Sign in'} with {label}
-              </button>
-            ))}
+      <AuthShell backLabel={step ? 'Back' : 'Back to home'} onBack={step ? () => window.history.back() : returnToLanding} onHome={returnToLanding}>
+        <form className="au-form" key={`${mode}-${step ?? 'start'}`} onSubmit={submitAuth}>
+          <div className="auth-panel-heading">
+            <h2>{heading}</h2>
+            {step === 'password' && <p className="au-step-email">{authForm.email}</p>}
           </div>
-        </div>
 
-        <button
-          className="auth-switch"
-          onClick={() => setMode(isSigningUp ? 'signin' : 'signup')}
-          type="button"
-        >
-          {isSigningUp ? 'Use an existing account' : 'Create a new account'}
-        </button>
+          {!step && (
+            <label className="au-field">
+              Email
+              <input
+                autoComplete="email"
+                onChange={(event) => updateAuthField('email', event.target.value)}
+                placeholder="you@example.com"
+                required={hasSupabaseConfig || isSigningUp}
+                type="email"
+                value={authForm.email}
+              />
+            </label>
+          )}
 
-        {!isSigningUp && (
-          <button className="auth-switch" onClick={startPasswordReset} type="button">
-            Forgot password?
+          {!isSigningUp && (
+            <div className="au-password">
+              {passwordField('password', 'Password', 'current-password', 'Your password')}
+              <button className="au-link au-forgot" onClick={startPasswordReset} type="button">Forgot password?</button>
+            </div>
+          )}
+
+          {step === 'password' && (
+            <>
+              {/* Lets password managers save the new password under the right email. */}
+              <input autoComplete="username" hidden readOnly type="email" value={authForm.email} />
+              <div className="au-password">{passwordField('password', 'Password', 'new-password', 'At least 10 characters')}</div>
+              <div className="au-password">{passwordField('confirmPassword', 'Confirm password', 'new-password', 'Type it again')}</div>
+              {authForm.password && <PasswordStrength strength={passwordStrength} />}
+            </>
+          )}
+
+          {step === 'terms' && (
+            <label className="au-check">
+              <input checked={authForm.legalConsent} onChange={(event) => updateAuthField('legalConsent', event.target.checked)} required type="checkbox" />
+              <span>I am at least 16 and agree to the <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('privacy') }} type="button">Privacy Policy</button>,</span> <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('terms') }} type="button">Terms of Service</button>,</span> <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('medical') }} type="button">Medical Disclaimer</button>,</span> and processing of the health and wellness information I choose to enter.</span>
+            </label>
+          )}
+
+          {authMessage && <p className="au-message" role="alert">{authMessage}</p>}
+
+          <button className="lp-pill lp-pill--navy au-submit" disabled={isSubmitting} type="submit">
+            {isSubmitting ? 'Working...' : submitLabel}
           </button>
-        )}
 
-        {canResendVerification && (
-          <button className="auth-switch" onClick={resendVerification} type="button">
-            Resend verification email
-          </button>
-        )}
-      </m.form>
+          {!hasSupabaseConfig && <p className="au-note">Local demo: Supabase keys are not connected.</p>}
+
+          {!step && (
+            <>
+              <div aria-label="Social sign-in options" className="au-social" role="group">
+                <span>or continue with</span>
+                <div>
+                  {Object.entries(providerNames).map(([provider, label]) => (
+                    <button
+                      aria-label={`Continue with ${label}`}
+                      disabled={isSubmitting}
+                      key={provider}
+                      onClick={() => (isSigningUp ? openSignupStep('terms', provider) : signInWithProvider(provider))}
+                      type="button"
+                    >
+                      <img alt="" aria-hidden="true" src={`${brandIconBase}${provider}.svg`} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <p className="au-switch">
+                {isSigningUp ? 'Already have an account?' : 'New to Athlete Reload?'}
+                <button className="au-link" onClick={() => switchAuth(isSigningUp ? 'signin' : 'signup')} type="button">
+                  {isSigningUp ? 'Sign in' : 'Create account'}
+                </button>
+              </p>
+            </>
+          )}
+
+          {step === 'terms' && verificationSent && canResendVerification && (
+            <button className="au-link au-resend" onClick={resendVerification} type="button">Resend verification email</button>
+          )}
+        </form>
+      </AuthShell>
       {emailNotice && createPortal(
         <EmailSentDialog notice={emailNotice} onClose={() => setEmailNotice(null)} />,
         document.body,
       )}
-    </m.section>
+    </m.div>
   )
 }
 
@@ -640,33 +658,24 @@ function EmailSentDialog({ notice, onClose }) {
   const dialogRef = useModalAccessibility(true, onClose)
 
   return (
-    <div className="auth-email-backdrop" onMouseDown={onClose}>
+    <div className="au-backdrop" onMouseDown={onClose}>
       <section
         aria-describedby="auth-email-description"
         aria-labelledby="auth-email-title"
         aria-modal="true"
-        className="auth-email-dialog glass-panel"
+        className="au-dialog"
         onMouseDown={(event) => event.stopPropagation()}
         ref={dialogRef}
         role="dialog"
         tabIndex={-1}
       >
-        <button aria-label="Close email confirmation" className="ghost-close auth-email-close" onClick={onClose} type="button">
-          Close
-        </button>
-        <div className="auth-email-icon" aria-hidden="true">
-          <span>&#10003;</span>
-        </div>
-        <p className="eyebrow">Email sent</p>
+        <button aria-label="Close email confirmation" className="au-close" onClick={onClose} type="button"><X aria-hidden="true" size={20} /></button>
+        <MailCheck aria-hidden="true" size={34} strokeWidth={1.5} />
         <h2 id="auth-email-title">{notice.title}</h2>
         <p id="auth-email-description">{notice.message}</p>
-        <strong className="auth-email-address">{notice.email}</strong>
-        <div className="auth-email-help">
-          Open the email and follow the secure link. If it does not arrive shortly, check your spam or junk folder.
-        </div>
-        <button autoFocus className="primary-button" onClick={onClose} type="button">
-          Got it
-        </button>
+        <strong>{notice.email}</strong>
+        <p className="au-note">Open the email and follow the secure link. If it does not arrive shortly, check your spam or junk folder.</p>
+        <button autoFocus className="lp-pill lp-pill--navy au-submit" onClick={onClose} type="button">Got it</button>
       </section>
     </div>
   )

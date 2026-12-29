@@ -3,6 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { Activity, ArrowUpRight, ChartColumn, Menu, Moon, Plus, Utensils, X } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
+import { useBrowserTint } from '../hooks/useBrowserTint'
 import appLogo from '../assets/athlete-reload-logo-transparent.png'
 import runnerWide from '../assets/landing/runner-wide.webp'
 import runnerTall from '../assets/landing/runner-tall.webp'
@@ -109,24 +110,16 @@ function useHeaderTone(headerRef) {
   return state
 }
 
-export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningFromAuth = false }) {
+export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef(null)
   const { tone, scrolled } = useHeaderTone(headerRef)
   const reduceMotion = useReducedMotion()
+  useBrowserTint('#0b121b')
 
+  // Always open at the top, including when coming back from the account screens.
   useEffect(() => {
-    if (!returningFromAuth) window.scrollTo({ top: 0 })
-  }, [returningFromAuth])
-
-  // Tint the phone's browser bar to match the page. The first theme-color tag wins,
-  // so this overrides the app theme's tag only while the landing page is open.
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    meta.content = '#0b121b'
-    document.head.prepend(meta)
-    return () => meta.remove()
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   function navigate(event, id) {
@@ -238,7 +231,7 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
           <div className="lp-actions"><button className="lp-pill lp-pill--navy" onClick={onCreateAccount} type="button">Get started</button></div>
         </div>
         <div className="lp-footer-meta">
-          <span>© {new Date().getFullYear()} Athlete Reload · Developed by Lucas Linder</span>
+          <span>© {new Date().getFullYear()} Athlete Reload</span>
           <button onClick={() => onOpenLegal?.('privacy')} type="button">Privacy</button>
           <button onClick={() => onOpenLegal?.('terms')} type="button">Terms</button>
           <button onClick={() => onOpenLegal?.('medical')} type="button">Medical disclaimer</button>
