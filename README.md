@@ -82,7 +82,7 @@ Work flows `feature branch -> dev -> main`.
 1. Branch from `dev`: `git switch dev`, `git pull`, `git switch -c my-change`.
 2. Open a PR into `dev`. CI runs, and a non-draft PR that touches `supabase/` is applied to the dev Supabase project.
 3. To release, open a PR from `dev` into `main`. Only `dev` can merge into `main`.
-4. Merging into `main` applies migrations and edge functions to production, then publishes to GitHub Pages. Don't run `npm run deploy` by hand.
+4. Merging into `main` applies migrations and edge functions to production, then publishes to GitHub Pages.
 
 The workflows need these GitHub secrets:
 
