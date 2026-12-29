@@ -11,7 +11,8 @@ import {
   subMonths,
   subWeeks,
 } from 'date-fns'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { getSportEventTypes, getSportSurfaces } from '../../data/sportProfiles'
 import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../../domain/events/eventSemantics'
 import { isTournamentSummaryVisible } from '../../domain/events/tournamentVisibility'
@@ -587,19 +588,4 @@ function EventActions({ event, onEdit, onRemove }) {
       </Menu>
     </div>
   )
-}
-
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(() => globalThis.matchMedia?.(query).matches ?? false)
-
-  useEffect(() => {
-    const media = globalThis.matchMedia?.(query)
-    if (!media) return undefined
-    const update = () => setMatches(media.matches)
-    update()
-    media.addEventListener?.('change', update)
-    return () => media.removeEventListener?.('change', update)
-  }, [query])
-
-  return matches
 }

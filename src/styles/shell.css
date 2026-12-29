@@ -16,7 +16,8 @@
   background: var(--ar-shell);
 }
 
-.nav-bar button { border: 0; background: none; color: inherit; cursor: pointer; }
+.nav-bar button { border: 0; color: inherit; cursor: pointer; }
+:is(.nav-brand, .nav-tabs button) { background: none; }
 .nav-brand { display: grid; width: 48px; height: 44px; place-items: center; padding: 0; }
 .nav-brand .brand-mark { width: 42px; stroke: currentColor; stroke-width: 6; }
 .nav-tabs { display: grid; width: 100%; gap: 6px; }
@@ -53,10 +54,11 @@
 }
 
 .top-bar-name { font-size: .82rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
-.top-bar-actions { display: flex; gap: 4px; }
+.account-controls { display: flex; gap: 4px; }
+.nav-bar .account-controls { flex-direction: column; margin-top: auto; }
 
 .theme-control-compact,
-.top-bar-button {
+.account-button {
   display: grid;
   width: 44px;
   height: 44px;
@@ -68,7 +70,7 @@
   cursor: pointer;
 }
 
-:is(.theme-control-compact, .top-bar-button):hover { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); }
+:is(.theme-control-compact, .account-button):hover { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); }
 
 .account-menu { min-width: 200px; }
 .account-menu .account-menu-name { margin: 0; padding: 10px 12px; color: var(--ui-muted); font-size: .84rem; overflow-wrap: anywhere; }

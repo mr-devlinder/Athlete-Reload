@@ -2,8 +2,10 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Suspense } from 'react'
 import { GuidedTour } from '../components/onboarding/GuidedTour'
 import { AppErrorBoundary } from '../components/ui/AppErrorBoundary'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { getRoutePreset } from '../lib/motionPresets'
 import { AppScreen } from './AppScreens'
+import { AccountControls } from './navigation/AccountControls'
 import { NavigationBar } from './navigation/NavigationBar'
 import { TopBar } from './navigation/TopBar'
 
@@ -15,22 +17,17 @@ const statusMessages = {
 
 export function AppShell({ app }) {
   const reduceMotion = useReducedMotion()
+  const isWide = useMediaQuery('(min-width: 761px)')
   const { activeView, dataStatus } = app
   const status = statusMessages[dataStatus]
 
   return (
     <div className="dashboard-shell">
-      <NavigationBar activeView={activeView} onSelect={app.selectNavigationView} />
+      <NavigationBar activeView={activeView} onSelect={app.selectNavigationView}>
+        {isWide && <AccountControls app={app} placement="right-end" />}
+      </NavigationBar>
       <div className="dashboard-main">
-        <TopBar
-          athleteName={app.athleteDisplayName}
-          isMenuOpen={app.isAccountMenuOpen}
-          onMenuOpenChange={app.setIsAccountMenuOpen}
-          onSettings={() => { app.setIsAccountMenuOpen(false); app.selectNavigationView('Settings') }}
-          onSignOut={app.requestSignOut}
-          onThemeChange={(theme) => app.updateDisplayPreference('theme', theme)}
-          theme={app.displayPreferences.theme}
-        />
+        <TopBar>{!isWide && <AccountControls app={app} placement="bottom-end" />}</TopBar>
         <div className="page-content">
           {status && (
             <div className={`data-status ${dataStatus}`} role={dataStatus === 'error' ? 'alert' : 'status'}>

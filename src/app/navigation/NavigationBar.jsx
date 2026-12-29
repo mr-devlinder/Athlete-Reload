@@ -2,7 +2,7 @@ import { AppIcon } from '../../components/ui/AppIcon'
 import { BrandMark } from '../../components/ui/BrandMark'
 import { views } from './views'
 
-export function NavigationBar({ activeView, onSelect }) {
+export function NavigationBar({ activeView, children, onSelect }) {
   return (
     <nav aria-label="Main" className="nav-bar">
       <button aria-label="Athlete Reload, go to Today" className="nav-brand" onClick={() => onSelect('Today')} type="button"><BrandMark /></button>
@@ -14,6 +14,7 @@ export function NavigationBar({ activeView, onSelect }) {
           </button>
         ))}
       </div>
+      {children}
     </nav>
   )
 }
