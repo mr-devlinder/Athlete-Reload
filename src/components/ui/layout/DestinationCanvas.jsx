@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { m, useReducedMotion } from 'motion/react'
-import { motionPresets, motionTiming } from '../../lib/motionPresets'
+import { motionPresets, motionTiming } from '../../../lib/motionPresets'
 
 const storagePrefix = 'athlete-reload:destination:'
 

@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { recordOperationalEvent } from '../lib/operationalEvents'
+import { recordOperationalEvent } from '../../lib/operationalEvents'
 
 export class AppErrorBoundary extends Component {
   state = { error: null }

@@ -1,13 +1,13 @@
-import { AppIcon } from './AppIcon'
+import { AppIcon } from '../ui/AppIcon'
 import { useEffect, useMemo, useState } from 'react'
-import { Slider } from './FormControls'
-import { bodyPainAreas, createEmptyPainMap } from '../data/bodyPainMap'
-import { estimatePlannedMinutes } from '../utils/events'
-import { DialogShell } from './DialogShell'
-import { clearDraft, loadDraft, saveDraft as saveScopedDraft } from '../utils/draftStorage'
-import { BodyPainMap } from './BodyPainMap'
-import { getCheckoutFlowState } from '../domain/wellness/progressiveFlow'
-import { getCheckoutQuestionSchema } from '../domain/events/checkoutQuestionSchema'
+import { Slider } from '../ui/FormControls'
+import { bodyPainAreas, createEmptyPainMap } from '../../data/bodyPainMap'
+import { estimatePlannedMinutes } from '../../utils/events'
+import { DialogShell } from '../ui/DialogShell'
+import { clearDraft, loadDraft, saveDraft as saveScopedDraft } from '../../utils/draftStorage'
+import { BodyPainMap } from '../body/BodyPainMap'
+import { getCheckoutFlowState } from '../../domain/wellness/progressiveFlow'
+import { getCheckoutQuestionSchema } from '../../domain/events/checkoutQuestionSchema'
 
 const painChanges = ['Improved', 'Unchanged', 'Slightly worse', 'Much worse']
 const participationLevels = [

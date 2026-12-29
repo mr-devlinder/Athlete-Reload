@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../data/sportProfiles'
-import { dietaryOptions, goalOptions } from '../data/profileOptions'
+import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../../data/sportProfiles'
+import { dietaryOptions, goalOptions } from '../../data/profileOptions'
 import { ProfileMeasurements } from './ProfileMeasurements'
-import { getAgeAccess } from '../domain/age'
-import { Sheet } from './overlays/OverlayPrimitives'
+import { getAgeAccess } from '../../domain/age'
+import { Sheet } from '../ui/overlays/OverlayPrimitives'
 
 function ensurePrimaryGoal(goals) {
   if (goals.length === 0 || goals.some((goal) => goal.priority === 'primary')) return goals

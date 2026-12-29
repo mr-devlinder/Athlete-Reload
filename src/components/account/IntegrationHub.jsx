@@ -1,4 +1,4 @@
-import { DATA_SOURCE_STATUS, getVisibleProviderCapabilities } from '../domain/integrations/providerCapabilities'
+import { DATA_SOURCE_STATUS, getVisibleProviderCapabilities } from '../../domain/integrations/providerCapabilities'
 
 export function IntegrationHub({ connections = [], onManage }) {
   const providers = getVisibleProviderCapabilities()

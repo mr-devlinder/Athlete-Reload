@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { SectionHeading } from './SectionHeading'
-import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../data/sportProfiles'
-import { dietaryOptions, goalOptions } from '../data/profileOptions'
-import { ProfileMeasurements } from './ProfileMeasurements'
-import { getAgeAccess } from '../domain/age'
+import { SectionHeading } from '../ui/SectionHeading'
+import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../../data/sportProfiles'
+import { dietaryOptions, goalOptions } from '../../data/profileOptions'
+import { ProfileMeasurements } from '../account/ProfileMeasurements'
+import { getAgeAccess } from '../../domain/age'
 
 export function OnboardingFlow({ associations = [], initialDisplayName = '', onComplete, onCreateAssociation }) {
   const [step, setStep] = useState('profile')

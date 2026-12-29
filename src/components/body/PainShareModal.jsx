@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { buildPainIssueReport } from '../lib/painReport'
-import { AppIcon } from './AppIcon'
-import { DialogShell } from './DialogShell'
+import { buildPainIssueReport } from '../../lib/painReport'
+import { AppIcon } from '../ui/AppIcon'
+import { DialogShell } from '../ui/DialogShell'
 
 export function PainShareModal({ issue, summary, onClose, onConfirm }) {
   const [recipient, setRecipient] = useState('')

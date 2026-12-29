@@ -1,4 +1,4 @@
-import { displayWeight, getHeightInputs, heightInputsToCentimeters, inputWeightToKilograms } from '../utils/units'
+import { displayWeight, getHeightInputs, heightInputsToCentimeters, inputWeightToKilograms } from '../../utils/units'
 
 export function ProfileMeasurements({ profile, onChange }) {
   const unitSystem = profile.unitSystem ?? 'imperial'

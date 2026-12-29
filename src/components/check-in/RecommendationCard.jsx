@@ -190,6 +190,6 @@ function getReadinessBand(score) {
   if (Number(score) >= 60) return 'readiness-yellow'
   return 'readiness-red'
 }
-import { AppIcon } from './AppIcon'
-import { getPerformanceQuote } from '../data/performanceQuotes'
+import { AppIcon } from '../ui/AppIcon'
+import { getPerformanceQuote } from '../../data/performanceQuotes'
 import { m } from 'motion/react'

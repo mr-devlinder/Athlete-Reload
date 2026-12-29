@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { getAuthRedirectUrl } from '../lib/authRedirect'
-import { hasSupabaseConfig, supabase } from '../lib/supabaseClient'
-import { canRemoveAuthMethod, getUnlinkMessage, resolveAuthMethods, unlinkAuthIdentity } from '../lib/authMethods'
-import { AppIcon } from './AppIcon'
+import { getAuthRedirectUrl } from '../../lib/authRedirect'
+import { hasSupabaseConfig, supabase } from '../../lib/supabaseClient'
+import { canRemoveAuthMethod, getUnlinkMessage, resolveAuthMethods, unlinkAuthIdentity } from '../../lib/authMethods'
+import { AppIcon } from '../ui/AppIcon'
 import { IntegrationHub } from './IntegrationHub'
-import { ThemeControl } from './ThemeControl'
-import { Dialog } from './overlays/OverlayPrimitives'
+import { ThemeControl } from '../ui/ThemeControl'
+import { Dialog } from '../ui/overlays/OverlayPrimitives'
 
 const brandIconBase = `${import.meta.env.BASE_URL}brand-icons/`
 

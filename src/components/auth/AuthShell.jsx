@@ -1,8 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
-import appLogo from '../assets/athlete-reload-logo-transparent.png'
-import { useBrowserTint } from '../hooks/useBrowserTint'
+import appLogo from '../../assets/athlete-reload-logo-transparent.png'
+import { useBrowserTint } from '../../hooks/useBrowserTint'
 
 // Shared full-page frame for every signed-out account screen: logo top left, back top right, form in the middle.
 export function AuthShell({ backLabel = 'Back', children, onBack, onHome = onBack }) {

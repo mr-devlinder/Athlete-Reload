@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import Body from 'react-muscle-highlighter'
-import { bodyPainAreas, createEmptyPainMap } from '../data/bodyPainMap'
+import { bodyPainAreas, createEmptyPainMap } from '../../data/bodyPainMap'
 
 // Same hue, stronger as pain rises.
 const severityColors = ['35%', '65%', '100%'].map((amount) => `color-mix(in srgb, var(--ui-danger) ${amount}, var(--ui-surface-soft))`)

@@ -1,5 +1,5 @@
-import { AppIcon } from './AppIcon'
-import { Dialog } from './overlays/OverlayPrimitives'
+import { AppIcon } from '../ui/AppIcon'
+import { Dialog } from '../ui/overlays/OverlayPrimitives'
 
 const prioritySections = ['pain-guidance', 'warm-up-focus', 'fatigue-load', 'performance-focus', 'event-preparation', 'hydration-target', 'fueling-target', 'pre-event-timeline']
 

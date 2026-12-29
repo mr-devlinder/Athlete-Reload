@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { getAgeAccess, MINIMUM_ATHLETE_AGE } from '../domain/age'
-import { SectionHeading } from './SectionHeading'
+import { getAgeAccess, MINIMUM_ATHLETE_AGE } from '../../domain/age'
+import { SectionHeading } from '../ui/SectionHeading'
 
 export function AgeGate({ profile, onOpenDataControls, onSave, onSignOut }) {
   const [dateOfBirth, setDateOfBirth] = useState(profile?.dateOfBirth ?? '')

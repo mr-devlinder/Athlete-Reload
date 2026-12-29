@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { AppIcon } from './AppIcon'
-import { getMovementById } from '../domain/recovery/exerciseCatalog'
-import { findRecoveryPlanForCheckout } from '../domain/recovery/recoveryPlanIdentity'
-import { getRecoveryPriorities } from '../domain/recovery/recoveryPlanPresentation'
-import { estimateRoutineSeconds, expandUnilateralMovement, normalizeRoutineType, replaySavedMobilityRoutine } from '../domain/recovery/routineBuilder'
-import { recordRoutinePainEvent } from '../lib/athleteData'
-import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
-import { Dialog } from './overlays/OverlayPrimitives'
+import { AppIcon } from '../ui/AppIcon'
+import { getMovementById } from '../../domain/recovery/exerciseCatalog'
+import { findRecoveryPlanForCheckout } from '../../domain/recovery/recoveryPlanIdentity'
+import { getRecoveryPriorities } from '../../domain/recovery/recoveryPlanPresentation'
+import { estimateRoutineSeconds, expandUnilateralMovement, normalizeRoutineType, replaySavedMobilityRoutine } from '../../domain/recovery/routineBuilder'
+import { recordRoutinePainEvent } from '../../lib/athleteData'
+import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
+import { Dialog } from '../ui/overlays/OverlayPrimitives'
 
 const ROUTINE_TYPES = [
   { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Gentle mobility shaped by your latest checkout.' },

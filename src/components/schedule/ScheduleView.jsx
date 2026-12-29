@@ -15,18 +15,18 @@ import {
   subMonths,
   subWeeks,
 } from 'date-fns'
-import { Select } from './FormControls'
-import { SectionHeading } from './SectionHeading'
-import { AppIcon } from './AppIcon'
-import { getCheckoutForEvent, getEventDisplayName, isAllDayEvent, isOtherActivityEvent, isRestDayEvent } from '../utils/events'
-import { searchLocations } from '../lib/weather'
-import { getCompetitionLabel, getDefaultCompetitionMinutes, getSportEventTypes, getSportSurfaces, getSportWorkloadFields } from '../data/sportProfiles'
-import { getWorkloadFieldDisplay, workloadInputToCanonical } from '../utils/units'
-import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../domain/events/eventSemantics'
-import { getEventFormSchema } from '../domain/events/eventFormSchema'
-import { isTournamentSummaryVisible } from '../domain/events/tournamentVisibility'
-import { DestinationCanvas, DestinationSection } from './layout/DestinationCanvas'
-import { ComboboxPopover, Dialog, Menu, Sheet } from './overlays/OverlayPrimitives'
+import { Select } from '../ui/FormControls'
+import { SectionHeading } from '../ui/SectionHeading'
+import { AppIcon } from '../ui/AppIcon'
+import { getCheckoutForEvent, getEventDisplayName, isAllDayEvent, isOtherActivityEvent, isRestDayEvent } from '../../utils/events'
+import { searchLocations } from '../../lib/weather'
+import { getCompetitionLabel, getDefaultCompetitionMinutes, getSportEventTypes, getSportSurfaces, getSportWorkloadFields } from '../../data/sportProfiles'
+import { getWorkloadFieldDisplay, workloadInputToCanonical } from '../../utils/units'
+import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../../domain/events/eventSemantics'
+import { getEventFormSchema } from '../../domain/events/eventFormSchema'
+import { isTournamentSummaryVisible } from '../../domain/events/tournamentVisibility'
+import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
+import { ComboboxPopover, Dialog, Menu, Sheet } from '../ui/overlays/OverlayPrimitives'
 
 const repeatOptions = ['Does not repeat', 'Daily', 'Weekly']
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

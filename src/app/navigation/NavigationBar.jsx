@@ -1,5 +1,5 @@
-import { AppIcon } from './AppIcon'
-import { BrandMark } from './BrandMark'
+import { AppIcon } from '../../components/ui/AppIcon'
+import { BrandMark } from '../../components/ui/BrandMark'
 
 export function LiquidNavigation({
   activeView,

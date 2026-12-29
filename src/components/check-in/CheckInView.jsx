@@ -1,10 +1,10 @@
-import { BodyPainMap } from './BodyPainMap'
-import { Slider } from './FormControls'
-import { SectionHeading } from './SectionHeading'
+import { BodyPainMap } from '../body/BodyPainMap'
+import { Slider } from '../ui/FormControls'
+import { SectionHeading } from '../ui/SectionHeading'
 import { RecommendationCard } from './RecommendationCard'
-import { getCheckoutForEvent, hasEventStarted, isAllDayEvent } from '../utils/events'
-import { getCheckInFlowState } from '../domain/wellness/progressiveFlow'
-import { formatHydration } from '../utils/units'
+import { getCheckoutForEvent, hasEventStarted, isAllDayEvent } from '../../utils/events'
+import { getCheckInFlowState } from '../../domain/wellness/progressiveFlow'
+import { formatHydration } from '../../utils/units'
 
 export function CheckInView({
   checkIn,

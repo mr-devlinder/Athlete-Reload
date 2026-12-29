@@ -1,41 +1,41 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { format, subDays } from 'date-fns'
-import { OnboardingFlow } from './components/OnboardingFlow'
-import { GuidedTour } from './components/GuidedTour'
-import { CheckoutModal } from './components/CheckoutModal'
-import { AgeGate } from './components/AgeGate'
-import { AthleteProfileModal } from './components/AthleteProfileModal'
-import { CheckoutSavedModal, EventPlanModal } from './components/EventPlanModal'
-import { DialogShell } from './components/DialogShell'
-import { Dialog, Menu } from './components/overlays/OverlayPrimitives'
-import { AppIcon } from './components/AppIcon'
-import { AppErrorBoundary } from './components/AppErrorBoundary'
-import { LiquidNavigation } from './components/LiquidNavigation'
-import { ThemeControl } from './components/ThemeControl'
+import { OnboardingFlow } from '../components/onboarding/OnboardingFlow'
+import { GuidedTour } from '../components/onboarding/GuidedTour'
+import { CheckoutModal } from '../components/check-in/CheckoutModal'
+import { AgeGate } from '../components/onboarding/AgeGate'
+import { AthleteProfileModal } from '../components/account/AthleteProfileModal'
+import { CheckoutSavedModal, EventPlanModal } from '../components/check-in/EventPlanModal'
+import { DialogShell } from '../components/ui/DialogShell'
+import { Dialog, Menu } from '../components/ui/overlays/OverlayPrimitives'
+import { AppIcon } from '../components/ui/AppIcon'
+import { AppErrorBoundary } from '../components/ui/AppErrorBoundary'
+import { LiquidNavigation } from './navigation/NavigationBar'
+import { ThemeControl } from '../components/ui/ThemeControl'
 import {
   checkInDefaults,
   associations as initialAssociations,
   schedule as initialSchedule,
   todayLabel,
-} from './data/appData'
-import appLogo from './assets/athlete-reload-logo-transparent.png'
-import { loadStyles } from './styles/load'
+} from '../data/appData'
+import appLogo from '../assets/athlete-reload-logo-transparent.png'
+import { loadStyles } from '../styles/load'
 
 function loadStyledModule(styleName, moduleLoader) {
   return Promise.all([loadStyles(styleName), moduleLoader()]).then(([, module]) => module)
 }
 
 const viewLoaders = {
-  Home: () => loadStyledModule('today', () => import('./components/HomeView')),
-  History: () => loadStyledModule('progress', () => import('./components/HistoryView')),
-  Nutrition: () => loadStyledModule('fuel', () => import('./components/NutritionView')),
-  Recovery: () => loadStyledModule('recovery', () => import('./components/RecoveryView')),
-  Schedule: () => loadStyledModule('schedule', () => import('./components/ScheduleView')),
+  Home: () => loadStyledModule('today', () => import('../components/today/HomeView')),
+  History: () => loadStyledModule('progress', () => import('../components/trends/HistoryView')),
+  Nutrition: () => loadStyledModule('fuel', () => import('../components/today/NutritionView')),
+  Recovery: () => loadStyledModule('recovery', () => import('../components/body/RecoveryView')),
+  Schedule: () => loadStyledModule('schedule', () => import('../components/schedule/ScheduleView')),
 }
 let authGatePromise
 function loadAuthGate() {
-  authGatePromise ??= loadStyledModule('auth', () => import('./components/AuthGate'))
+  authGatePromise ??= loadStyledModule('auth', () => import('../components/auth/AuthGate'))
   return authGatePromise
 }
 const viewModules = Object.fromEntries(Object.entries(viewLoaders).map(([key, load]) => [key, { load, promise: null }]))
@@ -49,8 +49,8 @@ const HistoryView = lazy(() => loadView('History').then((module) => ({ default: 
 const NutritionView = lazy(() => loadView('Nutrition').then((module) => ({ default: module.NutritionView })))
 const RecoveryView = lazy(() => loadView('Recovery').then((module) => ({ default: module.RecoveryView })))
 const ScheduleView = lazy(() => loadView('Schedule').then((module) => ({ default: module.ScheduleView })))
-const CheckInView = lazy(() => loadStyledModule('checkIn', () => import('./components/CheckInView')).then((module) => ({ default: module.CheckInView })))
-const AccountPrivacyView = lazy(() => loadStyledModule('account', () => import('./components/AccountPrivacyView')).then((module) => ({ default: module.AccountPrivacyView })))
+const CheckInView = lazy(() => loadStyledModule('checkIn', () => import('../components/check-in/CheckInView')).then((module) => ({ default: module.CheckInView })))
+const AccountPrivacyView = lazy(() => loadStyledModule('account', () => import('../components/account/AccountPrivacyView')).then((module) => ({ default: module.AccountPrivacyView })))
 const AuthGate = lazy(() => loadAuthGate().then((module) => ({ default: module.AuthGate })))
 import {
   clearCheckIns,
@@ -87,33 +87,33 @@ import {
   saveTournamentWithGames,
   saveCheckInWithPainReports,
   saveCheckoutWithPainReports,
-} from './repositories'
-import { addWrittenGuidance } from './domain/recommendation/writtenGuidance'
-import { getAgeAccess } from './domain/age'
-import { getCheckoutRecommendation } from './domain/checkoutRecommendation'
-import { getActivityDemandProfile } from './domain/activityDemands'
-import { transitionPainIssue } from './domain/painLifecycle'
-import { buildDeterministicMobilityRoutine, normalizeRoutineType } from './domain/recovery/routineBuilder'
-import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from './domain/recovery/recoveryPlanIdentity'
-import { useAthleteSnapshotController } from './features/app/useAthleteSnapshotController'
-import { displayPreferenceDefaults, normalizeDisplayPreferences } from './lib/displayPreferences'
-import { applyTheme, persistTheme, readStoredTheme } from './lib/theme'
-import { hasSupabaseConfig, supabase } from './lib/supabaseClient'
-import { bodyPainAreas, getPainReportsFromMap, getPainReportsWithResolutions, getPrimaryPainArea, normalizePainMapScale } from './data/bodyPainMap'
-import { getRecommendation } from './utils/readiness'
-import { getAthleteInsights } from './domain/insights'
-import { getPersonalBaseline, getRollingBaselineRecords } from './utils/baselines'
-import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from './lib/nutrition'
-import { getSleepAlreadyLogged } from './domain/wellness/progressiveFlow'
-import { getHydrationResult } from './domain/nutrition/hydration'
-import { canPersistGuestState, clearUserStorage, loadSavedState, saveState } from './utils/storage'
-import { getEventDisplayName, isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from './utils/events'
-import { getCheckInPreparationContext } from './utils/eventFuelContext'
-import { fluidOuncesToMilliliters, inchesToCentimeters, poundsToKilograms } from './utils/units'
-import { showReminder } from './lib/reminders'
-import { shouldRestartStartupForAuthEvent, shouldShowStartupLoader } from './lib/startupFlow'
-import { clearAccountDrafts, clearDraft, loadDraft, saveDraft } from './utils/draftStorage'
-import { getRoutePreset } from './lib/motionPresets'
+} from '../repositories'
+import { addWrittenGuidance } from '../domain/recommendation/writtenGuidance'
+import { getAgeAccess } from '../domain/age'
+import { getCheckoutRecommendation } from '../domain/checkoutRecommendation'
+import { getActivityDemandProfile } from '../domain/activityDemands'
+import { transitionPainIssue } from '../domain/painLifecycle'
+import { buildDeterministicMobilityRoutine, normalizeRoutineType } from '../domain/recovery/routineBuilder'
+import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from '../domain/recovery/recoveryPlanIdentity'
+import { useAthleteSnapshotController } from './state/useAthleteSnapshotController'
+import { displayPreferenceDefaults, normalizeDisplayPreferences } from '../lib/displayPreferences'
+import { applyTheme, persistTheme, readStoredTheme } from '../lib/theme'
+import { hasSupabaseConfig, supabase } from '../lib/supabaseClient'
+import { bodyPainAreas, getPainReportsFromMap, getPainReportsWithResolutions, getPrimaryPainArea, normalizePainMapScale } from '../data/bodyPainMap'
+import { getRecommendation } from '../utils/readiness'
+import { getAthleteInsights } from '../domain/insights'
+import { getPersonalBaseline, getRollingBaselineRecords } from '../utils/baselines'
+import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../lib/nutrition'
+import { getSleepAlreadyLogged } from '../domain/wellness/progressiveFlow'
+import { getHydrationResult } from '../domain/nutrition/hydration'
+import { canPersistGuestState, clearUserStorage, loadSavedState, saveState } from '../utils/storage'
+import { getEventDisplayName, isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from '../utils/events'
+import { getCheckInPreparationContext } from '../utils/eventFuelContext'
+import { fluidOuncesToMilliliters, inchesToCentimeters, poundsToKilograms } from '../utils/units'
+import { showReminder } from '../lib/reminders'
+import { shouldRestartStartupForAuthEvent, shouldShowStartupLoader } from '../lib/startupFlow'
+import { clearAccountDrafts, clearDraft, loadDraft, saveDraft } from '../utils/draftStorage'
+import { getRoutePreset } from '../lib/motionPresets'
 
 const views = [
   {
