@@ -79,4 +79,4 @@ jobs:
         run: |
           npx gh-pages -d dist \
             -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            -u "github-actions[bot] <41898283+github-actions[bot]@users.noreply.github.com>"
+            -u "github-actions <41898283+github-actions@users.noreply.github.com>"
