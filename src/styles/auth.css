@@ -20,7 +20,6 @@ html:has(.au) body::before { display: none; }
 .au .auth-panel-heading { display: grid; gap: 4px; margin-bottom: 4px; text-align: center; }
 .au .auth-panel-heading h2 { font-size: clamp(1.5rem, 4.4vh, 2.6rem); letter-spacing: -.02em; line-height: 1.1; outline: none; text-transform: uppercase; }
 
-.au .au-step { color: rgba(11, 18, 27, .6); font-size: .78rem; }
 .au .au-step-email { overflow-wrap: anywhere; font-size: .86rem; }
 .au .au-field { display: grid; gap: clamp(4px, .8vh, 8px); color: var(--lp-navy); font-size: .84rem; font-weight: 550; }
 .au .au-field input { width: 100%; height: clamp(40px, 6.2vh, 52px); min-height: 0; border: 1px solid rgba(11, 18, 27, .18); border-radius: 14px; padding: 0 16px; background: #fffdf8; color: var(--lp-navy); font: 400 1rem var(--lp-font); }
@@ -31,6 +30,7 @@ html:has(.au) body::before { display: none; }
 .au-password .au-field { width: 100%; }
 
 .au .au-column .au-link { display: inline; min-width: 0; min-height: 0; border: 0; padding: 0; background: none; color: inherit; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.au-nowrap { white-space: nowrap; }
 .au .au-column .au-forgot { font-size: .84rem; }
 .au .au-check { display: flex; align-items: flex-start; gap: 10px; font-size: .78rem; line-height: 1.45; }
 .au .au-check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 1px 0 0; accent-color: var(--lp-navy); }
@@ -71,12 +71,12 @@ html:has(.au) body::before { display: none; }
   .au-brand span { display: none; }
 }
 
-/* Short and wide, such as a laptop or a phone on its side: email and password sit side by side. */
+/* Short and wide, such as a laptop or a phone on its side: sign-in email and password sit side by side. */
 @media (max-height: 760px) and (min-width: 640px) {
-  .au-column:has(.au-password) { width: min(680px, 100%); }
+  .au-column:has(.au-field + .au-password) { width: min(680px, 100%); }
   .au-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 14px; }
   .au-form > * { grid-column: 1 / -1; }
-  .au-form:has(.au-password) > :is(.au-field, .au-password) { grid-column: auto; }
+  .au-form:has(.au-field + .au-password) > :is(.au-field, .au-password) { grid-column: auto; }
   .au-submit, .au-social { width: min(400px, 100%); justify-self: center; }
 }
 

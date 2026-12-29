@@ -19,8 +19,9 @@ const brandIconBase = `${import.meta.env.BASE_URL}brand-icons/`
 const pendingLegalConsentKey = 'athlete-reload-pending-legal-consent'
 
 // Sign in and create account are their own views with their own address (#signin, #signup).
-// Creating an account has a second step (#signup-finish).
-const readAuthView = () => ({ '#signin': 'signin', '#signup': 'signup', '#signup-finish': 'signup' })[window.location.hash] ?? null
+// Creating an account is: email or provider, then password (email only), then the policies.
+const authViews = { '#signin': 'signin', '#signup': 'signup', '#signup-password': 'signup', '#signup-terms': 'signup' }
+const readAuthView = () => authViews[window.location.hash] ?? null
 const providerNames = { google: 'Google', discord: 'Discord', github: 'GitHub' }
 const pageUrl = () => `${window.location.pathname}${window.location.search}`
 
@@ -34,8 +35,10 @@ export function AuthGate({
 }) {
   const [mode, setMode] = useState(() => (initialMode === 'landing' && readAuthView()) || initialMode)
   const [authForm, setAuthForm] = useState(authDefaults)
-  // null on the first step, then 'password' or the chosen provider.
+  // null on the first page, then 'password' or 'terms'. The provider is null when signing up by email.
   const [signupStep, setSignupStep] = useState(null)
+  const [signupProvider, setSignupProvider] = useState(null)
+  const [verificationSent, setVerificationSent] = useState(false)
   const [authMessage, setAuthMessage] = useState('')
   const [emailNotice, setEmailNotice] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -68,6 +71,7 @@ export function AuthGate({
       if (!view) setLandingVisit((current) => current + 1)
       setMode(view ?? 'landing')
       setSignupStep(window.history.state?.signupStep ?? null)
+      setSignupProvider(window.history.state?.signupProvider ?? null)
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('popstate', syncView)
@@ -87,11 +91,10 @@ export function AuthGate({
     return () => window.clearTimeout(timer)
   }, [mode, step])
 
-  // A refresh on the second step loses what was typed, so start over at the first.
+  // A refresh on a later page loses what was typed, so start over at the first.
   useEffect(() => {
-    if (window.location.hash === '#signup-finish') {
-      const rest = { ...window.history.state, fromSignup: false, signupStep: null }
-      window.history.replaceState(rest, '', '#signup')
+    if (window.location.hash.startsWith('#signup-')) {
+      window.history.replaceState({ fromLanding: false }, '', '#signup')
     }
   }, [])
 
@@ -109,17 +112,20 @@ export function AuthGate({
     setMode(nextMode)
   }
 
-  function openSignupStep(nextStep) {
-    window.history.pushState({ ...window.history.state, fromSignup: true, signupStep: nextStep }, '', '#signup-finish')
+  function openSignupStep(nextStep, provider = null) {
+    const depth = (window.history.state?.depth ?? 0) + 1
+    window.history.pushState({ ...window.history.state, depth, signupProvider: provider, signupStep: nextStep }, '', `#signup-${nextStep}`)
     window.scrollTo({ top: 0 })
     setAuthMessage('')
+    setVerificationSent(false)
+    setSignupProvider(provider)
     setSignupStep(nextStep)
   }
 
   function returnToLanding() {
     // Going back keeps the history clean when the landing page is behind us.
     if (window.history.state?.fromLanding) {
-      window.history.go(step ? -2 : -1)
+      window.history.go(-1 - (window.history.state.depth ?? 0))
       return
     }
     window.history.replaceState(null, '', pageUrl())
@@ -355,24 +361,27 @@ export function AuthGate({
       return
     }
 
-    if (isSigningUp && step !== 'password') {
-      await signInWithProvider(step)
+    if (step === 'password') {
+      if (hasSupabaseConfig && !isStrongEnough(authForm.password)) {
+        setAuthMessage('Choose a stronger password before continuing.')
+        return
+      }
+      if (authForm.password !== authForm.confirmPassword) {
+        setAuthMessage('Passwords do not match.')
+        return
+      }
+      openSignupStep('terms')
       return
     }
 
-    if (isSigningUp && authForm.password !== authForm.confirmPassword) {
-      setAuthMessage('Passwords do not match.')
+    if (step === 'terms' && signupProvider) {
+      await signInWithProvider(signupProvider)
       return
     }
 
     if (!hasSupabaseConfig) {
       if (readAuthView()) window.history.replaceState(null, '', pageUrl())
       onDemoSession(authForm.email || 'demo@athletereload.local')
-      return
-    }
-
-    if (isSigningUp && !isStrongEnough(authForm.password)) {
-      setAuthMessage('Choose a stronger password before creating the account.')
       return
     }
 
@@ -411,6 +420,7 @@ export function AuthGate({
     }
 
     if (isSigningUp) {
+      setVerificationSent(true)
       showEmailNotice(
         'Confirm your email',
         'We sent a confirmation link to finish creating your Athlete Reload account.',
@@ -539,8 +549,8 @@ export function AuthGate({
     </label>
   )
 
-  const heading = !isSigningUp ? 'Sign in' : !step ? 'Create account' : step === 'password' ? 'Set a password' : 'Almost done'
-  const submitLabel = !isSigningUp ? 'Sign in' : !step ? 'Continue' : step === 'password' ? 'Create account' : `Continue with ${providerNames[step]}`
+  const heading = !isSigningUp ? 'Sign in' : !step ? 'Create account' : step === 'password' ? 'Set a password' : 'Terms and privacy'
+  const submitLabel = !isSigningUp ? 'Sign in' : step !== 'terms' ? 'Continue' : signupProvider ? `Continue with ${providerNames[signupProvider]}` : 'Create account'
 
   return (
     <m.div
@@ -552,12 +562,11 @@ export function AuthGate({
       <AuthShell backLabel={step ? 'Back' : 'Back to home'} onBack={step ? () => window.history.back() : returnToLanding} onHome={returnToLanding}>
         <form className="au-form" key={`${mode}-${step ?? 'start'}`} onSubmit={submitAuth}>
           <div className="auth-panel-heading">
-            {isSigningUp && <p className="au-step">Step {step ? 2 : 1} of 2</p>}
             <h2>{heading}</h2>
             {step === 'password' && <p className="au-step-email">{authForm.email}</p>}
           </div>
 
-          {(!step) && (
+          {!step && (
             <label className="au-field">
               Email
               <input
@@ -588,10 +597,10 @@ export function AuthGate({
             </>
           )}
 
-          {step && (
+          {step === 'terms' && (
             <label className="au-check">
               <input checked={authForm.legalConsent} onChange={(event) => updateAuthField('legalConsent', event.target.checked)} required type="checkbox" />
-              <span>I am at least 16 and agree to the <button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('privacy') }} type="button">Privacy Policy</button>, <button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('terms') }} type="button">Terms of Service</button>, <button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('medical') }} type="button">Medical Disclaimer</button>, and processing of the health and wellness information I choose to enter.</span>
+              <span>I am at least 16 and agree to the <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('privacy') }} type="button">Privacy Policy</button>,</span> <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('terms') }} type="button">Terms of Service</button>,</span> <span className="au-nowrap"><button className="au-link" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpenLegal('medical') }} type="button">Medical Disclaimer</button>,</span> and processing of the health and wellness information I choose to enter.</span>
             </label>
           )}
 
@@ -613,7 +622,7 @@ export function AuthGate({
                       aria-label={`Continue with ${label}`}
                       disabled={isSubmitting}
                       key={provider}
-                      onClick={() => (isSigningUp ? openSignupStep(provider) : signInWithProvider(provider))}
+                      onClick={() => (isSigningUp ? openSignupStep('terms', provider) : signInWithProvider(provider))}
                       type="button"
                     >
                       <img alt="" aria-hidden="true" src={`${brandIconBase}${provider}.svg`} />
@@ -632,7 +641,7 @@ export function AuthGate({
             </>
           )}
 
-          {step === 'password' && canResendVerification && (
+          {step === 'terms' && verificationSent && canResendVerification && (
             <button className="au-link au-resend" onClick={resendVerification} type="button">Resend verification email</button>
           )}
         </form>
