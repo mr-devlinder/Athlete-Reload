@@ -1,8 +1,8 @@
+import { AppIcon } from './AppIcon'
 import { useEffect, useMemo, useState } from 'react'
 import { Slider } from './FormControls'
 import { bodyPainAreas, createEmptyPainMap } from '../data/bodyPainMap'
 import { estimatePlannedMinutes } from '../utils/events'
-import { VoiceDraftButton } from './VoiceDraftButton'
 import { DialogShell } from './DialogShell'
 import { clearDraft, loadDraft, saveDraft as saveScopedDraft } from '../utils/draftStorage'
 import { BodyPainMap } from './BodyPainMap'
@@ -90,7 +90,6 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
             <section className="checkout-step checkout-first-step">
               <div className="checkout-step-heading"><span>START</span><div><h2>How did the event go?</h2><p>Choose the closest match. The next questions adapt to it.</p></div></div>
               <ChoiceGrid options={participationLevels} value={draft.participation} onChange={(value) => { updateDraft('participation', value); if (value === 'Did not participate') updateDraft('actualMinutes', 0) }} />
-              <div className="checkout-voice-shortcut"><span>Want to say it instead?</span><VoiceDraftButton logType="post_checkout" onApply={(voiceDraft) => Object.entries(voiceDraft).forEach(([field, value]) => { if (value !== null && field !== 'notes') updateDraft(field, value) })} /></div>
               {draft.participation && draft.participation !== 'Did not participate' && <div className="progressive-branch checkout-effort-branch">
                 <Slider label={questionSchema.durationLabel} min={0} max={durationMax} step={5} lowLabel="0 min" highLabel={`${durationMax}+ min`} formatValue={(value) => `${value} min`} value={draft.actualMinutes} onChange={(value) => updateDraft('actualMinutes', value)} />
                 {questionSchema.showRpe && <Slider label="How hard did it feel?" min={0} max={10} lowLabel="0 · Rest" highLabel="10 · Max effort" formatValue={(value) => `${value} · ${getRpeDescription(value)}`} value={draft.difficulty} onChange={(value) => updateDraft('difficulty', value)} />}
@@ -147,7 +146,7 @@ function getCheckoutProgress(draft, flowState, schema) {
 
 function CheckoutComparison({ checkout, event, onEdit, onOpenRecovery }) {
   return <div className="checkout-complete-summary">
-    <div className="checkout-complete-mark">✓</div>
+    <div className="checkout-complete-mark"><AppIcon name="check" size={22} /></div>
     <div><span>Checkout complete</span><h2>{event.title || event.type} is closed out.</h2><p>{checkout.actualMinutes ?? 0} minutes · {checkout.participation === 'Full' ? 'Completed normally' : checkout.participation} · {checkout.difficulty ?? 0}/10 effort</p></div>
     <div className="checkout-complete-actions"><button className="primary-button" onClick={onOpenRecovery} type="button">Open Recovery</button><button className="secondary-button" onClick={onEdit} type="button">Edit checkout</button></div>
   </div>

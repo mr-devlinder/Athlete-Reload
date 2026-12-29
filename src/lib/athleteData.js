@@ -187,8 +187,8 @@ function fromCheckInRow(row) {
     recoveryActions: row.recovery_actions ?? [],
     score: row.score,
     session: row.session_type,
-    sleep: Number(row.sleep),
-    sleepQuality: normalizeFivePointValue(row.sleep_quality, 5),
+    sleep: row.sleep == null ? null : Number(row.sleep),
+    sleepQuality: normalizeFivePointValue(row.sleep_quality, null),
     soreness: normalizeFivePointValue(row.soreness, 0),
     stress: row.stress == null ? null : normalizeStressValue(row.stress),
     yesterdayLoad: row.yesterday_load,
@@ -225,8 +225,8 @@ function toCheckInRow(checkIn, recommendation) {
     score: Number.isFinite(Number(recommendation.score)) ? Math.round(Number(recommendation.score)) : null,
     session_title: checkIn.eventTitle ?? checkIn.session,
     session_type: checkIn.session,
-    sleep: checkIn.sleep,
-    sleep_quality: normalizeFivePointValue(checkIn.sleepQuality, 5),
+    sleep: checkIn.sleep ?? null,
+    sleep_quality: normalizeFivePointValue(checkIn.sleepQuality, null),
     soreness: normalizeFivePointValue(checkIn.soreness, 0),
     stress: checkIn.stress == null ? null : String(checkIn.stress),
     yesterday_load: checkIn.yesterdayLoad,
@@ -363,12 +363,10 @@ function fromAthleteProfileRow(row) {
   return {
     age: calculateAge(row.date_of_birth) ?? row.age_years ?? null,
     ageVerifiedAt: row.age_verified_at ?? null,
-    physiologySex: row.biological_sex ?? '',
     dateOfBirth: row.date_of_birth ?? '',
     displayName: row.display_name ?? '',
     dominantSide: row.dominant_side ?? 'Right',
     dietaryPreferences: row.dietary_preferences ?? [],
-    genderIdentity: row.gender_identity ?? '',
     goals: row.goals ?? [],
     heightCm: Number(row.height_cm ?? inchesToCentimeters(row.height_inches)) || null,
     onboardingCompleted: Boolean(row.onboarding_completed),
@@ -381,16 +379,15 @@ function fromAthleteProfileRow(row) {
   }
 }
 
-function toAthleteProfileRow(profile) {
+// Biological sex is stored in athlete_physiology_profiles, not here.
+export function toAthleteProfileRow(profile) {
   return {
     age_years: calculateAge(profile.dateOfBirth) ?? (profile.age ? Number(profile.age) : null),
     age_verified_at: profile.dateOfBirth ? (profile.ageVerifiedAt ?? new Date().toISOString()) : null,
-    biological_sex: profile.physiologySex ?? profile.biologicalSex ?? '',
     date_of_birth: profile.dateOfBirth || null,
     display_name: profile.displayName ?? '',
     dominant_side: profile.dominantSide ?? 'Right',
     dietary_preferences: profile.dietaryPreferences ?? [],
-    gender_identity: profile.genderIdentity ?? '',
     goals: profile.goals ?? [],
     height_cm: profile.heightCm === '' ? null : Number(profile.heightCm) || null,
     onboarding_completed: Boolean(profile.onboardingCompleted),

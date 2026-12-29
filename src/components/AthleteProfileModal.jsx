@@ -136,28 +136,17 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
               <option>Both / unsure</option>
             </select>
           </label>}
-          <div className="onboarding-two-col">
-            <label className="select-field">
-              Gender identity (optional)
-              <select value={draft.genderIdentity ?? ''} onChange={(event) => setDraft((current) => ({ ...current, genderIdentity: event.target.value }))}>
-                <option value="">Prefer not to say</option>
-                <option>Female</option>
-                <option>Male</option>
-                <option>Nonbinary</option>
-                <option>Self-described</option>
-              </select>
-            </label>
-            <label className="select-field">
-              Physiology used for energy estimates (optional)
-              <select value={draft.physiologySex ?? draft.biologicalSex ?? ''} onChange={(event) => setDraft((current) => ({ ...current, physiologySex: event.target.value }))}>
-                <option value="">Prefer not to say</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="intersex">Intersex</option>
-                <option value="not_listed">Not listed</option>
-              </select>
-            </label>
-          </div>
+          <label className="select-field">
+            Biological sex (optional)
+            <small className="field-description">Only used to estimate how much energy you need.</small>
+            <select value={draft.physiologySex ?? draft.biologicalSex ?? ''} onChange={(event) => setDraft((current) => ({ ...current, physiologySex: event.target.value }))}>
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="intersex">Intersex</option>
+              <option value="not_listed">Not listed</option>
+            </select>
+          </label>
           <ProfileMeasurements profile={draft} onChange={(field, value) => setDraft((current) => ({ ...current, [field]: value }))} />
           <label className="select-field">
             Date of birth

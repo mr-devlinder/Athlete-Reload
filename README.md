@@ -9,7 +9,7 @@ It is designed to support better conversations with coaches, parents, athletic t
 - Event-based check-ins and checkouts
 - Month, week, and list schedule views with recurring events and calendar export
 - Tournament builder with individual games, turnaround visibility, and accumulated workload
-- AI-assisted preparation and recovery guidance based on the athlete's event, history, sport, and reported symptoms
+- Rule-based preparation and recovery guidance based on the athlete's event, history, sport, and reported symptoms
 - Body pain map with per-area reporting and a pain-issue tracker
 - Daily hydration and nutrition context
 - Recovery routines with timers, reps, pain-aware substitutions, completion feedback, saved favorites, and replay
@@ -44,7 +44,9 @@ VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Never put a Supabase service-role key, Gemini key, or any other server secret in this frontend project. AI requests are handled by the Supabase Edge Function at `supabase/functions/generate-recommendation`.
+Never put a Supabase service-role key or any other server secret in this frontend project.
+
+Guidance comes from fixed rules in `src/domain/recommendation/writtenGuidance.js`. No AI provider is used. `supabase/functions/generate-recommendation` only refuses requests from older cached copies of the app.
 
 ## Supabase
 

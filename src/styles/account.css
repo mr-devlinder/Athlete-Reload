@@ -32,7 +32,7 @@
 
 .settings-message {
   padding: 12px 14px;
-  border: 1px solid rgba(239,73,61,.24);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 24%, transparent);
   border-radius: 14px;
   background: var(--ar-color-accent-soft);
   color: var(--ui-ink);
@@ -80,7 +80,7 @@
 .settings-sidebar button.active,
 .settings-sidebar button:hover {
   background: var(--ar-color-accent-soft);
-  color: #ff7167;
+  color: var(--ui-accent);
 }
 
 .settings-panel[hidden] {
@@ -121,7 +121,7 @@
 }
 
 .settings-panel-heading > div > span {
-  color: #ff7167;
+  color: var(--ui-accent);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -137,8 +137,7 @@
 }
 
 .settings-form,
-.mfa-setup,
-.settings-toggles {
+.mfa-setup {
   display: grid;
   gap: 12px;
 }
@@ -267,7 +266,7 @@
   height: 22px;
   border-radius: 7px;
   background: var(--ar-color-accent-soft);
-  color: #ff7167;
+  color: var(--ui-accent);
   font-size: 13px;
   font-weight: 900;
 }
@@ -276,7 +275,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #247554;
+  color: var(--ui-positive);
   font-size: 12px;
   font-weight: 850;
 }
@@ -285,8 +284,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #35a573;
-  box-shadow: 0 0 0 3px rgba(53, 165, 115, 0.12);
+  background: var(--ui-positive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-shadow-color) 12%, transparent);
 }
 
 .delete-account-modal {
@@ -321,7 +320,7 @@
   width: min(210px, 100%);
   padding: 10px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 .mfa-setup p {
@@ -337,17 +336,12 @@
   overflow-y: auto;
 }
 
-.modal-backdrop.athlete-profile-backdrop {
-  place-items: start center;
-  touch-action: pan-y;
-}
-
 .athlete-profile-modal > .schedule-header {
   position: sticky;
   top: -20px;
   z-index: 2;
   padding-block: 20px 10px;
-  background: rgba(19,20,20,.96);
+  background: color-mix(in srgb, var(--ui-surface) 96%, transparent);
 }
 
 .athlete-profile-modal .settings-form {
@@ -376,12 +370,6 @@
 
 .sensitive-row .select-field {
   flex: 1;
-}
-
-.danger-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .settings-page > .secondary-button { justify-self: start; width: auto; }

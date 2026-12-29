@@ -17,14 +17,5 @@ export default defineConfig(({ mode }) => {
     test: {
       exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     },
-    server: {
-      proxy: {
-        '/local-functions': {
-          target: env.VITE_SUPABASE_URL,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/local-functions/, '/functions/v1'),
-        },
-      },
-    },
   }
 })

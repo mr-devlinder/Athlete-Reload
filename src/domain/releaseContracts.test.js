@@ -32,11 +32,9 @@ describe('release security contracts', () => {
     expect(migration).toContain('revoke all on public.recommendation_feedback, public.recovery_responses from anon')
   })
 
-  it('requires an authenticated recommendation request and does not use wildcard CORS', () => {
-    expect(recommendationFunction).toContain("authorization.startsWith('Bearer ')")
-    expect(recommendationFunction).toContain('/auth/v1/user')
+  it('never reads check-ins or calls a model from the retired guidance endpoint', () => {
+    expect(recommendationFunction).toContain('status: 410')
+    expect(recommendationFunction).not.toMatch(/fetch\(|request\.(json|text)\(|API_KEY/)
     expect(recommendationFunction).not.toContain("'Access-Control-Allow-Origin': '*'")
-    expect(recommendationFunction).toContain('validateAndGuardPlan')
-    expect(recommendationFunction).toContain('buildDeterministicPlan')
   })
 })

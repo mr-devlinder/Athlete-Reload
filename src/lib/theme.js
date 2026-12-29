@@ -40,6 +40,6 @@ export function applyTheme(preference, { documentRef = globalThis.document } = {
   }
 
   const themeMeta = documentRef?.querySelector?.('meta[name="theme-color"]')
-  themeMeta?.setAttribute('content', resolved === 'dark' ? '#090a09' : '#f4f1ea')
+  themeMeta?.setAttribute('content', resolved === 'dark' ? '#0b121b' : '#f7f3ea')
   return resolved
 }
