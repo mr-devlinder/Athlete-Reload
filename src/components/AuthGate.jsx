@@ -526,7 +526,7 @@ export function AuthGate({
             {!isSigningUp && <button className="au-link au-forgot" onClick={startPasswordReset} type="button">Forgot password?</button>}
           </div>
 
-          {isSigningUp && <PasswordStrength strength={passwordStrength} />}
+          {isSigningUp && authForm.password && <PasswordStrength strength={passwordStrength} />}
 
           {isSigningUp && (
             <label className="au-check">

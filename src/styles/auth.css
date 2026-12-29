@@ -8,46 +8,47 @@ html:has(.au) body::before { display: none; }
 .au button:disabled { cursor: not-allowed; opacity: .55; }
 .au :is(h1, h2, p) { margin: 0; font-family: var(--lp-font); font-weight: 400; }
 
-.au > header { padding: calc(24px + var(--lp-safe-top)) clamp(20px, 4vw, 56px) 0; }
-.au .au-brand { display: flex; width: max-content; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: inherit; font-size: .95rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+/* Sizes follow the screen height so creating an account fits without scrolling. */
+.au > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(clamp(8px, 2.4vh, 24px) + var(--lp-safe-top)) clamp(16px, 4vw, 56px) 0; }
+.au .au-brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: inherit; font-size: .95rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
 .au-brand img { width: 30px; height: 30px; border-radius: 50%; }
+.au .au-back { display: flex; min-height: 40px; flex: none; align-items: center; gap: 8px; border: 0; padding: 0; background: none; color: inherit; font-size: .86rem; }
 
-.au-main { display: grid; place-items: center; padding: 32px 20px calc(56px + env(safe-area-inset-bottom, 0px)); }
-.au-column { display: grid; width: min(400px, 100%); gap: 20px; }
-.au .au-back { display: flex; width: max-content; min-height: 44px; justify-self: center; align-items: center; gap: 8px; border: 0; padding: 0 8px; background: none; color: inherit; font-size: .88rem; }
-.au-form { display: grid; gap: 18px; }
+.au-main { display: grid; place-items: center; padding: clamp(8px, 2vh, 32px) 20px calc(clamp(10px, 3vh, 48px) + env(safe-area-inset-bottom, 0px)); }
+.au-column { width: min(400px, 100%); }
+.au-form { display: grid; gap: clamp(8px, 1.7vh, 18px); }
 .au .auth-panel-heading { text-align: center; }
-.au .auth-panel-heading h2 { margin-bottom: 8px; font-size: clamp(2rem, 3.4vw, 2.8rem); letter-spacing: -.02em; line-height: 1.1; outline: none; text-transform: uppercase; }
+.au .auth-panel-heading h2 { font-size: clamp(1.5rem, 4.4vh, 2.6rem); letter-spacing: -.02em; line-height: 1.1; outline: none; text-transform: uppercase; }
 
-.au .au-field { display: grid; gap: 8px; color: var(--lp-navy); font-size: .86rem; font-weight: 550; }
-.au .au-field input { width: 100%; min-height: 52px; border: 1px solid rgba(11, 18, 27, .18); border-radius: 14px; padding: 0 16px; background: #fffdf8; color: var(--lp-navy); font: 400 1rem var(--lp-font); }
+.au .au-field { display: grid; gap: clamp(4px, .8vh, 8px); color: var(--lp-navy); font-size: .84rem; font-weight: 550; }
+.au .au-field input { width: 100%; height: clamp(40px, 6.2vh, 52px); min-height: 0; border: 1px solid rgba(11, 18, 27, .18); border-radius: 14px; padding: 0 16px; background: #fffdf8; color: var(--lp-navy); font: 400 1rem var(--lp-font); }
 .au .au-field input::placeholder { color: rgba(11, 18, 27, .42); }
 .au .au-field input:focus { border-color: var(--lp-navy); }
 .au :is(input, button):focus-visible, .au-dialog button:focus-visible { outline: 2px solid #2f6fb3; outline-offset: 3px; }
-.au-password { display: grid; justify-items: end; gap: 10px; }
+.au-password { display: grid; justify-items: end; gap: 8px; }
 .au-password .au-field { width: 100%; }
 
-.au .au-link, .au .au-check .au-link { display: inline; min-width: 0; min-height: 0; border: 0; padding: 0; background: none; color: inherit; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
-.au .au-forgot { font-size: .84rem; }
-.au .au-check { display: flex; align-items: flex-start; gap: 12px; font-size: .82rem; line-height: 1.55; }
+.au .au-column .au-link { display: inline; min-width: 0; min-height: 0; border: 0; padding: 0; background: none; color: inherit; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.au .au-column .au-forgot { font-size: .84rem; }
+.au .au-check { display: flex; align-items: flex-start; gap: 10px; font-size: .78rem; line-height: 1.45; }
 .au .au-check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 1px 0 0; accent-color: var(--lp-navy); }
-.au .password-strength { display: grid; gap: 8px; }
+.au .password-strength { display: grid; gap: 4px; }
 .password-strength > span { height: 4px; overflow: hidden; border-radius: 4px; background: rgba(11, 18, 27, .12); }
 .password-strength i { display: block; height: 100%; background: var(--lp-navy); transition: width .2s ease; }
-.au .password-strength p { color: rgba(11, 18, 27, .62); font-size: .78rem; line-height: 1.45; }
-.au-message { border-radius: 14px; padding: 13px 16px; background: var(--lp-cream); font-size: .86rem; line-height: 1.5; }
-.au-note { color: rgba(11, 18, 27, .62); font-size: .78rem; text-align: center; }
-.au-submit { width: 100%; min-height: 52px; }
+.au .password-strength p { color: rgba(11, 18, 27, .62); font-size: .75rem; line-height: 1.35; }
+.au-message { border-radius: 14px; padding: 10px 14px; background: var(--lp-cream); font-size: .82rem; line-height: 1.45; }
+.au-note { color: rgba(11, 18, 27, .62); font-size: .75rem; line-height: 1.35; text-align: center; }
+.au-submit { width: 100%; min-height: clamp(42px, 6.2vh, 52px); }
 
-.au-social { display: grid; gap: 14px; }
-.au-social > span { display: flex; align-items: center; gap: 12px; color: rgba(11, 18, 27, .6); font-size: .8rem; }
+.au-social { display: grid; gap: clamp(6px, 1.4vh, 14px); }
+.au-social > span { display: flex; align-items: center; gap: 12px; color: rgba(11, 18, 27, .6); font-size: .76rem; line-height: 1.2; }
 .au-social > span::before, .au-social > span::after { height: 1px; flex: 1; background: rgba(11, 18, 27, .14); content: ''; }
 .au-social > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.au .au-social button { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(11, 18, 27, .18); border-radius: 999px; padding: 0 8px; background: transparent; color: inherit; font-size: .86rem; }
+.au .au-social button { display: flex; height: clamp(40px, 5.6vh, 48px); min-height: 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(11, 18, 27, .18); border-radius: 999px; padding: 0 8px; background: transparent; color: inherit; font-size: .84rem; }
 .au .au-social button:hover { background: #fffdf8; }
 .au-social img { width: 18px; height: 18px; }
-.au .au-switch { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px; margin-top: 4px; font-size: .88rem; }
-.au .au-resend { justify-self: center; font-size: .84rem; }
+.au .au-switch { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; font-size: .86rem; }
+.au .au-column .au-resend { justify-self: center; font-size: .82rem; }
 
 .au-backdrop { position: fixed; z-index: 3100; inset: 0; display: grid; overflow: auto; place-items: center; padding: 20px; background: rgba(11, 18, 27, .76); backdrop-filter: blur(8px); }
 .au-dialog { position: relative; display: grid; width: min(440px, 100%); justify-items: center; gap: 14px; border-radius: 24px; padding: 44px 28px 28px; background: var(--lp-paper); color: var(--lp-navy); font-family: var(--lp-font); text-align: center; }
@@ -60,11 +61,29 @@ html:has(.au) body::before { display: none; }
 .auth-switch { border: 0; padding: 0; background: transparent; color: var(--ui-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 480px) {
-  .au > header { padding-top: calc(18px + var(--lp-safe-top)); }
-  .au .au-brand { font-size: .74rem; }
-  .au-main { place-items: start center; padding-top: 24px; }
-  .au-column { gap: 12px; }
-  .au-password { gap: 0; }
+  .au .au-brand { gap: 8px; font-size: .72rem; letter-spacing: .08em; }
+  .au-main { place-items: start center; }
+}
+
+@media (max-width: 340px) {
+  .au-brand span { display: none; }
+}
+
+/* Short and wide, such as a laptop or a phone on its side: email and password sit side by side. */
+@media (max-height: 760px) and (min-width: 640px) {
+  .au-column { width: min(680px, 100%); }
+  .au-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 14px; }
+  .au-form > * { grid-column: 1 / -1; }
+  .au-form:has(.au-password) > :is(.au-field, .au-password) { grid-column: auto; }
+  .au-submit, .au-social { width: min(400px, 100%); justify-self: center; }
+}
+
+@media (max-height: 430px) {
+  .au > header { padding-top: calc(4px + var(--lp-safe-top)); }
+  .au-main { padding-top: 0; padding-bottom: 6px; }
+  .au-form { gap: 6px; }
+  .au-social > span { display: none; }
+  .au-note { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
