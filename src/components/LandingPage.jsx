@@ -119,6 +119,16 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
     if (!returningFromAuth) window.scrollTo({ top: 0 })
   }, [returningFromAuth])
 
+  // Tint the phone's browser bar to match the page. The first theme-color tag wins,
+  // so this overrides the app theme's tag only while the landing page is open.
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.content = '#0b121b'
+    document.head.prepend(meta)
+    return () => meta.remove()
+  }, [])
+
   function navigate(event, id) {
     event.preventDefault()
     setMenuOpen(false)
@@ -149,7 +159,7 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
           <div className="lp-hero-media">
             <div className="lp-hero-frame">
               <picture>
-                <source media="(max-width: 760px)" srcSet={runnerTall} />
+                <source media="(max-width: 760px), (max-width: 1100px) and (orientation: portrait)" srcSet={runnerTall} />
                 <img alt="A trail runner on a mountain ridge at dusk" fetchPriority="high" src={runnerWide} />
               </picture>
               <div aria-hidden="true" className="lp-callout">

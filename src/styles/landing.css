@@ -1,4 +1,10 @@
+/* The public page is full bleed: drop the signed-in shell's padding and paper background. */
+.app-shell:has(.landing-site) { padding: 0; }
+html:has(.landing-site), html:has(.landing-site) body { background: #0b121b; }
+html:has(.landing-site) body::before { display: none; }
+
 .landing-site {
+  --lp-safe-top: env(safe-area-inset-top, 0px);
   --lp-navy: #0b121b;
   --lp-navy-raised: #131d2b;
   --lp-cream: #f3e7cb;
@@ -33,9 +39,9 @@
   left: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  height: 80px;
+  height: calc(80px + var(--lp-safe-top));
   align-items: center;
-  padding: 0 var(--lp-gutter);
+  padding: var(--lp-safe-top) var(--lp-gutter) 0;
   border-bottom: 1px solid transparent;
   color: var(--lp-header-ink);
   transition: background-color .3s ease, border-color .3s ease, color .3s ease;
@@ -68,7 +74,8 @@
 .lp-hero-frame { position: absolute; top: 0; right: 0; width: max(150cqh, 70cqw); aspect-ratio: 3 / 2; -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%); mask-image: linear-gradient(90deg, transparent, #000 28%); }
 .lp-hero-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lp-hero-media::after { position: absolute; inset: 0; background: linear-gradient(90deg, var(--lp-navy) 4%, rgba(11, 18, 27, .78) 30%, rgba(11, 18, 27, 0) 58%), linear-gradient(0deg, var(--lp-navy), rgba(11, 18, 27, 0) 28%), linear-gradient(180deg, var(--lp-navy), rgba(11, 18, 27, 0) 9%); content: ''; }
-.lp-callout { position: absolute; z-index: 1; top: 17%; left: 60%; width: 12%; height: 11%; }
+/* Positions are percentages of the photo: the dot sits on his chest, the label clear of his face. */
+.lp-callout { position: absolute; z-index: 1; top: 13%; left: 58%; width: 14%; height: 14%; }
 .lp-callout svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lp-callout line { stroke: var(--lp-white); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .lp-callout > i { position: absolute; bottom: 0; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--lp-white); transform: translate(-50%, 50%); }
@@ -158,23 +165,15 @@
 }
 
 @media (max-width: 760px) {
-  .lp-header { grid-template-columns: 1fr auto auto; height: 68px; gap: 8px; padding: 0 16px; }
+  .lp-header { grid-template-columns: 1fr auto auto; height: calc(68px + var(--lp-safe-top)); gap: 8px; padding: var(--lp-safe-top) 16px 0; }
   .lp-brand { gap: 8px; font-size: .72rem; }
   .lp-signin { display: none; }
   .lp-pill--header { min-height: 40px; padding: 0 16px; }
   .lp-menu-button { display: grid; grid-column: 3; grid-row: 1; width: 40px; height: 40px; place-items: center; border: 0; background: transparent; color: inherit; }
   .lp-header-actions { grid-column: 2; grid-row: 1; }
-  .lp-nav { position: absolute; top: 68px; right: 0; left: 0; display: none; flex-direction: column; align-items: flex-start; gap: 22px; padding: 24px 20px; background: var(--lp-navy); color: var(--lp-white); }
+  .lp-nav { position: absolute; top: calc(68px + var(--lp-safe-top)); right: 0; left: 0; display: none; flex-direction: column; align-items: flex-start; gap: 22px; padding: 24px 20px; background: var(--lp-navy); color: var(--lp-white); }
   .lp-nav.is-open { display: flex; }
   .lp-nav-signin { display: block; border: 0; padding: 0; background: transparent; color: inherit; }
-  .lp-hero { height: auto; min-height: max(720px, 100svh); align-items: end; padding: 68px 20px 36px; }
-  .lp-hero-media { inset: 68px 0 0; }
-  .lp-hero-frame { right: auto; left: 50%; width: max(100cqw, 66.67cqh); aspect-ratio: 2 / 3; transform: translateX(-58%); -webkit-mask-image: none; mask-image: none; }
-  .lp-hero-media::after { background: linear-gradient(0deg, var(--lp-navy) 12%, rgba(11, 18, 27, .7) 36%, rgba(11, 18, 27, 0) 60%); }
-  .lp-callout { top: 30%; left: 63%; width: 8%; height: 7%; }
-  .lp-callout p { right: -40px; left: auto; top: -52px; }
-  .lp-hero-copy h1 { font-size: clamp(2.9rem, 13vw, 4.6rem); }
-  .lp-hero-copy .lp-actions { margin-top: 32px; }
   .lp-section { padding-right: 20px; padding-left: 20px; }
   .lp-overview { padding-bottom: 0; }
   .lp-stack { gap: 56px; margin-top: 44px !important; }
@@ -187,6 +186,34 @@
   .lp-tile { padding: 22px; }
   .lp-footer { padding-right: 20px; padding-left: 20px; }
   .lp-footer-meta > span { width: 100%; }
+}
+
+/* Phones and portrait tablets use the tall photo with the headline underneath him. */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  .lp-hero { height: auto; min-height: max(720px, 100svh); align-items: end; padding: calc(68px + var(--lp-safe-top)) 20px 36px; }
+  .lp-hero-media { inset: calc(68px + var(--lp-safe-top)) 0 0; }
+  .lp-hero-frame { --w: max(100cqw, 66.67cqh); right: auto; left: max(100cqw - var(--w), min(0px, 50cqw - .58 * var(--w))); width: var(--w); aspect-ratio: 2 / 3; -webkit-mask-image: none; mask-image: none; }
+  .lp-hero-media::after { background: linear-gradient(0deg, var(--lp-navy) 12%, rgba(11, 18, 27, .7) 36%, rgba(11, 18, 27, 0) 60%); }
+  .lp-callout { top: 31%; left: 64%; width: 12%; height: 10%; }
+  .lp-callout p { top: auto; bottom: 100%; transform: translateX(-50%); }
+  .lp-hero-copy h1 { font-size: clamp(2.9rem, 13vw, 4.6rem); }
+  .lp-hero-copy .lp-actions { margin-top: 32px; }
+}
+
+@media (max-width: 400px) {
+  .lp-brand { letter-spacing: .06em; }
+}
+
+@media (max-width: 359px) {
+  .lp-brand span { display: none; }
+}
+
+/* Sideways phones: keep the headline and both buttons on the first screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lp-hero { height: max(380px, 100svh); padding-bottom: 16px; }
+  .lp-hero-copy h1 { font-size: 2.6rem; }
+  .lp-hero-copy p { margin-top: 10px; font-size: 2rem; }
+  .lp-hero-copy .lp-actions { margin-top: 22px; }
 }
 
 /* Too short to pin a whole card: let the cards scroll normally. */
