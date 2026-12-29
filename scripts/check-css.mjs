@@ -19,11 +19,11 @@ const jsxClasses = new Set()
 const dynamicClasses = []
 const architectureErrors = []
 const styleEntry = normalize(join('src', 'styles', 'app.css'))
-const workflowEntry = normalize(join('src', 'styles', 'ui.css'))
+const uiEntry = normalize(join('src', 'styles', 'ui.css'))
 const styleLoader = normalize(join('src', 'styles', 'load.js'))
 const deprecatedNamePattern = /(?:rework|redesign|foundation|semantics|final)/i
 
-const styleEntries = [styleEntry, workflowEntry]
+const styleEntries = [styleEntry, uiEntry]
 const ownedStyles = new Set(styleEntries.map((file) => normalize(resolve(file))))
 for (const entry of styleEntries) {
   const source = await readFile(entry, 'utf8')
