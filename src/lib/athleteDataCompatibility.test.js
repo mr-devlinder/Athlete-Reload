@@ -3,12 +3,20 @@ import {
   isCheckoutAtomicWritePermissionError,
   isMissingAtomicWriteRpc,
   isUnreleasedScheduleColumnError,
+  toAthleteProfileRow,
   withoutUnknownCheckInFields,
   withoutUnknownCheckoutFields,
   withoutUnreleasedScheduleColumns,
 } from './athleteData'
 
 describe('deployed-schema compatibility', () => {
+  it('only sends profile columns that exist, so onboarding can save', () => {
+    const migrations = import.meta.glob('../../supabase/migrations/*.sql', { eager: true, import: 'default', query: '?raw' })
+    const statements = Object.values(migrations).join('\n').split(';').filter((sql) => /(create|alter) table (if not exists )?public\.athlete_profiles\b/i.test(sql)).join('\n')
+    const missing = Object.keys(toAthleteProfileRow({ physiologySex: 'male' })).filter((column) => !new RegExp(`\\b${column}\\b`).test(statements))
+    expect(missing).toEqual([])
+  })
+
   it('retries schedule writes only for known unreleased columns', () => {
     expect(isUnreleasedScheduleColumnError({ code: 'PGRST204', message: "Could not find the 'event_subtype' column in the schema cache" })).toBe(true)
     expect(isUnreleasedScheduleColumnError({ code: '42501', message: 'permission denied' })).toBe(false)
