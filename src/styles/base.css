@@ -3,8 +3,8 @@
 :root {
   font-family: var(--ar-font-ui, "Instrument Sans Variable", "Segoe UI Variable Text", sans-serif);
   font-size: 16px;
-  color: var(--ui-ink, #171713);
-  background: var(--ui-canvas, #f4f1e9);
+  color: var(--ui-ink);
+  background: var(--ui-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -35,8 +35,8 @@ body {
   margin: 0;
   overflow-x: clip;
   overscroll-behavior-x: none;
-  background: var(--ui-canvas, #f4f1e9);
-  color: var(--ui-ink, #171713);
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
   transition: background-color .25s ease, color .25s ease;
 }
 
@@ -55,7 +55,7 @@ body::before {
 
 ::selection {
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-on-accent);
 }
 
 a {

@@ -33,6 +33,6 @@ describe('theme preferences', () => {
     expect(resolved).toBe('dark')
     expect(root.dataset.theme).toBe('dark')
     expect(root.dataset.themePreference).toBe('dark')
-    expect(attributes.get('content')).toBe('#090a09')
+    expect(attributes.get('content')).toBe('#0b121b')
   })
 })

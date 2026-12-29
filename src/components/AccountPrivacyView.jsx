@@ -16,7 +16,6 @@ export function AccountPrivacyView({
   dailyWellness,
   history,
   nutritionHistory = [],
-  onUpdateAiPersonalizationPreference,
   onUpdateDisplayPreference,
   onOpenAthleteProfile,
   onOpenLegal,
@@ -614,7 +613,7 @@ export function AccountPrivacyView({
 
         <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'preferences'}>
           <h2>Event reminders</h2>
-          <p className="settings-copy">When Athlete Reload is open, you can receive browser reminders to check in before an event and complete checkout after it starts. Your browser may still need its own notification permission.</p>
+          <p className="settings-copy">When Athlete Reload is open, you can receive browser reminders to check in before an event and complete checkout after it starts. Your browser may still need its own notification permission, and Android browsers do not support these reminders yet.</p>
           <label className="settings-toggle">
             <input checked={Boolean(preferences.remindersEnabled)} onChange={(event) => onUpdateReminderPreference?.(event.target.checked)} type="checkbox" />
             <span>Enable event reminders</span>
@@ -630,17 +629,8 @@ export function AccountPrivacyView({
         </article>
 
         <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'preferences'}>
-            <h2>Guidance personalization</h2>
-            <p className="settings-copy">When enabled, personalized guidance may use your profile, prior training, pain, recovery, and nutrition context. When disabled, the personalization service receives only the current request and event details needed to build the feature you asked for.</p>
-          <label className="settings-toggle">
-            <input checked={preferences.aiPersonalizationEnabled !== false} onChange={(event) => onUpdateAiPersonalizationPreference?.(event.target.checked)} type="checkbox" />
-              <span>Personalize guidance with my history</span>
-          </label>
-        </article>
-
-        <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'preferences'}>
           <h2>Device permissions</h2>
-          <p className="settings-copy">Camera access is requested only when you start barcode scanning. Microphone access is requested only when you start voice entry or voice search, and the resulting transcript can be reviewed before use. Notification access is requested only when you enable event reminders. Athlete Reload does not request photo-library, precise device-location, or health-platform permissions.</p>
+          <p className="settings-copy">Camera access is requested only when you start barcode scanning. Microphone access is requested only when you start voice search for food. Notification access is requested only when you enable event reminders. Athlete Reload does not request photo-library, precise device-location, or health-platform permissions.</p>
         </article>
 
         <article className="settings-panel settings-panel-wide" hidden={activeSection !== 'account'}>

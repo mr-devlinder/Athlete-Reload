@@ -12,6 +12,8 @@ import { DestinationCanvas, DestinationSection } from './layout/DestinationCanva
 import { ActionRunway } from './layout/ActionRunway'
 import { AppIcon } from './AppIcon'
 
+const CHECK_IN_WINDOW_MS = 3 * 60 * 60 * 1000
+
 export function HomeView({
   athleteProfile,
   checkouts,
@@ -157,7 +159,7 @@ export function HomeView({
       <DestinationSection className="home-view" destinationId="today" id="day" label="Today’s flow and recent signals">
       <section className="home-day-grid">
         <article className="home-timeline" aria-labelledby="today-timeline-title">
-          <div className="home-section-heading"><div><span>Today&apos;s flow</span><h2 id="today-timeline-title">Before → event → after</h2></div><small>{format(now, 'EEE, MMM d')}</small></div>
+          <div className="home-section-heading"><div><span>Today&apos;s flow</span><h2 id="today-timeline-title">Before, during, after</h2></div><small>{format(now, 'EEE, MMM d')}</small></div>
           <ActionRunway items={runwayItems} label="Today’s event and recovery actions" />
         </article>
 
@@ -174,7 +176,7 @@ export function HomeView({
         <header><div><span>Recovery plan</span><strong>{latestRecoveryPlan ? 'Living plan' : 'Waiting for checkout'}</strong></div><em>{recoveryPriorities.length ? `${recoveryPriorities.length} active priorities` : checkouts.length ? 'Ready to build' : 'Not active'}</em></header>
         <div className="home-recovery-copy"><h3>{latestRecoveryPlan?.label ?? (checkouts.length ? 'Turn the latest checkout into clear priorities' : 'Recovery starts with what actually happened')}</h3><p>{recoveryStatus?.summary ?? latestRecoveryPlan?.summary ?? (checkouts.length ? 'Recovery can use the completed session, current body response, and next event to organize what matters now.' : 'Complete checkout after an event to unlock a recovery plan tied to the session and what comes next.')}</p></div>
         {recoveryPriorities.length > 0 && <ol>{recoveryPriorities.map((priority, index) => { const text = normalizeRecommendationItem(priority); return <li key={`${text}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span><p>{text}</p></li> })}</ol>}
-        <button className="home-recovery-action" onClick={onViewRecovery} type="button"><span>{latestRecoveryPlan ? 'Open recovery plan' : 'Go to Recovery'}</span><b aria-hidden="true">→</b></button>
+        <button className="home-recovery-action" onClick={onViewRecovery} type="button"><span>{latestRecoveryPlan ? 'Open recovery plan' : 'Go to Recovery'}</span><AppIcon name="arrow" size={18} /></button>
       </m.section>
 
       {activePainSummaries.length > 0 && <section className="home-attention"><PainIssuesCard issues={painIssues} reportGroups={activePainSummaries} onSaveIssue={onSavePainIssue} onShareIssue={onSharePainIssue} /></section>}
@@ -510,7 +512,11 @@ function getTodayPlan(schedule, history, checkouts, dailyWellness, recoveryCompl
       }
       if (hasPre || !isActiveEvent) return { ...event, action: null, kind: 'event', status: hasPre ? 'Check-in saved · event plan ready' : `${getEventDemandLabel(event)} planned`, statusTone: 'ready' }
 
-      return { ...event, action: 'pre', kind: 'event checkin-due', status: 'Check-in open · personalize the event plan', statusTone: 'pending' }
+      const eventTime = parseEventDateTime(event)
+      if (eventTime && eventTime - now > CHECK_IN_WINDOW_MS) {
+        return { ...event, action: null, kind: 'event', status: `Check-in opens at ${format(new Date(eventTime - CHECK_IN_WINDOW_MS), 'h:mm a')}`, statusTone: 'ready' }
+      }
+      return { ...event, action: 'pre', kind: 'event checkin-due', status: 'Check-in open · get your event plan', statusTone: 'pending' }
     })
 
   const nutritionEntries = dailyWellness?.date === todayIso ? (dailyWellness.nutritionEntries ?? []) : []
@@ -608,7 +614,7 @@ function getNextEvent(schedule, now) {
 }
 
 function getCheckInReminder(schedule, history, now) {
-  const threeHoursFromNow = new Date(now.getTime() + 3 * 60 * 60 * 1000)
+  const threeHoursFromNow = new Date(now.getTime() + CHECK_IN_WINDOW_MS)
 
   return schedule.find((event) => {
     if (!isEventActionable(event)) return false

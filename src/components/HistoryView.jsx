@@ -5,7 +5,7 @@ import { createRecoveryHistoryRecords } from '../domain/recovery/historyRecords'
 import { getRecoveryPriorities } from '../domain/recovery/recoveryPlanPresentation'
 import { getAthleteInsights } from '../domain/insights'
 import { RecoveryPlanCard } from './RecommendationCard'
-import { AiDecisionReport, DecisionHeader } from './AiDecisionModal'
+import { DecisionHeader, EventPlanReport } from './EventPlanModal'
 import { SectionHeading } from './SectionHeading'
 import { bodyPainAreas } from '../data/bodyPainMap'
 import { AppIcon } from './AppIcon'
@@ -402,7 +402,8 @@ function getHistoryAnalytics(history, checkouts, recovery) {
 }
 
 function getWindowSummary(history, checkouts) {
-  const readiness = average(history.map((entry) => Number(entry.score)))
+  const scores = history.map((entry) => entry.score).filter((score) => score != null && Number.isFinite(Number(score))).map(Number)
+  const readiness = scores.length ? average(scores) : null
   const load = Math.round(checkouts.reduce((sum, entry) => sum + (Number(entry.sessionLoad) || (Number(entry.actualMinutes) || 0) * (Number(entry.difficulty) || 0)), 0))
   const soreness = history.map((entry) => Number(entry.soreness)).filter(Number.isFinite)
   const midpoint = Math.floor(soreness.length / 2)
@@ -683,7 +684,7 @@ function HistoryModal({ entry, onClose, savedRoutines }) {
         <DecisionHeader context={{ session: `${entry.eventTitle ?? entry.session} · ${formatHistoryDate(entry)}` }} onClose={onClose} />
 
         {entry.recommendation ? (
-          <AiDecisionReport
+          <EventPlanReport
             checkIn={entry}
             recommendation={entry.recommendation}
           />
@@ -739,7 +740,6 @@ function CheckoutHistoryModal({ entry, onClose }) {
         {entry.recommendation && (
           <RecoveryPlanCard
             recommendation={entry.recommendation}
-            recommendationStatus="ai"
             session={entry.title}
           />
         )}

@@ -20,10 +20,10 @@
     max-width: min(360px, calc(100vw - 24px));
     overflow: auto;
     padding: 7px;
-    border: 1px solid rgba(255,255,255,.13);
+    border: 1px solid color-mix(in srgb, var(--ui-ink) 13%, transparent);
     border-radius: 17px;
-    background: linear-gradient(145deg,rgba(35,36,36,.98),rgba(20,21,21,.98));
-    box-shadow: 0 28px 80px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.055);
+    background: var(--ui-surface);
+    box-shadow: 0 28px 80px color-mix(in srgb, var(--ui-shadow-color) 34%, transparent),inset 0 1px color-mix(in srgb, var(--ui-shadow-color) 5.5%, transparent);
     color: var(--ar-color-ink);
     transform-origin: var(--radix-popover-content-transform-origin, top left);
     animation: overlay-popover-in 160ms cubic-bezier(.22, 1, .36, 1) both;
@@ -46,17 +46,17 @@
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
   }
-  .overlay-popover button:hover { background: rgba(255,255,255,.065); }
-  .overlay-popover button:focus-visible { outline: 2px solid rgba(239,73,61,.82); outline-offset: -2px; background: rgba(255,255,255,.065); }
+  .overlay-popover button:hover { background: color-mix(in srgb, var(--ui-ink) 6.5%, transparent); }
+  .overlay-popover button:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-accent) 82%, transparent); outline-offset: -2px; background: color-mix(in srgb, var(--ui-ink) 6.5%, transparent); }
   .overlay-menu-label { margin: 0; padding: 8px 11px 6px; color: var(--ui-faint); font-size: .62rem; font-weight: 720; letter-spacing: .12em; text-transform: uppercase; }
   .overlay-popover button > span:not(.overlay-menu-icon) { display: grid; flex: 1; gap: 2px; min-width: 0; }
   .overlay-popover button strong { color: var(--ui-ink); font-size: .78rem; font-weight: 630; line-height: 1.2; }
   .overlay-popover button small { overflow: hidden; color: var(--ui-muted); font-size: .65rem; font-weight: 450; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-  .overlay-menu-icon { display: grid; flex: 0 0 32px; width: 32px; aspect-ratio: 1; place-items: center; border: 1px solid rgba(255,255,255,.075); border-radius: 9px; background: rgba(255,255,255,.035); color: var(--ui-muted); }
+  .overlay-menu-icon { display: grid; flex: 0 0 32px; width: 32px; aspect-ratio: 1; place-items: center; border: 1px solid color-mix(in srgb, var(--ui-ink) 7.5%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--ui-ink) 3.5%, transparent); color: var(--ui-muted); }
   .overlay-popover button > .app-icon:last-child { color: var(--ui-faint); }
-  .overlay-popover button:hover .overlay-menu-icon { border-color: rgba(239,73,61,.22); background: var(--ar-color-accent-soft); color: #ff7167; }
-  .overlay-popover .overlay-menu-danger { margin-top: 4px; border-top: 1px solid rgba(255,255,255,.07); border-radius: 0 0 10px 10px; color: #efaaa5; }
-  .overlay-popover .overlay-menu-danger strong { color: #efaaa5; }
+  .overlay-popover button:hover .overlay-menu-icon { border-color: color-mix(in srgb, var(--ui-accent) 22%, transparent); background: var(--ar-color-accent-soft); color: var(--ui-accent); }
+  .overlay-popover .overlay-menu-danger { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--ui-ink) 7%, transparent); border-radius: 0 0 10px 10px; color: var(--ui-danger); }
+  .overlay-popover .overlay-menu-danger strong { color: var(--ui-danger); }
   .overlay-popover .nutrition-date-popover { position: static; inset: auto; width: min(340px, calc(100vw - 38px)); border: 0; box-shadow: none; transform: none; }
   .overlay-popover .nutrition-calendar-header { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 10px; }
   .overlay-popover .nutrition-calendar-header strong { min-width: 0; text-align: center; }
@@ -83,9 +83,9 @@
   .schedule-overlay-sheet .tournament-modal > .schedule-header,
   .schedule-overlay-dialog .association-modal > .schedule-header { display: none; }
   .overlay-popover .city-suggestions { position: static; width: min(360px, calc(100vw - 40px)); max-height: min(300px, 45dvh); overflow: auto; border: 0; box-shadow: none; }
-  .account-overlay-menu{min-width:min(310px,calc(100vw - 24px));padding:8px}.account-overlay-menu__content{display:grid;gap:5px}.account-overlay-menu__content>header{display:flex;align-items:center;margin-bottom:4px;padding:11px 10px 14px;border-bottom:1px solid var(--ui-line)}.account-overlay-menu__content>header>div{display:grid;gap:2px}.account-overlay-menu__content>header strong{font-size:.84rem;font-weight:650}.account-overlay-menu__content>header small{color:var(--ui-muted);font-size:.68rem}.account-overlay-menu__content>button{display:grid;grid-template-columns:32px 1fr auto;gap:10px;min-height:58px;padding:9px 10px}.account-overlay-menu__content>button>.app-icon:first-child{padding:7px;border:1px solid var(--ui-line);border-radius:9px;background:var(--ui-surface-soft);box-sizing:content-box}.account-overlay-menu__content>button>span{display:grid;gap:2px}.account-overlay-menu__content>button strong{font-size:.78rem;font-weight:620}.account-overlay-menu__content>button small{color:var(--ui-muted);font-size:.66rem}.account-overlay-menu__signout{margin-top:3px;border-top:1px solid var(--ui-line)!important;border-radius:0 0 11px 11px!important;color:#d4a09b!important}.account-overlay-menu__signout>.app-icon{transform:rotate(180deg)}
+  .account-overlay-menu{min-width:min(310px,calc(100vw - 24px));padding:8px}.account-overlay-menu__content{display:grid;gap:5px}.account-overlay-menu__content>header{display:flex;align-items:center;margin-bottom:4px;padding:11px 10px 14px;border-bottom:1px solid var(--ui-line)}.account-overlay-menu__content>header>div{display:grid;gap:2px}.account-overlay-menu__content>header strong{font-size:.84rem;font-weight:650}.account-overlay-menu__content>header small{color:var(--ui-muted);font-size:.68rem}.account-overlay-menu__content>button{display:grid;grid-template-columns:32px 1fr auto;gap:10px;min-height:58px;padding:9px 10px}.account-overlay-menu__content>button>.app-icon:first-child{padding:7px;border:1px solid var(--ui-line);border-radius:9px;background:var(--ui-surface-soft);box-sizing:content-box}.account-overlay-menu__content>button>span{display:grid;gap:2px}.account-overlay-menu__content>button strong{font-size:.78rem;font-weight:620}.account-overlay-menu__content>button small{color:var(--ui-muted);font-size:.66rem}.account-overlay-menu__signout{margin-top:3px;border-top:1px solid var(--ui-line)!important;border-radius:0 0 11px 11px!important;color:var(--ui-accent)!important}.account-overlay-menu__signout>.app-icon{transform:rotate(180deg)}
   .history-overlay-dialog .modal-backdrop{position:static;display:block;padding:0;overflow:visible;background:transparent;backdrop-filter:none}.history-overlay-dialog .history-modal{width:100%;max-width:none;max-height:none;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}.history-overlay-dialog .history-modal>.schedule-header{display:none}
-  .athlete-profile-overlay{width:min(640px,100%)}.athlete-profile-overlay .athlete-profile-modal{width:100%;padding:0}.athlete-profile-overlay .settings-form{padding-bottom:12px}.delete-account-overlay .delete-account-modal,.recommendation-error-overlay .recommendation-modal,.legal-overlay .disclaimer-modal,.voice-checkin-overlay .voice-checkin-modal{width:100%;padding:0;border:0;background:transparent;box-shadow:none}.legal-overlay{width:min(760px,100%)}.voice-checkin-overlay{width:min(560px,100%)}
+  .athlete-profile-overlay{width:min(640px,100%)}.athlete-profile-overlay .athlete-profile-modal{width:100%;padding:0}.athlete-profile-overlay .settings-form{padding-bottom:12px}.delete-account-overlay .delete-account-modal,.recommendation-error-overlay .recommendation-modal,.legal-overlay .disclaimer-modal{width:100%;padding:0;border:0;background:transparent;box-shadow:none}.legal-overlay{width:min(760px,100%)}
 
   .overlay-backdrop {
     position: fixed;
@@ -95,7 +95,7 @@
     min-width: 0;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     overflow: auto;
-    background: rgba(0,0,0,.72);
+    background: color-mix(in srgb, var(--ui-panel) 72%, transparent);
     backdrop-filter: blur(8px);
     animation: overlay-backdrop-in 180ms ease-out both;
   }

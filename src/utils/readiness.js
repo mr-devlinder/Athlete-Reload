@@ -317,14 +317,6 @@ function getPain(checkIn) {
   return checkIn.pain
 }
 
-function getSeverity(pain) {
-  if (pain === 0) return 'none'
-  if (pain <= 2) return 'low'
-  if (pain <= 4) return 'moderate'
-  if (pain <= 7) return 'high'
-  return 'severe'
-}
-
 function isContactSession(session) {
   return ['Team practice', 'Game', 'Game day', 'Tournament'].includes(session)
 }
@@ -428,28 +420,19 @@ function getContextualFocus(checkIn, status, redFlag) {
   ])
 }
 
+// Pain details are filled in one at a time, so any of them can still be blank here.
 function getPersonalAction(checkIn, status, redFlag) {
-  const pain = getPain(checkIn)
-  const severity = getSeverity(pain)
   const training = trainingProfiles[checkIn.session] ?? trainingProfiles['Team practice']
+  const pain = getPain(checkIn)
+  const area = String(checkIn.location || 'the sore area').toLowerCase()
 
   if (redFlag || status.label === 'Stop and Check In') {
-    return `This combination needs an adult, coach, athletic trainer, or medical check before training: ${checkIn.location.toLowerCase()} ${checkIn.painType.toLowerCase()} symptoms during ${checkIn.hurtsWhen.toLowerCase()}.`
+    return pain > 0
+      ? `Hold off on this session and tell a coach, athletic trainer, or parent about the pain you reported (${area}).`
+      : 'Hold off on this session and tell a coach, athletic trainer, or parent about the symptoms you reported.'
   }
-
-  if (pain === 0) {
-    return training.action
-  }
-
-  if (checkIn.session === 'Gym session') {
-    return `Lift today, but build the workout around your ${severity} ${checkIn.location.toLowerCase()} symptoms. Keep exercises pain-free, avoid the trigger (${checkIn.hurtsWhen.toLowerCase()}), and swap lifts before forcing a rep.`
-  }
-
-  if (isContactSession(checkIn.session)) {
-    return `Join the session with boundaries. Your ${severity} ${checkIn.location.toLowerCase()} pain shows up with ${checkIn.hurtsWhen.toLowerCase()}, so keep the useful technical work and limit the drills most likely to recreate it.`
-  }
-
-  return `Train with a modification. Your ${severity} ${checkIn.location.toLowerCase()} symptoms are tied to ${checkIn.hurtsWhen.toLowerCase()}, so keep work controlled and stop if the pain climbs.`
+  if (pain === 0) return training.action
+  return `You reported pain (${area}, ${pain}/10). Tell your coach or athletic trainer before you start, and stop if it gets worse.`
 }
 
 function getSummary(checkIn, status, reasons) {

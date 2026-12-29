@@ -6,7 +6,7 @@ import { GuidedTour } from './components/GuidedTour'
 import { CheckoutModal } from './components/CheckoutModal'
 import { AgeGate } from './components/AgeGate'
 import { AthleteProfileModal } from './components/AthleteProfileModal'
-import { AiDecisionModal, CheckoutAiModal } from './components/AiDecisionModal'
+import { CheckoutSavedModal, EventPlanModal } from './components/EventPlanModal'
 import { DialogShell } from './components/DialogShell'
 import { Dialog, Menu } from './components/overlays/OverlayPrimitives'
 import { AppIcon } from './components/AppIcon'
@@ -88,30 +88,29 @@ import {
   saveCheckInWithPainReports,
   saveCheckoutWithPainReports,
 } from './repositories'
-import { generateAiRecommendation } from './lib/aiRecommendations'
-import { buildAthleteContext } from './lib/recommendationContext'
-import { mergeAiExplanation } from './domain/contracts'
+import { addWrittenGuidance } from './domain/recommendation/writtenGuidance'
 import { getAgeAccess } from './domain/age'
 import { getCheckoutRecommendation } from './domain/checkoutRecommendation'
 import { getActivityDemandProfile } from './domain/activityDemands'
 import { transitionPainIssue } from './domain/painLifecycle'
-import { createValidatedMobilityRoutine, filterMovementCatalog, normalizeRoutineType } from './domain/recovery/routineBuilder'
+import { buildDeterministicMobilityRoutine, normalizeRoutineType } from './domain/recovery/routineBuilder'
 import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from './domain/recovery/recoveryPlanIdentity'
 import { useAthleteSnapshotController } from './features/app/useAthleteSnapshotController'
 import { displayPreferenceDefaults, normalizeDisplayPreferences } from './lib/displayPreferences'
 import { applyTheme, persistTheme, readStoredTheme } from './lib/theme'
-import { getSportContext } from './data/sportProfiles'
 import { hasSupabaseConfig, supabase } from './lib/supabaseClient'
 import { bodyPainAreas, getPainReportsFromMap, getPainReportsWithResolutions, getPrimaryPainArea, normalizePainMapScale } from './data/bodyPainMap'
 import { getRecommendation } from './utils/readiness'
 import { getAthleteInsights } from './domain/insights'
 import { getPersonalBaseline, getRollingBaselineRecords } from './utils/baselines'
 import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from './lib/nutrition'
+import { getSleepAlreadyLogged } from './domain/wellness/progressiveFlow'
 import { getHydrationResult } from './domain/nutrition/hydration'
 import { canPersistGuestState, clearUserStorage, loadSavedState, saveState } from './utils/storage'
 import { getEventDisplayName, isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from './utils/events'
 import { getCheckInPreparationContext } from './utils/eventFuelContext'
 import { fluidOuncesToMilliliters, inchesToCentimeters, poundsToKilograms } from './utils/units'
+import { showReminder } from './lib/reminders'
 import { shouldRestartStartupForAuthEvent, shouldShowStartupLoader } from './lib/startupFlow'
 import { clearAccountDrafts, clearDraft, loadDraft, saveDraft } from './utils/draftStorage'
 import { getRoutePreset } from './lib/motionPresets'
@@ -445,6 +444,11 @@ function areCheckInsEquivalent(current, previous) {
   return JSON.stringify(currentComparable) === JSON.stringify(previousComparable)
 }
 
+function getLatestRecord(records) {
+  const time = (item) => new Date(item.createdAt ?? `${item.date}T12:00:00`).getTime() || 0
+  return records.reduce((latest, item) => (!latest || time(item) > time(latest) ? item : latest), null)
+}
+
 function getFreshCheckInDefaults() {
   return {
     ...checkInDefaults,
@@ -462,22 +466,6 @@ function withoutNotes(value) {
 
 function normalizePainAreaName(value) {
   return String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-}
-
-function getPreviousCheckoutRecommendationContext(previousCheckout, currentCheckIn) {
-  if (!previousCheckout) return previousCheckout
-  const currentPainMap = normalizePainMapScale(currentCheckIn?.painMap ?? {}, currentCheckIn?.pain)
-  const hasCurrentPain = Object.values(currentPainMap).some((severity) => Number(severity) > 0)
-  if (hasCurrentPain) return withoutNotes(previousCheckout)
-
-  const {
-    newPain: _newPain,
-    painChange: _painChange,
-    painDetails: _painDetails,
-    painMap: _painMap,
-    ...resolvedContext
-  } = withoutNotes(previousCheckout)
-  return resolvedContext
 }
 
 function getSharedSleepContext(history, date) {
@@ -505,70 +493,6 @@ function getNextScheduledEvent(schedule, event) {
   if (currentIndex < 0) return null
 
   return sortedSchedule.slice(currentIndex + 1)[0] ?? null
-}
-
-function getPreviousCheckout(checkouts, schedule, currentEvent) {
-  const currentEventTime = getEventDateTime(currentEvent)
-
-  return checkouts
-    .map((checkout) => ({
-      checkout,
-      event: schedule.find((event) => event.id === checkout.eventId),
-    }))
-    .filter(({ checkout, event }) => {
-      if (checkout.eventId === currentEvent?.id) return false
-
-      const checkoutEventTime = getEventDateTime(event)
-      if (currentEventTime && checkoutEventTime) return checkoutEventTime < currentEventTime
-
-      return String(checkout.date ?? '') < String(currentEvent?.date ?? '')
-    })
-    .sort((first, second) => {
-      const firstTime = getEventDateTime(first.event)?.getTime() ?? 0
-      const secondTime = getEventDateTime(second.event)?.getTime() ?? 0
-      return secondTime - firstTime
-    })[0]?.checkout ?? null
-}
-
-function getRecommendationScheduleContext(schedule, event) {
-  const eventDate = event?.date ?? getTodayIso()
-  const nearbyEvents = sortScheduleEvents(schedule.filter((item) => Math.abs(
-    new Date(`${item.date}T00:00:00`) - new Date(`${eventDate}T00:00:00`),
-  ) <= 2 * 24 * 60 * 60 * 1000))
-
-  return {
-    nearbyEvents: nearbyEvents.map((item) => ({
-      allDay: Boolean(item.allDay),
-      date: item.date,
-      durationMinutes: item.plannedMinutes ?? item.expectedDuration,
-      load: item.load,
-      name: getEventDisplayName(item),
-      type: item.type,
-    })),
-    plannedRestDays: nearbyEvents.filter(isRestDayEvent).map((item) => item.date),
-  }
-}
-
-function getCheckoutWellnessContext(dailyWellness, nutritionContext) {
-  return {
-    date: dailyWellness?.date,
-    hydrationMl: Number(dailyWellness?.hydrationMl ?? 0),
-    nutritionEntryCount: dailyWellness?.nutritionEntries?.length ?? 0,
-    nutritionTotals: nutritionContext?.totals,
-    nutritionTargets: nutritionContext?.targets,
-  }
-}
-
-function getEventDateTime(event) {
-  if (!event?.date) return null
-
-  const minutes = getScheduleTimeValue(event.time)
-  const date = new Date(`${event.date}T00:00:00`)
-
-  const safeMinutes = minutes >= 24 * 60 ? 0 : minutes
-  date.setHours(Math.floor(safeMinutes / 60), safeMinutes % 60, 0, 0)
-
-  return date
 }
 
 function _getLocalCheckoutRecommendation(checkout, event, preCheckIn) {
@@ -699,26 +623,6 @@ function isInsideCheckInWindow(event) {
   return (isToday && hasStarted) || (eventStart > now && eventStart - now <= 3 * 60 * 60 * 1000)
 }
 
-function attachTournamentContext(event, tournaments, schedule) {
-  if (!event?.tournamentId) return event
-
-  const tournament = tournaments.find((item) => item.id === event.tournamentId)
-  if (!tournament) return event
-
-  return {
-    ...event,
-    tournament: {
-      ...tournament,
-      games: sortScheduleEvents(schedule.filter((item) => item.tournamentId === tournament.id)).map((game) => ({
-        date: game.date,
-        expectedDuration: game.expectedDuration,
-        opponent: game.opponent,
-        time: game.time,
-      })),
-    },
-  }
-}
-
 function App() {
   const savedState = useMemo(() => loadSavedState(), [])
   const [session, setSession] = useState(null)
@@ -745,7 +649,6 @@ function App() {
   const routePreset = getRoutePreset(previousActiveViewRef.current, activeView, reduceMotion)
   const [checkoutEvent, setCheckoutEvent] = useState(null)
   const [submittedRecommendation, setSubmittedRecommendation] = useState(null)
-  const [submittedRecommendationStatus, setSubmittedRecommendationStatus] = useState('local')
   const [guidanceNotice, setGuidanceNotice] = useState('')
   const [persistenceNotice, setPersistenceNotice] = useState('')
   const [generatedRecoveryPlan, setGeneratedRecoveryPlan] = useState(null)
@@ -1023,12 +926,12 @@ function App() {
         if (sentReminderKeysRef.current.has(key)) return
 
         if (eventTime > nowTime && eventTime - nowTime <= 3 * 60 * 60 * 1000 && !checkIn) {
-          new Notification('Athlete Reload', { body: `Check in before ${event.type}.`, tag: key })
+          showReminder(`Check in before ${event.type}.`, key)
           sentReminderKeysRef.current.add(key)
         }
 
         if (eventTime <= nowTime && checkIn && !checkout) {
-          new Notification('Athlete Reload', { body: `Log your ${event.type} checkout when you are ready.`, tag: key })
+          showReminder(`Log your ${event.type} checkout when you are ready.`, key)
           sentReminderKeysRef.current.add(key)
         }
       })
@@ -1039,10 +942,7 @@ function App() {
         const key = `recovery-${checkout.id}`
         if (sentReminderKeysRef.current.has(key)) return
 
-        new Notification('Athlete Reload', {
-          body: `Build a recovery plan from your ${checkout.title ?? 'completed session'} checkout.`,
-          tag: key,
-        })
+        showReminder(`Build a recovery plan from your ${checkout.title ?? 'completed session'} checkout.`, key)
         sentReminderKeysRef.current.add(key)
       })
     }
@@ -1311,11 +1211,6 @@ function App() {
   async function saveCheckIn(submission = null) {
     if (isSavingCheckIn) return
 
-    const validQuickDraft = submission?.inputMethod === 'quick' ? submission : null
-    const formDefaults = submission?.inputMethod === 'form-defaults'
-      ? Object.fromEntries(Object.entries(submission).filter(([field]) => field !== 'inputMethod'))
-      : null
-
     setGuidanceNotice('')
     setPersistenceNotice('')
     setIsSavingCheckIn(true)
@@ -1333,7 +1228,6 @@ function App() {
       await new Promise((resolve) => window.setTimeout(resolve, 1000))
       setActiveView('Home')
       setSubmittedRecommendation(previousEntry.recommendation)
-      setSubmittedRecommendationStatus('ai')
       setSubmittedRecommendationContext({
         checkIn: previousEntry,
         scoreLabel: 'readiness',
@@ -1344,109 +1238,25 @@ function App() {
       return
     }
 
-    const rawSavedCheckIn = validQuickDraft
-      ? { ...scheduleDrivenCheckIn, ...validQuickDraft }
-      : formDefaults
-        ? { ...scheduleDrivenCheckIn, ...formDefaults }
-        : scheduleDrivenCheckIn
+    const rawSavedCheckIn = {
+      ...scheduleDrivenCheckIn,
+      ...submission,
+      ...getSleepAlreadyLogged(history, selectedCheckInEvent, submission ?? scheduleDrivenCheckIn),
+    }
     const savedCheckIn = {
       ...rawSavedCheckIn,
       painMap: normalizePainMapScale(rawSavedCheckIn.painMap, rawSavedCheckIn.pain),
     }
     const baseline = getPersonalBaseline(history, selectedCheckInEvent)
-    const deterministicRecommendation = getRecommendation({
+    const finalRecommendation = addWrittenGuidance(getRecommendation({
       ...savedCheckIn,
       baseline,
       baselineSampleSize: baseline.sampleSize,
+    }), {
+      fuelStatus: eventPreparationContext?.fuel?.status,
+      hydrationStatus: eventPreparationContext?.hydration?.status,
+      requestType: 'check_in',
     })
-    let finalRecommendation = savedCheckIn.quickRecommendation
-      ? { ...mergeAiExplanation(deterministicRecommendation, savedCheckIn.quickRecommendation, { requestType: 'quick_checkin' }), _source: savedCheckIn.quickRecommendation._source }
-      : deterministicRecommendation
-    let finalRecommendationStatus = savedCheckIn.quickRecommendation ? 'ai' : 'local'
-    let deterministicSave = null
-
-    if (isSupabaseSession) {
-      try {
-        deterministicSave = await saveCheckInWithPainReports(savedCheckIn, deterministicRecommendation, getPainReportsWithResolutions(
-          savedCheckIn.painMap,
-          {
-            date: savedCheckIn.eventDate ?? todayIso,
-            notes: savedCheckIn.notes,
-            painDetails: savedCheckIn.painDetails,
-            relatedEventId: savedCheckIn.eventId,
-            sourceId: previousEntry?.id ?? null,
-            sourceType: 'check_in',
-            triggerMovement: savedCheckIn.hurtsWhen,
-          },
-          painReports.filter((report) => report.sourceId !== previousEntry?.id),
-        ), isEditingToday ? previousEntry?.id : null)
-        setHistory((current) => [deterministicSave.record, ...current.filter((entry) => entry.id !== deterministicSave.record.id && entry.eventId !== deterministicSave.record.eventId)])
-        setPainReports((current) => [...deterministicSave.painReports, ...current.filter((report) => report.sourceId !== deterministicSave.record.id && report.sourceId !== previousEntry?.id)])
-        setDataStatus('synced')
-      } catch (error) {
-        console.error(error)
-        setDataStatus('error')
-        setPersistenceNotice('We couldn’t save your check-in right now. Your answers are still here, so check your connection and try again.')
-        setIsSavingCheckIn(false)
-        return
-      }
-    }
-
-    if (isSupabaseSession && !savedCheckIn.quickRecommendation) {
-      try {
-        const previousCheckout = getPreviousCheckout(checkouts, schedule, selectedCheckInEvent)
-        const previousRecoveryCompletion = recoveryCompletions.find((completion) =>
-          completion.sourceCheckoutId === previousCheckout?.id
-            && String(completion.completedAt ?? '').startsWith(selectedCheckInEvent?.date ?? todayIso),
-        )
-
-        const generatedAt = new Date().toISOString()
-        const event = attachTournamentContext(selectedCheckInEvent, tournaments, schedule)
-        const scheduleContext = getRecommendationScheduleContext(schedule, selectedCheckInEvent)
-        const recentEvents = checkouts.slice(0, 4).map(withoutNotes)
-        const aiRecommendation = await generateAiRecommendation({
-          athleteProfile,
-          athleteContext: buildAthleteContext({
-            athleteProfile,
-            checkIn: savedCheckIn,
-            event,
-            generatedAt,
-            nutritionContext,
-            recentEvents,
-            recentPainReports: painReports,
-            scheduleContext,
-          }),
-          baseline,
-          checkIn: withoutNotes(savedCheckIn),
-          eventPreparationContext: getCheckInPreparationContext({
-            checkInTime: new Date(),
-            checkouts,
-            dailyWellness,
-            event: selectedCheckInEvent,
-            nutritionContext,
-            nutritionHistory,
-            schedule,
-          }),
-          event,
-          generatedAt,
-          nutritionContext,
-          recentEvents,
-          sportContext: getSportContext({ athleteProfile, event: selectedCheckInEvent }),
-          previousCheckout: getPreviousCheckoutRecommendationContext(previousCheckout, savedCheckIn),
-          previousRecoveryCompletion: withoutNotes(previousRecoveryCompletion),
-          requestType: 'check_in',
-          deterministicRecommendation,
-          scheduleContext,
-        }, { personalize: privacyPreferences.aiPersonalizationEnabled !== false })
-        finalRecommendation = { ...mergeAiExplanation(deterministicRecommendation, aiRecommendation, { requestType: 'check_in' }), _source: aiRecommendation._source }
-        finalRecommendationStatus = 'ai'
-      } catch (error) {
-        console.error('Check-in AI recommendation failed', error)
-        finalRecommendation = deterministicRecommendation
-        finalRecommendationStatus = 'local'
-        setGuidanceNotice('Your check-in is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
-      }
-    }
 
     if (isSupabaseSession) {
       let savedEntry = null
@@ -1458,12 +1268,12 @@ function App() {
             notes: savedCheckIn.notes,
             painDetails: savedCheckIn.painDetails,
             relatedEventId: savedCheckIn.eventId,
-            sourceId: deterministicSave?.record.id ?? (isEditingToday ? previousEntry?.id : null),
+            sourceId: isEditingToday ? previousEntry?.id : null,
             sourceType: 'check_in',
             triggerMovement: savedCheckIn.hurtsWhen,
           },
           painReports.filter((report) => report.sourceId !== previousEntry?.id),
-        ), deterministicSave?.record.id ?? (isEditingToday ? previousEntry?.id : null))
+        ), isEditingToday ? previousEntry?.id : null)
         savedEntry = result.record
         const savedPainReports = result.painReports
         setHistory((current) => [
@@ -1476,7 +1286,7 @@ function App() {
         ])
         setPainReports((current) => [
           ...savedPainReports,
-          ...current.filter((report) => report.sourceId !== savedEntry.id),
+          ...current.filter((report) => report.sourceId !== savedEntry.id && report.sourceId !== previousEntry?.id),
         ])
         if (athleteProfile?.athleteId) {
           const recommendationRecord = await createRecommendationRecord({
@@ -1501,13 +1311,21 @@ function App() {
       } catch (error) {
         console.error(error)
         setDataStatus('error')
-        setGuidanceNotice('Your check-in is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
+        setPersistenceNotice('We couldn’t save your check-in right now. Your answers are still here, so check your connection and try again.')
         setIsSavingCheckIn(false)
         return
       }
     } else {
+      const localEntry = {
+        ...currentEntry,
+        ...savedCheckIn,
+        createdAt: new Date().toISOString(),
+        date: currentEntry.date,
+        recommendation: finalRecommendation,
+        score: finalRecommendation.score,
+      }
       setHistory((current) => [
-        currentEntry,
+        localEntry,
         ...current.filter((entry) =>
           currentEntry.eventId
             ? entry.eventId !== currentEntry.eventId
@@ -1515,14 +1333,14 @@ function App() {
         ),
       ])
       setPainReports((current) => [
-        ...getPainReportsWithResolutions(scheduleDrivenCheckIn.painMap, {
-          date: scheduleDrivenCheckIn.eventDate ?? todayIso,
-          notes: scheduleDrivenCheckIn.notes,
-          painDetails: scheduleDrivenCheckIn.painDetails,
-          relatedEventId: scheduleDrivenCheckIn.eventId,
+        ...getPainReportsWithResolutions(savedCheckIn.painMap, {
+          date: savedCheckIn.eventDate ?? todayIso,
+          notes: savedCheckIn.notes,
+          painDetails: savedCheckIn.painDetails,
+          relatedEventId: savedCheckIn.eventId,
           sourceId: currentEntry.id ?? currentEntry.eventId ?? currentEntry.date,
           sourceType: 'check_in',
-          triggerMovement: scheduleDrivenCheckIn.hurtsWhen,
+          triggerMovement: savedCheckIn.hurtsWhen,
         }, current.filter((report) => report.sourceId !== (currentEntry.id ?? currentEntry.eventId ?? currentEntry.date))).map((report) => ({
           ...report,
           id: `pain-${Date.now()}-${report.bodyPart}`,
@@ -1537,16 +1355,13 @@ function App() {
     clearDraft({ accountId: session?.user?.id ?? 'guest', feature: 'checkin', scope: selectedCheckInEvent?.id ?? todayIso })
     await new Promise((resolve) => window.setTimeout(resolve, 1000))
     setActiveView('Home')
-    if (finalRecommendationStatus === 'ai') {
-      setSubmittedRecommendation(finalRecommendation)
-      setSubmittedRecommendationStatus('ai')
-      setSubmittedRecommendationContext({
-        checkIn: savedCheckIn,
-        scoreLabel: 'readiness',
-        session: scheduleDrivenCheckIn.session,
-        title: `Your plan for ${scheduleDrivenCheckIn.session}`,
-      })
-    }
+    setSubmittedRecommendation(finalRecommendation)
+    setSubmittedRecommendationContext({
+      checkIn: savedCheckIn,
+      scoreLabel: 'readiness',
+      session: scheduleDrivenCheckIn.session,
+      title: `Your plan for ${scheduleDrivenCheckIn.session}`,
+    })
     setIsSavingCheckIn(false)
   }
 
@@ -2057,74 +1872,10 @@ function App() {
       painMap: normalizePainMapScale(checkout.painMap, preCheckIn?.pain),
     }
     const nextScheduledEvent = getNextScheduledEvent(schedule, event)
-    const deterministicRecommendation = getCheckoutRecommendation(checkout, event, nextScheduledEvent)
-    let finalRecommendation = existingCheckout?.recommendation
-      ? mergeAiExplanation(deterministicRecommendation, existingCheckout.recommendation, { requestType: 'post_checkout' })
-      : deterministicRecommendation
-    let finalRecommendationStatus = existingCheckout?.recommendation?._source && existingCheckout.recommendation._source !== 'deterministic_fallback' ? 'ai' : 'local'
-    let deterministicSave = null
-
-    if (isSupabaseSession) {
-      deterministicSave = await saveCheckoutWithPainReports(event, { ...checkout, recommendation: deterministicRecommendation }, getPainReportsFromMap(
-        checkout.painMap,
-        {
-          date: event.date,
-          notes: '',
-          painDetails: checkout.painDetails,
-          relatedEventId: event.id,
-          sourceId: existingCheckout?.id ?? null,
-          sourceType: 'checkout',
-          triggerMovement: checkout.painChange,
-        },
-      ), existingCheckout?.id ?? null)
-      setCheckouts((current) => [deterministicSave.record, ...current.filter((item) => item.id !== deterministicSave.record.id)])
-      setPainReports((current) => [...deterministicSave.painReports, ...current.filter((report) => report.sourceId !== deterministicSave.record.id && report.sourceId !== existingCheckout?.id)])
-    }
-
-    if (isSupabaseSession && !existingCheckout?.recommendation) {
-      try {
-        const previousCheckout = getPreviousCheckout(checkouts, schedule, event)
-
-        const generatedAt = new Date().toISOString()
-        const completedEvent = attachTournamentContext(event, tournaments, schedule)
-        const scheduleContext = getRecommendationScheduleContext(schedule, event)
-        const recentEvents = checkouts.filter((item) => item.id !== existingCheckout?.id).slice(0, 4).map(withoutNotes)
-        const aiRecommendation = await generateAiRecommendation({
-          athleteProfile,
-          athleteContext: buildAthleteContext({
-            athleteProfile,
-            checkIn: preCheckIn,
-            checkout,
-            event: completedEvent,
-            generatedAt,
-            nutritionContext,
-            recentEvents,
-            recentPainReports: painReports,
-            scheduleContext,
-          }),
-          checkout: withoutNotes(checkout),
-          completedEvent,
-          dailyWellness: getCheckoutWellnessContext(dailyWellness, nutritionContext),
-          generatedAt,
-          nextScheduledEvent,
-          nutritionContext,
-          preCheckIn: withoutNotes(preCheckIn),
-          previousCheckout: withoutNotes(previousCheckout),
-          recentEvents,
-          requestType: 'post_checkout',
-          deterministicRecommendation,
-          scheduleContext,
-          sportContext: getSportContext({ athleteProfile, event, workload: checkout.sportWorkload }),
-        }, { personalize: privacyPreferences.aiPersonalizationEnabled !== false })
-        finalRecommendation = { ...mergeAiExplanation(deterministicRecommendation, aiRecommendation, { requestType: 'post_checkout' }), _source: aiRecommendation._source }
-        finalRecommendationStatus = 'ai'
-      } catch (error) {
-        console.error(error)
-        finalRecommendation = deterministicRecommendation
-        finalRecommendationStatus = 'local'
-        setGuidanceNotice('Your checkout is saved. Personalized guidance is unavailable right now, so please try again in a moment.')
-      }
-    }
+    const finalRecommendation = addWrittenGuidance(
+      getCheckoutRecommendation(checkout, event, nextScheduledEvent),
+      { requestType: 'post_checkout' },
+    )
 
     const checkoutWithRecommendation = {
       ...checkout,
@@ -2147,7 +1898,7 @@ function App() {
             sourceType: 'checkout',
             triggerMovement: checkout.painChange,
           },
-        ), deterministicSave?.record.id ?? existingCheckout?.id ?? null)
+        ), existingCheckout?.id ?? null)
         savedCheckout = result.record
         savedPainReports = result.painReports
       } catch (error) {
@@ -2162,7 +1913,7 @@ function App() {
       ])
       setPainReports((current) => [
         ...savedPainReports,
-        ...current.filter((report) => report.sourceId !== savedCheckout.id),
+        ...current.filter((report) => report.sourceId !== savedCheckout.id && report.sourceId !== existingCheckout?.id),
       ])
       if (athleteProfile?.athleteId) {
         const recommendationRecord = await createRecommendationRecord({
@@ -2189,16 +1940,13 @@ function App() {
       } else {
         setDataStatus('synced')
       }
-      await ensureCheckoutRecoveryPlan(finalRecommendation, savedCheckout, event, nextScheduledEvent, finalRecommendationStatus)
+      await ensureCheckoutRecoveryPlan(finalRecommendation, savedCheckout, event, nextScheduledEvent)
       advanceCheckInAfterCheckout(event, savedCheckout)
       await new Promise((resolve) => window.setTimeout(resolve, 1000))
       setCheckoutEvent(null)
       setActiveView('Home')
-      if (finalRecommendationStatus === 'ai') {
-        setSubmittedRecommendation(finalRecommendation)
-        setSubmittedRecommendationStatus('ai')
-        setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
-      }
+      setSubmittedRecommendation(finalRecommendation)
+      setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
       return
     }
 
@@ -2239,16 +1987,13 @@ function App() {
       })),
       ...current.filter((report) => report.sourceId !== savedCheckout.id),
     ])
-    await ensureCheckoutRecoveryPlan(finalRecommendation, savedCheckout, event, nextScheduledEvent, finalRecommendationStatus)
+    await ensureCheckoutRecoveryPlan(finalRecommendation, savedCheckout, event, nextScheduledEvent)
     advanceCheckInAfterCheckout(event, savedCheckout)
     await new Promise((resolve) => window.setTimeout(resolve, 1000))
     setCheckoutEvent(null)
     setActiveView('Home')
-    if (finalRecommendationStatus === 'ai') {
-      setSubmittedRecommendation(finalRecommendation)
-      setSubmittedRecommendationStatus('ai')
-      setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
-    }
+    setSubmittedRecommendation(finalRecommendation)
+    setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
   }
 
   async function persistLivingRecoveryPlan(plan, checkout, completedEvent, upcomingEvent, actionStatuses = {}) {
@@ -2289,8 +2034,8 @@ function App() {
     return saved
   }
 
-  async function ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent, sourceStatus = 'local') {
-    if (!recommendation || !checkout?.id || sourceStatus !== 'ai') return null
+  async function ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent) {
+    if (!recommendation || !checkout?.id) return null
     generatedRecoveryCheckoutIdsRef.current.add(checkout.id)
     const existing = findRecoveryPlanForCheckout(recoveryPlans, checkout.id)
     if (hasRecoveryPlan(existing?.plan)) {
@@ -2299,12 +2044,9 @@ function App() {
       return existing
     }
 
-    const recoveryPlan = {
-      ...createCheckoutRecoveryPlan(recommendation, checkout),
-      generationSource: 'ai',
-    }
+    const recoveryPlan = createCheckoutRecoveryPlan(recommendation, checkout)
     setGeneratedRecoveryPlan(recoveryPlan)
-    setRecoveryPlanStatus('ai')
+    setRecoveryPlanStatus('ready')
     try {
       return await persistLivingRecoveryPlan(recoveryPlan, checkout, completedEvent, upcomingEvent, {
         fueling: 'pending', hydration: 'pending', sleep: 'pending',
@@ -2318,169 +2060,55 @@ function App() {
     }
   }
 
-  async function generateRecoveryContent({ kind = 'recovery_plan', equipmentAvailable = [], routineType = 'session_recovery', targetBodyParts = [], timeAvailableMinutes = 10 } = {}) {
-    const isMobility = kind === 'mobility_routine'
-    const planType = isMobility ? normalizeRoutineType(routineType) : 'session'
-    const equipment = equipmentAvailable
-    const targetedAreas = targetBodyParts
-    const timeAvailable = `${Math.max(5, Math.min(30, Number(timeAvailableMinutes) || 10))} minutes`
-    const latestCheckout = [...checkouts]
-      .sort((first, second) => new Date(second.createdAt ?? `${second.date}T12:00:00`) - new Date(first.createdAt ?? `${first.date}T12:00:00`))[0]
+  async function generateRecoveryPlan() {
+    const checkout = getLatestRecord(checkouts)
+    if (!checkout) {
+      setRecoveryPlanStatus('error')
+      return null
+    }
+    const completedEvent = schedule.find((event) => event.id === checkout.eventId) ?? null
+    const upcomingEvent = completedEvent ? getNextScheduledEvent(schedule, completedEvent) : nextEvent
+    const recommendation = addWrittenGuidance(
+      getCheckoutRecommendation(checkout, completedEvent ?? {}, upcomingEvent),
+      { requestType: 'recovery_plan' },
+    )
+    return ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent)
+  }
 
-    if (!latestCheckout && (!isMobility || planType === 'session_recovery')) {
-      if (isMobility) setMobilityRoutineStatus('error')
-      else setRecoveryPlanStatus('error')
+  function generateMobilityRoutine({ equipmentAvailable = [], routineType = 'session_recovery', targetBodyParts = [], timeAvailableMinutes = 10 } = {}) {
+    const type = normalizeRoutineType(routineType)
+    const latestCheckout = getLatestRecord(checkouts)
+    if (type === 'session_recovery' && !latestCheckout) {
+      setMobilityRoutineStatus('error')
       return
     }
 
-    const usesCheckoutContext = !isMobility || planType === 'session_recovery'
-    const contextCheckout = usesCheckoutContext ? latestCheckout : null
-    const completedEvent = contextCheckout ? schedule.find((event) => event.id === contextCheckout.eventId) : null
-    const preCheckIn = contextCheckout ? history.find((entry) => entry.eventId === contextCheckout.eventId) : null
-    const nextScheduledEvent = completedEvent ? getNextScheduledEvent(schedule, completedEvent) : nextEvent
-    const latestSavedCheckIn = [...history].sort((first, second) => new Date(second.createdAt ?? `${second.date}T12:00:00`) - new Date(first.createdAt ?? `${first.date}T12:00:00`))[0]
-    const checkoutTime = latestCheckout ? new Date(latestCheckout.createdAt ?? `${latestCheckout.date}T12:00:00`).getTime() : 0
-    const checkInTime = latestSavedCheckIn ? new Date(latestSavedCheckIn.createdAt ?? `${latestSavedCheckIn.date}T12:00:00`).getTime() : 0
-    const currentBodyReport = checkoutTime >= checkInTime ? latestCheckout : latestSavedCheckIn
-    const currentPainMap = normalizePainMapScale(currentBodyReport?.painMap ?? {}, currentBodyReport?.pain)
-    const activePain = Object.fromEntries(Object.entries(currentPainMap).filter(([, severity]) => Number(severity) > 0))
-    const currentRecoveryContext = {
-      fatigue: Number(currentBodyReport?.postFatigue ?? currentBodyReport?.fatigue ?? 0),
-      pain: Math.max(0, ...Object.values(activePain).map(Number)),
-      painMap: activePain,
-      restrictions: Object.keys(activePain),
-      soreness: Number(currentBodyReport?.postSoreness ?? currentBodyReport?.soreness ?? 0),
-      sourceCreatedAt: currentBodyReport?.createdAt ?? currentBodyReport?.date ?? null,
-      sourceType: currentBodyReport === latestCheckout ? 'checkout' : 'check-in',
-    }
-    const recentRoutineSequences = [
+    const latestReport = getLatestRecord([...checkouts, ...history])
+    const painMap = normalizePainMapScale(latestReport?.painMap ?? {}, latestReport?.pain)
+    const painRegions = Object.keys(painMap).filter((area) => Number(painMap[area]) > 0)
+    const previousMovementIds = [
       ...savedRoutines.map((item) => item?.routine?.routine?.exercises ?? item?.routine?.exercises ?? []),
       ...completedMobilityRoutines.map((item) => item?.details?.routineSnapshot?.exercises ?? []),
-    ].map((routine) => routine.map((exercise) => exercise?.movementId ?? exercise?.id ?? exercise?.name).filter(Boolean)).filter((routine) => routine.length > 0).slice(0, 6)
-    const recentRoutineExerciseNames = recentRoutineSequences.flat().slice(0, 60)
-    const weekStart = Date.now() - (7 * 24 * 60 * 60 * 1000)
-    const weeklySessions = checkouts.filter((item) => new Date(item.createdAt ?? `${item.date}T12:00:00`).getTime() >= weekStart)
-    const weeklyWorkloadContext = {
-      activities: [...new Set(weeklySessions.map((item) => item.eventType ?? item.sessionType ?? item.title).filter(Boolean))],
-      averageIntensity: weeklySessions.length
-        ? Math.round((weeklySessions.reduce((sum, item) => sum + Number(item.difficulty ?? item.actualIntensity ?? 0), 0) / weeklySessions.length) * 10) / 10
-        : 0,
-      sessions: weeklySessions.length,
-      totalMinutes: weeklySessions.reduce((sum, item) => sum + Number(item.actualMinutes ?? item.duration ?? 0), 0),
-      totalSessionLoad: weeklySessions.reduce((sum, item) => sum + (Number(item.actualMinutes ?? item.duration ?? 0) * Number(item.difficulty ?? item.actualIntensity ?? 0)), 0),
+    ].flat().map((exercise) => exercise?.movementId ?? exercise?.id).filter(Boolean)
+    const routine = buildDeterministicMobilityRoutine({
+      equipmentAvailable,
+      painSensitiveRegions: painRegions,
+      previousMovementIds,
+      requestedDurationSeconds: Math.max(5, Math.min(30, Number(timeAvailableMinutes) || 10)) * 60,
+      routineType: type,
+      targetBodyParts,
+    })
+    if (!routine.exercises.length) {
+      setGeneratedMobilityRoutine(null)
+      setMobilityRoutineStatus('error')
+      return
     }
-
-    if (!isMobility && contextCheckout) {
-      const existing = findRecoveryPlanForCheckout(recoveryPlans, contextCheckout.id)
-      if (generatedRecoveryPlan?.sourceCheckoutId === contextCheckout.id && hasRecoveryPlan(generatedRecoveryPlan)) return generatedRecoveryPlan
-      if (hasRecoveryPlan(existing?.plan)) {
-        const savedPlan = { ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: contextCheckout.id }
-        setGeneratedRecoveryPlan(savedPlan)
-        setRecoveryPlanStatus('saved')
-        return savedPlan
-      }
-      if (generatedRecoveryCheckoutIdsRef.current.has(contextCheckout.id)) return null
-      generatedRecoveryCheckoutIdsRef.current.add(contextCheckout.id)
-    }
-
-    if (isMobility) setMobilityRoutineStatus('loading')
-    else setRecoveryPlanStatus('loading')
-
-    try {
-      const generatedAt = new Date().toISOString()
-      const scheduleContext = getRecommendationScheduleContext(schedule, completedEvent ?? nextScheduledEvent)
-      const recentEvents = checkouts.slice(0, 4).map(withoutNotes)
-      const deterministicRecommendation = contextCheckout
-        ? getCheckoutRecommendation(contextCheckout, completedEvent, nextScheduledEvent)
-        : null
-      const eligibleCatalog = isMobility ? filterMovementCatalog({
-        routineType: planType,
-        equipmentAvailable: equipment,
-        painSensitiveRegions: Object.keys(activePain),
-        targetBodyParts: targetedAreas,
-      }) : []
-      const plan = await generateAiRecommendation({
-        athleteProfile,
-        athleteContext: buildAthleteContext({
-          athleteProfile,
-          checkIn: preCheckIn,
-          checkout: contextCheckout,
-          event: completedEvent ?? nextScheduledEvent,
-          generatedAt,
-          nutritionContext,
-          recentEvents,
-          recentPainReports: painReports,
-          scheduleContext,
-        }),
-        checkout: withoutNotes(contextCheckout),
-        completedEvent: completedEvent ? attachTournamentContext(completedEvent, tournaments, schedule) : null,
-        currentRecoveryContext,
-        dailyWellness,
-        equipment,
-        generatedAt,
-        nextScheduledEvent,
-        nutritionContext,
-        planType,
-        preCheckIn: withoutNotes(preCheckIn),
-        recentPainReports: painReports.slice(0, 12).map(withoutNotes),
-        recentEvents,
-        ...(isMobility ? {
-          recentRoutineExerciseNames,
-          recentRoutineSequences,
-          recoveryCompletions: completedMobilityRoutines.slice(0, 5),
-          recoveryCatalog: eligibleCatalog.map(({ id, name, categories, routineTypes, bodyRegions, targetAreas, equipment: requiredEquipment, difficulty, prescriptionType, defaults, unilateral, position }) => ({ id, name, categories, routineTypes, bodyRegions, targetAreas, equipment: requiredEquipment, difficulty, prescriptionType, defaults, unilateral, position })),
-        } : {}),
-        requestType: isMobility ? 'mobility_routine' : 'recovery_plan',
-        ...(!isMobility ? { deterministicRecommendation } : {}),
-        scheduleContext,
-        sportContext: getSportContext({ athleteProfile, event: completedEvent, workload: latestCheckout?.sportWorkload }),
-        targetedAreas,
-        timeAvailable,
-        variationKey: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        weeklyWorkloadContext,
-      }, { personalize: privacyPreferences.aiPersonalizationEnabled !== false })
-
-      if (isMobility) {
-        const validated = createValidatedMobilityRoutine({
-          routine: plan.routine ?? plan,
-          routineType: planType,
-          requestedDurationSeconds: Number.parseInt(timeAvailable, 10) * 60,
-          equipmentAvailable: equipment,
-          painSensitiveRegions: Object.keys(activePain),
-          targetBodyParts: targetedAreas,
-          previousMovementIds: recentRoutineExerciseNames,
-        })
-        if (validated.usedFallback || !validated.valid) throw new Error('The generated mobility routine did not pass validation.')
-        setGeneratedMobilityRoutine({ ...validated.routine, generatedAt, generationContext: { checkoutId: contextCheckout?.id ?? null, equipmentAvailable: equipment, painRegions: Object.keys(activePain), targetBodyParts: targetedAreas }, validationErrors: validated.errors })
-        setMobilityRoutineStatus('ai')
-      } else {
-        const recoveryPlan = { ...plan, generatedAt, generationSource: 'ai', recordType: 'recovery_plan', sourceCheckoutId: contextCheckout?.id ?? null }
-        delete recoveryPlan.routine
-        setGeneratedRecoveryPlan(recoveryPlan)
-        setRecoveryPlanStatus('ai')
-        await persistLivingRecoveryPlan(recoveryPlan, latestCheckout, completedEvent, nextScheduledEvent, {
-          fueling: 'pending', hydration: 'pending', sleep: 'pending',
-        })
-      }
-    } catch (error) {
-      console.error(error)
-      if (isMobility) {
-        setGeneratedMobilityRoutine(null)
-        setMobilityRoutineStatus('error')
-        return
-      }
-      if (contextCheckout?.id) generatedRecoveryCheckoutIdsRef.current.delete(contextCheckout.id)
-      setGeneratedRecoveryPlan(null)
-      setRecoveryPlanStatus('error')
-    }
-  }
-
-  function generateRecoveryPlan() {
-    return generateRecoveryContent({ kind: 'recovery_plan' })
-  }
-
-  function generateMobilityRoutine(options) {
-    return generateRecoveryContent({ kind: 'mobility_routine', ...options })
+    setGeneratedMobilityRoutine({
+      ...routine,
+      generatedAt: new Date().toISOString(),
+      generationContext: { checkoutId: type === 'session_recovery' ? latestCheckout.id : null, equipmentAvailable, painRegions, targetBodyParts },
+    })
+    setMobilityRoutineStatus('ready')
   }
 
   async function startMobilityRoutine(sessionData) {
@@ -2633,23 +2261,6 @@ function App() {
       return true
     } catch (error) {
       console.error(error)
-      setDataStatus('error')
-      return false
-    }
-  }
-
-  async function updateAiPersonalizationPreference(enabled) {
-    const nextPreferences = { ...privacyPreferences, aiPersonalizationEnabled: Boolean(enabled) }
-    setPrivacyPreferences(nextPreferences)
-
-    if (!isSupabaseSession) return true
-
-    try {
-      const saved = await upsertPrivacyPreferences(nextPreferences)
-      setPrivacyPreferences(saved)
-      return true
-    } catch (error) {
-      console.error('Unable to save AI personalization preference', error)
       setDataStatus('error')
       return false
     }
@@ -3013,7 +2624,6 @@ function App() {
       onAccountDeleted={resetDeletedSession}
       onDeleteShareAuditLog={removeShareAuditLog}
       onUpdateReminderPreference={updateReminderPreference}
-      onUpdateAiPersonalizationPreference={updateAiPersonalizationPreference}
       onUpdateDisplayPreference={updateDisplayPreference}
       onOpenAthleteProfile={() => setIsAthleteProfileOpen(true)}
       onOpenLegal={setActiveLegalModal}
@@ -3162,7 +2772,6 @@ function App() {
                 todayEvents={todayEvents}
                 todayLabel={todayLabel}
                 onSave={saveCheckIn}
-                onQuickSave={saveCheckIn}
                 onEditToday={editTodayCheckIn}
                 onOpenCheckout={openCheckout}
                 onUpdate={updateField}
@@ -3320,8 +2929,8 @@ function App() {
         />
       )}
 
-      {submittedRecommendation && submittedRecommendationStatus === 'ai' && submittedRecommendationContext.scoreLabel === 'readiness' && <AiDecisionModal checkIn={submittedRecommendationContext.checkIn} context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} recommendation={submittedRecommendation} />}
-      {submittedRecommendation && submittedRecommendationStatus === 'ai' && submittedRecommendationContext.scoreLabel === 'recovery' && <CheckoutAiModal context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} onOpenRecovery={() => { setSubmittedRecommendation(null); setActiveView('Recovery') }} />}
+      {submittedRecommendation && submittedRecommendationContext.scoreLabel === 'readiness' && <EventPlanModal checkIn={submittedRecommendationContext.checkIn} context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} recommendation={submittedRecommendation} />}
+      {submittedRecommendation && submittedRecommendationContext.scoreLabel === 'recovery' && <CheckoutSavedModal context={submittedRecommendationContext} onClose={() => setSubmittedRecommendation(null)} onOpenRecovery={() => { setSubmittedRecommendation(null); setActiveView('Recovery') }} />}
 
       {guidanceNotice && (
         <Dialog className="recommendation-error-overlay" eyebrow="Guidance unavailable" onClose={() => setGuidanceNotice('')} open title="Your data is saved.">
@@ -3444,7 +3053,7 @@ function LegalModal({ onClose, type }) {
               ))}
             </section>
           ))}
-          <p><strong>Last Updated:</strong> August 4, 2026</p>
+          <p><strong>Last Updated:</strong> December 29, 2026</p>
         </div>
       </section>
     </Dialog>
@@ -3466,7 +3075,7 @@ const legalContentV2 = {
         title: '2. Information We Collect',
         body: [
           'Account and profile data includes your name or nickname, email, authentication identifiers, date of birth, age, height, weight, optional gender identity and physiological information, sport, position or specialty, dominant side, goals, dietary preferences, unit preference, and connected sign-in providers.',
-          'Training and wellness data includes schedules, teams or associations, tournaments, check-ins, checkouts, training history and workload, injuries you describe, pain reports and body areas, soreness, sleep, fatigue, stress, recovery routines and completions, nutrition logs, food and brand details, calories, nutrients, hydration or water intake, notes, saved foods, and voice transcripts when you choose voice entry.',
+          'Training and wellness data includes schedules, teams or associations, tournaments, check-ins, checkouts, training history and workload, injuries you describe, pain reports and body areas, soreness, sleep, fatigue, stress, recovery routines and completions, nutrition logs, food and brand details, calories, nutrients, hydration or water intake, notes, and saved foods.',
           'Generated data includes readiness scores, trends, recovery plans, and personalized coaching plans. Operational data may include authentication sessions, browser or device information supplied by your browser, security records, and service error logs.',
         ],
       },
@@ -3478,9 +3087,9 @@ const legalContentV2 = {
         ],
       },
       {
-        title: '4. Service Providers and AI Processing',
+        title: '4. Service Providers',
         body: [
-          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Recommendation and voice-extraction requests may be processed by a contracted model provider through a protected server-side function. Direct identifiers and date of birth are removed from recommendation payloads. Food searches may query food-data providers described by the search feature.',
+          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Guidance is created by fixed rules inside the app, and your check-ins are not sent to an AI provider. Food searches may query food-data providers described by the search feature.',
           'These providers process information only as needed to operate app features. API keys and service secrets are intended to stay server-side and are not stored in the browser.',
         ],
       },
@@ -3515,9 +3124,9 @@ const legalContentV2 = {
       {
         title: '9. Privacy Choices',
         body: [
-          'You can choose not to enter optional information, change password or email, enable two-factor authentication, manage notifications, turn AI history personalization off, export your information, delete history, and delete your account.',
+          'You can choose not to enter optional information, change password or email, enable two-factor authentication, manage notifications, export your information, delete history, and delete your account.',
           'Depending on where you live, you may also have rights to access, correct, erase, restrict or object to processing, receive portable data, withdraw consent, and complain to a data-protection authority. Withdrawing consent does not affect processing already completed.',
-          'Camera permission is requested only when you start barcode scanning. Microphone permission is requested only when you start voice entry or voice search, and the resulting transcript can be reviewed before use. Notification permission is requested only when you enable reminders. The app does not request photo-library, precise device-location, or health-platform permission.',
+          'Camera permission is requested only when you start barcode scanning. Microphone permission is requested only when you start voice search for food, which uses your browser’s own speech recognition. Notification permission is requested only when you enable reminders. The app does not request photo-library, precise device-location, or health-platform permission.',
         ],
       },
       {
@@ -3580,9 +3189,9 @@ const legalContentV2 = {
         ],
       },
       {
-        title: '7. AI Disclaimer and Recommendation Output',
+        title: '7. Recommendation Output',
         body: [
-          'Athlete Reload may generate recommendations using rules, user-entered data, and AI services. AI output can be incomplete, incorrect, or inappropriate for your situation.',
+          'Athlete Reload generates recommendations using rules and the data you enter. They can be incomplete, incorrect, or inappropriate for your situation.',
           'You are responsible for reviewing recommendations with common sense and involving a qualified adult, coach, athletic trainer, physician, or emergency services when appropriate.',
         ],
       },
