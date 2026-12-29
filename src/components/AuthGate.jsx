@@ -52,6 +52,9 @@ export function AuthGate({
 
   // Browser Back and Forward move between the landing page and the account views.
   useEffect(() => {
+    // Stop the browser from putting the landing page back where it was scrolled.
+    const previousRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
     const syncView = () => {
       const view = readAuthView()
       setAuthMessage('')
@@ -61,7 +64,10 @@ export function AuthGate({
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('popstate', syncView)
-    return () => window.removeEventListener('popstate', syncView)
+    return () => {
+      window.removeEventListener('popstate', syncView)
+      window.history.scrollRestoration = previousRestoration
+    }
   }, [])
 
   useEffect(() => {
@@ -416,7 +422,6 @@ export function AuthGate({
           transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
         >
           <LandingPage
-            returningFromAuth={landingVisit > 0}
             onCreateAccount={() => openAuth('signup')}
             onOpenLegal={onOpenLegal}
             onSignIn={() => {

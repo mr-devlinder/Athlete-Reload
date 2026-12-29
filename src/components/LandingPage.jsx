@@ -110,16 +110,17 @@ function useHeaderTone(headerRef) {
   return state
 }
 
-export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningFromAuth = false }) {
+export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef(null)
   const { tone, scrolled } = useHeaderTone(headerRef)
   const reduceMotion = useReducedMotion()
   useBrowserTint('#0b121b')
 
+  // Always open at the top, including when coming back from the account screens.
   useEffect(() => {
-    if (!returningFromAuth) window.scrollTo({ top: 0 })
-  }, [returningFromAuth])
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
 
   function navigate(event, id) {
     event.preventDefault()

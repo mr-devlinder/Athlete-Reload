@@ -3,21 +3,16 @@
 html:has(.au), html:has(.au) body { background: #f7f3ea; }
 html:has(.au) body::before { display: none; }
 
-.au { display: grid; width: 100%; min-height: 100dvh; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--lp-paper); color: var(--lp-navy); font-family: var(--lp-font); }
+.au { display: grid; width: 100%; min-height: 100dvh; grid-template-rows: auto 1fr; background: var(--lp-paper); color: var(--lp-navy); font-family: var(--lp-font); }
 .au button { font: inherit; cursor: pointer; }
 .au button:disabled { cursor: not-allowed; opacity: .55; }
 .au :is(h1, h2, p) { margin: 0; font-family: var(--lp-font); font-weight: 400; }
 
-.au-hero { position: sticky; top: 0; height: 100dvh; overflow: hidden; background: var(--lp-navy); color: var(--lp-white); isolation: isolate; }
-.au-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 0; }
-.au-hero::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--lp-navy) 4%, rgba(11, 18, 27, .72) 28%, rgba(11, 18, 27, 0) 56%), linear-gradient(180deg, rgba(11, 18, 27, .75), rgba(11, 18, 27, 0) 20%); content: ''; }
-.au .au-brand { position: absolute; top: calc(28px + var(--lp-safe-top)); left: clamp(20px, 4vw, 56px); display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: inherit; font-size: .95rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+.au > header { padding: calc(24px + var(--lp-safe-top)) clamp(20px, 4vw, 56px) 0; }
+.au .au-brand { display: flex; width: max-content; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: inherit; font-size: .95rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
 .au-brand img { width: 30px; height: 30px; border-radius: 50%; }
-.au-headline { position: absolute; right: 20px; bottom: clamp(32px, 7vh, 80px); left: clamp(20px, 4vw, 56px); }
-.au .au-headline h1 { font-size: clamp(2.6rem, 5.4vw, 5.8rem); letter-spacing: -.015em; line-height: 1.03; text-transform: uppercase; }
-.au .au-headline p { margin-top: 16px; color: var(--lp-cream); font-family: var(--lp-script); font-size: clamp(2rem, 3.6vw, 3.6rem); font-weight: 300; line-height: 1.1; }
 
-.au-main { display: grid; place-items: center; padding: 48px 24px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.au-main { display: grid; place-items: center; padding: 32px 20px calc(56px + env(safe-area-inset-bottom, 0px)); }
 .au-column { display: grid; width: min(400px, 100%); gap: 20px; }
 .au .au-back { display: flex; width: max-content; min-height: 44px; justify-self: center; align-items: center; gap: 8px; border: 0; padding: 0 8px; background: none; color: inherit; font-size: .88rem; }
 .au-form { display: grid; gap: 18px; }
@@ -64,25 +59,12 @@ html:has(.au) body::before { display: none; }
 /* Used by onboarding and the guided tour. */
 .auth-switch { border: 0; padding: 0; background: transparent; color: var(--ui-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Phones and portrait tablets: photo band on top, form below. */
-@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
-  .au { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .au-hero { position: relative; height: clamp(300px, 40svh, 460px); }
-  .au-photo { object-position: 30% 0; }
-  .au-hero::after { background: linear-gradient(0deg, var(--lp-navy), rgba(11, 18, 27, .6) 34%, rgba(11, 18, 27, 0) 70%), linear-gradient(90deg, rgba(11, 18, 27, .7), rgba(11, 18, 27, 0) 70%); }
-  .au .au-brand { top: calc(18px + var(--lp-safe-top)); left: 20px; font-size: .74rem; }
-  .au-headline { bottom: 24px; left: 20px; }
-  .au .au-headline h1 { font-size: clamp(2.3rem, 10vw, 4rem); }
-  .au .au-headline p { margin-top: 8px; font-size: clamp(1.8rem, 7.5vw, 2.8rem); }
-  .au-main { place-items: start center; padding: 20px 20px calc(40px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 480px) {
+  .au > header { padding-top: calc(18px + var(--lp-safe-top)); }
+  .au .au-brand { font-size: .74rem; }
+  .au-main { place-items: start center; padding-top: 24px; }
   .au-column { gap: 12px; }
-}
-
-/* Sideways phones. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .au .au-headline h1 { font-size: 2.4rem; }
-  .au .au-headline p { margin-top: 6px; font-size: 1.8rem; }
-  .au-headline { bottom: 20px; }
+  .au-password { gap: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
