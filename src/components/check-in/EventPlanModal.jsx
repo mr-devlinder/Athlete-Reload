@@ -8,7 +8,7 @@ export function EventPlanModal({ checkIn, context, onClose, recommendation }) {
     <section className="ai-decision-modal">
       <DecisionHeader context={context} onClose={onClose} />
       <EventPlanReport checkIn={checkIn} recommendation={recommendation} />
-      <footer className="ai-decision-footer"><button className="primary-button" onClick={onClose} type="button">Continue to Home</button></footer>
+      <footer className="ai-decision-footer"><button className="primary-button" onClick={onClose} type="button">Continue to Today</button></footer>
     </section>
   </Dialog>
 }
