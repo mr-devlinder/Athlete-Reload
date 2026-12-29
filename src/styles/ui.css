@@ -1,0 +1,50 @@
+@import './overlays.css';
+@import './checkout.css';
+@import './ai-decision.css';
+@import './recommendations.css';
+
+/* One look for buttons and cards. Loads after the older screen styles so it wins;
+   those styles go as each screen is rebuilt. */
+.primary-button.primary-button,
+.secondary-button.secondary-button,
+.remove-button.remove-button,
+.ghost-close.ghost-close {
+  display: inline-flex;
+  width: auto;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0 20px;
+  background: none;
+  color: var(--ui-ink);
+  box-shadow: none;
+  font-size: .92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary-button.primary-button { background: var(--ui-inverse); color: var(--ui-on-inverse); }
+.primary-button.primary-button:hover { background: color-mix(in srgb, var(--ui-inverse) 86%, var(--ui-accent)); }
+.secondary-button.secondary-button,
+.ghost-close.ghost-close { border-color: var(--ui-line-strong); }
+:is(.secondary-button.secondary-button, .ghost-close.ghost-close):hover { border-color: var(--ui-ink); background: none; }
+.remove-button.remove-button { border-color: color-mix(in srgb, var(--ui-danger) 40%, transparent); color: var(--ui-danger); }
+:is(.primary-button, .secondary-button, .remove-button):is(button):disabled { opacity: .45; cursor: not-allowed; }
+.compact-action.compact-action { min-height: 44px; padding: 0 16px; font-size: .86rem; }
+
+.pain-issue-list { display: grid; gap: 4px; }
+.pain-issue-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; border-top: 1px solid var(--ui-line); padding: 16px 0 6px; }
+.pain-issue-row strong { font-size: 1.02rem; font-weight: 600; }
+.pain-issue-row p,
+.pain-issue-row small { margin: 3px 0 0; color: var(--ui-muted); font-size: .88rem; }
+.pain-issue-controls { display: flex; align-items: center; gap: 8px; }
+.pain-issue-controls select { min-height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 14px; background: none; }
+.pain-issue-row > .pain-issue-notes { grid-column: 1 / -1; }
+
+@media (max-width: 560px) { .pain-issue-row { grid-template-columns: minmax(0, 1fr); } }
+
+.app-icon { flex: none; }

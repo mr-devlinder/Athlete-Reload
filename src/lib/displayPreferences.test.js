@@ -7,7 +7,12 @@ describe('display preferences', () => {
   })
 
   it('accepts supported operational values', () => {
-    expect(normalizeDisplayPreferences({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })).toEqual({ defaultView: 'Recovery', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })
+    expect(normalizeDisplayPreferences({ defaultView: 'Body', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })).toEqual({ defaultView: 'Body', density: 'compact', showNutritionTargets: false, startupMotion: 'reduced', theme: 'dark', unitSystem: 'metric', weekStartsOn: 0 })
+  })
+
+  it('moves the five older tabs to their new homes', () => {
+    const views = ['Home', 'Nutrition', 'Recovery', 'Schedule', 'History'].map((defaultView) => normalizeDisplayPreferences({ defaultView }).defaultView)
+    expect(views).toEqual(['Today', 'Today', 'Body', 'Schedule', 'Trends'])
   })
 
   it('rejects unsupported values', () => {

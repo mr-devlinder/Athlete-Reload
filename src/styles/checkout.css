@@ -33,7 +33,7 @@
   backdrop-filter: blur(18px);
 }
 
-.checkout-dialog-header h1 { margin: 4px 0; color: var(--ui-ink); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1; }
+.checkout-dialog-header h1 { margin: 4px 0; color: var(--ui-ink); font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1; }
 .checkout-dialog-header p { margin: 0; color: var(--ui-muted); font-size: .82rem; }
 .checkout-kicker { color: var(--ui-accent); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .checkout-dialog-header .ghost-close { border-color: var(--ui-line-strong); color: var(--ui-ink); }

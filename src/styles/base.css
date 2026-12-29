@@ -1,7 +1,7 @@
 @layer tokens, base, primitives, shell, destinations, utilities;
 
 :root {
-  font-family: var(--ar-font-ui, "Instrument Sans Variable", "Segoe UI Variable Text", sans-serif);
+  font-family: var(--ar-font-ui);
   font-size: 16px;
   color: var(--ui-ink);
   background: var(--ui-canvas);

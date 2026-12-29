@@ -16,7 +16,7 @@
 .settings-hero h1 {
   margin: 0;
   color: var(--ui-ink);
-  font-size: clamp(2rem, 4vw, 3.6rem);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
   font-weight: 620;
   letter-spacing: -.045em;
   line-height: 1;
@@ -373,8 +373,8 @@
 }
 
 .settings-page > .secondary-button { justify-self: start; width: auto; }
-.settings-page :is(input,select,textarea) { border-color: var(--ui-line-strong); background: var(--ui-surface-soft); color: var(--ui-ink); }
-.settings-page :is(label,h1,h2,h3,strong) { color: var(--ui-ink); }
+.settings-page :is(input, select, textarea) { border-color: var(--ui-line-strong); background: var(--ui-surface-soft); color: var(--ui-ink); }
+.settings-page :is(label, h1, h2, h3, strong) { color: var(--ui-ink); }
 
 @media (max-width: 760px) {
   .settings-page { gap: 20px; }
