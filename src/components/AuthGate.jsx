@@ -419,7 +419,6 @@ export function AuthGate({
           transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
         >
           <LandingPage
-            playOpening={landingVisit === 0}
             returningFromAuth={landingVisit > 0}
             onCreateAccount={() => openAuth('signup')}
             onOpenLegal={onOpenLegal}
