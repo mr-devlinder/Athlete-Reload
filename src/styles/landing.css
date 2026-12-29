@@ -123,26 +123,21 @@
 .lp-body i { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--lp-cream) var(--level), rgba(247, 243, 234, .14) var(--level)); }
 .lp-board figcaption { margin-top: 20px; color: rgba(247, 243, 234, .55); font-size: .75rem; text-align: center; }
 
-.lp-cards { display: grid; grid-auto-columns: min(400px, 82vw); grid-auto-flow: column; gap: 24px; overflow-x: auto; margin: 64px calc(var(--lp-gutter) * -1) 0 !important; padding: 0 var(--lp-gutter) !important; scroll-padding-inline: var(--lp-gutter); scroll-snap-type: x mandatory; scrollbar-width: none; }
-.lp-cards::-webkit-scrollbar { display: none; }
-.lp-card { position: relative; height: 540px; overflow: hidden; border-radius: 14px; background: var(--lp-navy); color: var(--lp-white); scroll-snap-align: start; isolation: isolate; }
-.lp-card > img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.lp-card:hover > img { transform: scale(1.03); }
-.lp-card::after { position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, rgba(11, 18, 27, .94), rgba(11, 18, 27, 0) 55%); content: ''; transition: background-color .3s ease; }
-.lp-card.is-open::after { background-color: rgba(11, 18, 27, .82); }
-.lp-card-tag { position: absolute; top: 24px; left: 24px; display: flex; min-height: 48px; align-items: center; gap: 10px; border-radius: 16px; padding: 0 18px; background: rgba(11, 18, 27, .62); backdrop-filter: blur(12px); font-size: .8rem; font-weight: 550; }
-.lp-card-toggle { position: absolute; z-index: 2; top: 22px; right: 22px; display: grid; width: 52px; height: 52px; place-items: center; border: 0; border-radius: 50%; background: var(--lp-cream); color: var(--lp-navy); transition: transform .25s ease; }
-.lp-card.is-open .lp-card-toggle { transform: rotate(45deg); }
-.lp-card h3 { position: absolute; right: 28px; bottom: 28px; left: 24px; font-size: 2.1rem; font-weight: 300; line-height: 1.08; }
-.lp-card.is-open h3 { visibility: hidden; }
-.lp-card-detail { position: absolute; right: 24px; bottom: 24px; left: 24px; display: grid; gap: 24px; visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity .3s ease, transform .3s ease, visibility .3s; }
-.lp-card.is-open .lp-card-detail { visibility: visible; opacity: 1; transform: none; }
-.lp-card-detail p { font-size: 1.15rem; line-height: 1.5; }
-.lp-card-detail dl div { display: flex; justify-content: space-between; border-top: 1px solid rgba(247, 243, 234, .18); padding: 13px 0; font-size: .9rem; }
-.lp-card-detail dt { color: var(--lp-blue); }
-.lp-carousel-controls { display: flex; max-width: 1280px; justify-content: flex-end; gap: 12px; margin: 32px auto 0; border-top: 1px solid rgba(11, 18, 27, .14); padding-top: 24px; }
-.lp-carousel-controls button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--lp-navy); color: var(--lp-white); }
-.lp-carousel-controls button:disabled { background: transparent; color: rgba(11, 18, 27, .35); cursor: default; }
+.lp-stack { display: flex; max-width: 1080px; flex-direction: column; gap: 96px; margin: 64px auto 0 !important; }
+.lp-moment { position: sticky; top: calc(104px + var(--step) * 18px); display: grid; grid-template-columns: 1fr 1fr; height: min(540px, 100svh - 180px); margin-bottom: calc((3 - var(--step)) * 18px); overflow: hidden; border-radius: 28px; background: var(--lp-navy); box-shadow: 0 -10px 40px rgba(11, 18, 27, .16); color: var(--lp-white); }
+.lp-moment[data-tone='light'] { background: var(--lp-cream); color: var(--lp-navy); }
+.lp-moment:nth-child(even) img { order: -1; }
+.lp-moment > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 25%; }
+.lp-moment-copy { display: flex; min-height: 0; flex-direction: column; justify-content: center; gap: 20px; padding: clamp(28px, 4.5vw, 60px); }
+.lp-moment-time { display: flex; align-items: center; gap: 10px; color: var(--lp-blue); font-size: .9rem; font-weight: 550; }
+.lp-moment[data-tone='light'] .lp-moment-time { color: inherit; }
+.lp-moment h3 { font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1.1; }
+.lp-moment-copy > p:not(.lp-moment-time) { line-height: 1.55; opacity: .8; }
+.lp-moment dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px !important; }
+.lp-moment dl div { display: flex; gap: 8px; border: 1px solid rgba(247, 243, 234, .2); border-radius: 10px; padding: 9px 12px; font-size: .84rem; }
+.lp-moment[data-tone='light'] dl div { border-color: rgba(11, 18, 27, .18); }
+.lp-moment dt { opacity: .65; }
+.lp-stack-action { justify-content: center; margin-top: 64px; }
 
 .lp-faq-list { max-width: 820px; margin: 56px auto 0; }
 .lp-faq-list details { border-bottom: 1px solid rgba(247, 243, 234, .16); }
@@ -182,13 +177,22 @@
   .lp-hero-copy .lp-actions { margin-top: 32px; }
   .lp-section { padding-right: 20px; padding-left: 20px; }
   .lp-overview { padding-bottom: 0; }
-  .lp-cards { margin-right: -20px !important; margin-left: -20px !important; padding: 0 20px !important; scroll-padding-inline: 20px; }
-  .lp-card { height: 500px; }
+  .lp-stack { gap: 56px; margin-top: 44px !important; }
+  .lp-moment { top: calc(80px + var(--step) * 12px); grid-template-columns: 1fr; grid-template-rows: 200px 1fr; height: 610px; margin-bottom: calc((3 - var(--step)) * 12px); border-radius: 22px; }
+  .lp-moment:nth-child(even) img { order: -1; }
+  .lp-moment > img { order: -1; }
+  .lp-moment-copy { justify-content: start; gap: 14px; padding: 24px; }
   .lp-day time { font-size: .7rem; }
   .lp-day span { font-size: .68rem; }
   .lp-tile { padding: 22px; }
   .lp-footer { padding-right: 20px; padding-left: 20px; }
   .lp-footer-meta > span { width: 100%; }
+}
+
+/* Too short to pin a whole card: let the cards scroll normally. */
+@media (max-height: 599px), (max-width: 760px) and (max-height: 739px) {
+  .lp-moment { position: static; height: auto; min-height: 540px; margin-bottom: 0; }
+  .lp-stack { gap: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

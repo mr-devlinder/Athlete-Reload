@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, ChartColumn, Menu, Moon, Plus, Utensils, X } from 'lucide-react'
+import { Activity, ArrowUpRight, ChartColumn, Menu, Moon, Plus, Utensils, X } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
 import appLogo from '../assets/athlete-reload-logo-transparent.png'
@@ -17,42 +17,42 @@ const sections = [
   ['faq', 'FAQ'],
 ]
 
-const cards = [
+const moments = [
   {
-    id: 'sleep',
+    id: 'morning',
+    time: 'Morning',
     Icon: Moon,
-    tag: 'Sleep and readiness',
     title: 'Wake up knowing how hard to go',
     image: sleepImage,
-    body: 'A short morning check-in reads sleep, fatigue, soreness, and stress against the session ahead.',
-    rows: [['Sleep', '7h 40m'], ['Fatigue', 'Low'], ['Today', 'Ready']],
+    body: 'A short check-in reads sleep, fatigue, soreness, and stress against the session ahead.',
+    stats: [['Sleep', '7h 40m'], ['Fatigue', 'Low'], ['Today', 'Ready']],
   },
   {
-    id: 'fuel',
+    id: 'midday',
+    time: 'Midday',
     Icon: Utensils,
-    tag: 'Fuel and hydration',
     title: 'Fuel the work that is actually coming',
     image: fuelImage,
     body: 'Food and fluid timing follow your schedule, so game day looks different from a rest day.',
-    rows: [['Next meal', '12:30'], ['Water', '48 oz'], ['Practice', '4:00']],
+    stats: [['Next meal', '12:30'], ['Water', '48 oz'], ['Practice', '4:00']],
   },
   {
-    id: 'load',
+    id: 'training',
+    time: 'Training',
     Icon: ChartColumn,
-    tag: 'Training load',
     title: 'See the week before it catches up to you',
     image: loadImage,
-    body: 'Duration and effort from each checkout add up to a load you can compare with your own normal.',
-    rows: [['This week', 'Moderate'], ['Sessions', '4'], ['Next', 'Strength']],
+    body: 'Time and effort from each session add up to a load you can compare with your own normal.',
+    stats: [['This week', 'Moderate'], ['Sessions', '4'], ['Next', 'Strength']],
   },
   {
-    id: 'recovery',
+    id: 'evening',
+    time: 'Evening',
     Icon: Activity,
-    tag: 'Recovery and pain',
     title: 'Recover in the order that matters',
     image: recoveryImage,
     body: 'Soreness, pain, and time available shape a routine. Pain never disappears inside a score.',
-    rows: [['First', 'Easy movement'], ['Then', 'Refuel'], ['Tonight', 'Sleep']],
+    stats: [['First', 'Easy movement'], ['Then', 'Refuel'], ['Tonight', 'Sleep']],
   },
 ]
 
@@ -67,11 +67,12 @@ const day = [
 const week = [['M', 46], ['T', 68], ['W', 34], ['T', 82], ['F', 56], ['S', 20], ['S', 12]]
 
 const faqs = [
-  ['Who is Athlete Reload for?', 'Individual athletes age 16 and older across team, endurance, strength, and individual sports.'],
-  ['Is Athlete Reload free?', 'Yes. Athlete Reload is currently free to use, with no subscription required.'],
-  ['Does it replace a coach, trainer, or clinician?', 'No. It supports preparation and recovery decisions but never diagnoses injuries or provides medical clearance.'],
-  ['What happens when there is not enough data?', 'The interface says that it is learning, unavailable, or missing. It never fills an empty chart with invented readings.'],
-  ['What happens to my data?', 'Your account includes privacy controls, export, shared-report history, and account deletion.'],
+  ['Do I need a wearable?', 'No. Athlete Reload works from your check-ins and your training schedule.'],
+  ['Is it free?', 'Yes, it is free to use right now, with no subscription.'],
+  ['Do I need to download an app?', 'No. It runs in your browser, and you can add it to your home screen.'],
+  ['Can my coach or team see my data?', 'Not unless you share a report with them. You can export or delete your data at any time.'],
+  ['Is this medical advice?', 'No. It helps you prepare and recover, but it does not diagnose injuries or clear you to play.'],
+  ['Who can use it?', 'Athletes 16 and older, in team, endurance, strength, and individual sports.'],
 ]
 
 // The header takes its text color from whatever is behind it: each surface
@@ -210,7 +211,7 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
           </figure>
         </section>
 
-        <InsideTheApp onCreateAccount={onCreateAccount} reduceMotion={reduceMotion} />
+        <InsideTheApp onCreateAccount={onCreateAccount} />
 
         <section className="lp-section lp-faq" data-tone="dark" id="faq">
           <div className="lp-heading"><h2>Clear answers.</h2></div>
@@ -237,57 +238,27 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
   )
 }
 
-function InsideTheApp({ onCreateAccount, reduceMotion }) {
-  const [openCard, setOpenCard] = useState(null)
-  const [edges, setEdges] = useState({ start: true, end: false })
-  const trackRef = useRef(null)
-
-  function readEdges() {
-    const track = trackRef.current
-    if (!track) return
-    setEdges({ start: track.scrollLeft < 8, end: track.scrollLeft + track.clientWidth > track.scrollWidth - 8 })
-  }
-
-  useEffect(() => {
-    readEdges()
-    window.addEventListener('resize', readEdges)
-    return () => window.removeEventListener('resize', readEdges)
-  }, [])
-
-  function move(direction) {
-    const track = trackRef.current
-    const card = track?.firstElementChild
-    if (card) track.scrollBy({ left: direction * (card.offsetWidth + 24), behavior: reduceMotion ? 'auto' : 'smooth' })
-  }
-
+function InsideTheApp({ onCreateAccount }) {
   return (
     <section className="lp-section lp-app" data-tone="light" id="app">
       <div className="lp-heading">
         <h2>Inside the app.</h2>
-        <p>Four parts of your day, connected to the training that is actually ahead.</p>
-        <div className="lp-actions"><button className="lp-pill lp-pill--navy" onClick={onCreateAccount} type="button">Get started</button></div>
+        <p>One day, from your first check-in to your last recovery step.</p>
       </div>
-      <ul className="lp-cards" onScroll={readEdges} ref={trackRef}>
-        {cards.map((card) => {
-          const open = openCard === card.id
-          return (
-            <li className={`lp-card${open ? ' is-open' : ''}`} data-tone="dark" key={card.id}>
-              <img alt="" loading="lazy" src={card.image} />
-              <span className="lp-card-tag"><card.Icon aria-hidden="true" size={16} />{card.tag}</span>
-              <button aria-controls={`card-${card.id}`} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details: ${card.tag}`} className="lp-card-toggle" onClick={() => setOpenCard(open ? null : card.id)} type="button"><Plus aria-hidden="true" size={24} strokeWidth={1.5} /></button>
-              <h3>{card.title}</h3>
-              <div className="lp-card-detail" id={`card-${card.id}`}>
-                <p>{card.body}</p>
-                <dl>{card.rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      <div className="lp-carousel-controls">
-        <button aria-label="Previous cards" disabled={edges.start} onClick={() => move(-1)} type="button"><ArrowLeft aria-hidden="true" size={20} /></button>
-        <button aria-label="Next cards" disabled={edges.end} onClick={() => move(1)} type="button"><ArrowRight aria-hidden="true" size={20} /></button>
-      </div>
+      <ol className="lp-stack">
+        {moments.map((moment, index) => (
+          <li className="lp-moment" data-tone={index % 2 ? 'light' : 'dark'} key={moment.id} style={{ '--step': index }}>
+            <div className="lp-moment-copy">
+              <p className="lp-moment-time"><moment.Icon aria-hidden="true" size={18} />{moment.time}</p>
+              <h3>{moment.title}</h3>
+              <p>{moment.body}</p>
+              <dl>{moment.stats.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
+            </div>
+            <img alt="" loading="lazy" src={moment.image} />
+          </li>
+        ))}
+      </ol>
+      <div className="lp-actions lp-stack-action"><button className="lp-pill lp-pill--navy" onClick={onCreateAccount} type="button">Get started</button></div>
     </section>
   )
 }
