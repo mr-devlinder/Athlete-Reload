@@ -43,12 +43,14 @@ import {
 } from './scheduleHelpers'
 import { TournamentModal } from './TournamentModal'
 import { describeScore } from '../../domain/readiness/scoreLabels'
+import { readinessLine } from '../../app/helpers/chain'
 
 export function ScheduleView({
   associations = [],
   athleteProfile,
   checkouts = [],
   checkIns = [],
+  eventChain = new Map(),
   onAdd,
   onAddTournament,
   onUpdateTournament,
@@ -284,7 +286,7 @@ export function ScheduleView({
 
       {activeDisplayMode !== 'agenda' && <section className="schedule-runway" aria-label="Training runway">
         <header><h2>{upcomingRunway.length ? 'Upcoming events' : 'Your runway is open'}</h2></header>
-        {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong><small>Practice, competition, recovery, or rest day</small></span><AppIcon name="arrow" size={18} /></button>}
+        {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard readiness={eventChain.get(event.id)} checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong><small>Practice, competition, recovery, or rest day</small></span><AppIcon name="arrow" size={18} /></button>}
       </section>}
 
       {activeTournamentSummaries.length > 0 && (
@@ -321,7 +323,7 @@ export function ScheduleView({
       <DestinationSection className="schedule-view" destinationId="schedule" id="planner" label="Calendar and timeline planner">
       {activeDisplayMode === 'agenda' ? <section className="schedule-agenda" aria-label="Upcoming agenda">
         <h2 className="section-title">Upcoming</h2>
-        {upcomingRunway.length ? <div className="schedule-agenda-list">{upcomingRunway.slice(0, 12).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <p className="empty-day">No upcoming events yet.</p>}
+        {upcomingRunway.length ? <div className="schedule-agenda-list">{upcomingRunway.slice(0, 12).map((event, index) => <ScheduleRunwayCard readiness={eventChain.get(event.id)} checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <p className="empty-day">No upcoming events yet.</p>}
       </section> : activeDisplayMode === 'calendar' ? <div className="calendar-shell">
         <section className="month-calendar">
           <div className="calendar-title">
@@ -443,7 +445,8 @@ export function ScheduleView({
                         Actual: {checkout.actualMinutes} min, {checkout.difficulty}/10 difficulty
                       </p>
                     )}
-                    {checkIn && (
+                    <EventReadiness readiness={eventChain.get(event.id)} />
+                    {checkIn && !eventChain.get(event.id)?.plan && (
                       <p>
                         Check-in: {describeScore(checkIn)}
                       </p>
@@ -474,14 +477,14 @@ export function ScheduleView({
                 const events = schedule.filter((event) => event.date === iso).slice().sort(compareEventsChronologically)
                 return <article className={selectedDate === iso ? 'selected' : ''} key={iso}>
                   <button className="schedule-week-date" onClick={() => setSelectedDate(iso)} type="button"><span>{format(day,'EEE')}</span><strong>{format(day,'d')}</strong></button>
-                  <div className="schedule-week-events">{events.length ? events.map((event) => <button className={`semantic-${getEventSemanticType(event)}`} key={event.id} onClick={() => { setSelectedDate(iso); openEditModal(event) }} style={getEventColorStyle(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'TBA'}</span><strong>{getEventDisplayName(event)}</strong><small>{event.association || 'Personal'}</small></button>) : <button className="schedule-week-empty" onClick={() => openCreateModal(iso)} type="button">Open day · Add event</button>}</div>
+                  <div className="schedule-week-events">{events.length ? events.map((event) => <button className={`semantic-${getEventSemanticType(event)}`} key={event.id} onClick={() => { setSelectedDate(iso); openEditModal(event) }} style={getEventColorStyle(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'TBA'}</span><strong>{getEventDisplayName(event)}</strong><small>{event.association || 'Personal'}</small><EventReadiness readiness={eventChain.get(event.id)} /></button>) : <button className="schedule-week-empty" onClick={() => openCreateModal(iso)} type="button">Open day · Add event</button>}</div>
                   <button aria-label={`Add event on ${format(day,'MMMM d')}`} className="schedule-week-add" onClick={() => openCreateModal(iso)} type="button"><AppIcon name="plus" size={17} /></button>
                 </article>
               })}
             </div>
             <aside className="schedule-week-detail">
               <span>{formatDisplayDate(selectedDate)}</span><h3>{selectedEvents.length ? getEventDisplayName(selectedEvents[0]) : 'Open training day'}</h3>
-              {selectedEvents.length ? selectedEvents.map((event) => <button className="schedule-week-detail__event" key={event.id} onClick={() => openEditModal(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</span><strong>{event.association || 'Personal'}</strong><p>{event.note || event.venue || `${event.load || 'Medium'} demand`}</p><AppIcon name="arrow" size={18} /></button>) : <p>No event is planned yet. Keep it open or add a session when the plan is ready.</p>}
+              {selectedEvents.length ? selectedEvents.map((event) => <button className="schedule-week-detail__event" key={event.id} onClick={() => openEditModal(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</span><strong>{event.association || 'Personal'}</strong><p>{event.note || event.venue || `${event.load || 'Medium'} demand`}</p><EventReadiness readiness={eventChain.get(event.id)} /><AppIcon name="arrow" size={18} /></button>) : <p>No event is planned yet. Keep it open or add a session when the plan is ready.</p>}
               <button className="primary-button" onClick={() => openCreateModal(selectedDate)} type="button">Add event</button>
             </aside>
           </div>
@@ -555,15 +558,24 @@ export function ScheduleView({
   )
 }
 
-function ScheduleRunwayCard({ checkIn, checkout, event, index, onOpen }) {
+function ScheduleRunwayCard({ checkIn, checkout, event, index, onOpen, readiness }) {
   const status = checkout ? 'Completed' : checkIn ? 'Checked in' : 'Upcoming'
   return <button className={`schedule-runway-card semantic-${getEventSemanticType(event)}`} onClick={() => onOpen(event)} style={getEventColorStyle(event)} type="button">
     <span className="schedule-runway-index">{String(index + 1).padStart(2, '0')}</span>
     <time dateTime={`${event.date}${event.time ? `T${event.time}` : ''}`}><strong>{format(parseISO(event.date), 'EEE')}</strong><b>{format(parseISO(event.date), 'd')}</b><small>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</small></time>
-    <span className="schedule-runway-event"><small>{event.association || 'Personal'} · {event.load || 'Medium'} demand</small><strong>{getEventDisplayName(event)}</strong><em>{event.venue || event.location || event.note || 'Event details ready to edit'}</em></span>
+    <span className="schedule-runway-event"><small>{event.association || 'Personal'} · {event.load || 'Medium'} demand</small><strong>{getEventDisplayName(event)}</strong><em>{event.venue || event.location || event.note || 'Event details ready to edit'}</em><EventReadiness readiness={readiness} /></span>
     <span className={`schedule-runway-status ${status.toLowerCase().replace(' ', '-')}`}><i />{status}</span>
     <AppIcon name="arrow" size={18} />
   </button>
+}
+
+function EventReadiness({ readiness }) {
+  const line = readinessLine(readiness)
+  if (!line && !readiness?.turnaround) return null
+  return <span className="event-readiness">
+    {line && <b className={readiness.plan.tone}>{line}</b>}
+    {readiness.turnaround && <span>{readiness.turnaround}</span>}
+  </span>
 }
 
 function EventActions({ event, onEdit, onRemove }) {

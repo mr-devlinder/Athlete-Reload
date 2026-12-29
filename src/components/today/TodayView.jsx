@@ -1,6 +1,7 @@
 import NumberFlow from '@number-flow/react'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
+import { readinessLine } from '../../app/helpers/chain'
 import { READINESS_VERSION } from '../../domain/readiness/weights'
 import { getRecoveryPriorities } from '../../domain/recovery/recoveryPlanPresentation'
 import { getCheckoutForEvent, hasEventStarted } from '../../utils/events'
@@ -30,6 +31,7 @@ export function TodayView({
   athleteProfile,
   checkouts,
   dailyWellness,
+  eventChain = new Map(),
   history,
   nutritionHistory,
   recoveryCompletions = [],
@@ -56,7 +58,9 @@ export function TodayView({
   const nextEvent = getNextEvent(schedule, now)
   const primaryEvent = dueCheckout ?? checkInReminder ?? nextEvent
   const todayCheckIn = getRelevantCheckIn(history, primaryEvent, now)
-  const plan = todayCheckIn?.recommendation ?? null
+  // An event that hasn't started is scored live, so a checkout changes it at once.
+  const live = primaryEvent && !dueCheckout ? eventChain.get(primaryEvent.id) : null
+  const plan = live?.plan ?? todayCheckIn?.recommendation ?? null
   const latestRecoveryPlan = recoveryCompletions[0]?.details?.plan
   const primaryAction = getPrimaryHomeAction({
     checkInReminder,
@@ -77,7 +81,7 @@ export function TodayView({
       ? { label: 'Check in', onClick: () => onGoCheckIn(moment) }
       : moment.action === 'post' ? { label: 'Check out', onClick: () => onOpenCheckout(moment) } : undefined,
     complete: moment.statusTone === 'complete',
-    detail: moment.status,
+    detail: [moment.status, readinessLine(eventChain.get(moment.id)), eventChain.get(moment.id)?.turnaround].filter(Boolean).join(' · '),
     icon: momentIcons[moment.kind] ?? 'sessions',
     id: moment.id,
     time: moment.timeLabel ?? (formatTimeLabel(moment.time) || 'All day'),
@@ -96,8 +100,15 @@ export function TodayView({
             ? <button className="primary-button" onClick={primaryAction.onClick} type="button">{primaryAction.label}<AppIcon name="arrow" size={18} /></button>
             : !primaryEvent && <button className="primary-button" onClick={onOpenSchedule} type="button">Add an event<AppIcon name="arrow" size={18} /></button>}
         </div>
-        <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} />
+        <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} soFar={Boolean(live?.plan) && !live.checkedIn} />
       </DestinationSection>
+
+      {(live?.change || live?.turnaround) && (
+        <div className="today-chain card" role="status">
+          {live.change && <p><strong>{live.change}</strong></p>}
+          {live.turnaround && <p>{live.turnaround}</p>}
+        </div>
+      )}
 
       {plan && <PlanCard moves={getRecommendationNextMoves(plan, primaryAction.detail)} plan={plan} signals={getCurrentStateSignals({ dailyRecommendation: plan, dailyWellness, recovery, todayCheckIn, unitSystem })} />}
 
@@ -113,14 +124,14 @@ export function TodayView({
   )
 }
 
-function Readiness({ label, plan, score }) {
+function Readiness({ label, plan, score, soFar }) {
   // Words come first; the number sits under them.
   if (plan?.readinessVersion === READINESS_VERSION) {
     return (
       <div className={`today-verdict ${plan.tone}`}>
         <strong>{label}</strong>
-        {!plan.override && <span>{score} of 100 · {plan.certainty}</span>}
-        {!plan.override && plan.certainty === 'Less certain' && <span>{plan.ask}</span>}
+        {!plan.override && <span>{score} of 100 · {soFar ? 'So far' : plan.certainty}</span>}
+        {!plan.override && !soFar && plan.certainty === 'Less certain' && <span>{plan.ask}</span>}
       </div>
     )
   }

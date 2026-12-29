@@ -203,3 +203,10 @@ html[data-theme='light'] .schedule-week-reference{box-shadow:0 16px 44px color-m
 .schedule-view .schedule-header { display: flex; justify-content: flex-end; margin-bottom: 0; }
 .schedule-more-button.schedule-more-button { width: 46px; padding: 0; }
 .schedule-view .schedule-runway-card { box-shadow: none; }
+
+.event-readiness, .schedule-week-detail__event > .event-readiness { display: grid; gap: 2px; margin-top: 4px; font-size: .78rem; line-height: 1.35; }
+.event-readiness b { font-weight: 650; }
+.event-readiness b.caution { color: var(--ui-warning); }
+.event-readiness b.danger { color: var(--ui-danger); }
+.event-readiness > span { color: var(--ui-muted); }
+.schedule-week-events .event-readiness { grid-column: 2 / -1; margin-top: 0; text-align: left; }
