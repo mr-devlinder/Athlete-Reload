@@ -238,7 +238,7 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
           <div className="lp-actions"><button className="lp-pill lp-pill--navy" onClick={onCreateAccount} type="button">Get started</button></div>
         </div>
         <div className="lp-footer-meta">
-          <span>© {new Date().getFullYear()} Athlete Reload · Developed by Lucas Linder</span>
+          <span>© {new Date().getFullYear()} Athlete Reload</span>
           <button onClick={() => onOpenLegal?.('privacy')} type="button">Privacy</button>
           <button onClick={() => onOpenLegal?.('terms')} type="button">Terms</button>
           <button onClick={() => onOpenLegal?.('medical')} type="button">Medical disclaimer</button>
