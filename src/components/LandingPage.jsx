@@ -3,6 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { Activity, ArrowUpRight, ChartColumn, Menu, Moon, Plus, Utensils, X } from 'lucide-react'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
+import { useBrowserTint } from '../hooks/useBrowserTint'
 import appLogo from '../assets/athlete-reload-logo-transparent.png'
 import runnerWide from '../assets/landing/runner-wide.webp'
 import runnerTall from '../assets/landing/runner-tall.webp'
@@ -114,20 +115,11 @@ export function LandingPage({ onCreateAccount, onOpenLegal, onSignIn, returningF
   const headerRef = useRef(null)
   const { tone, scrolled } = useHeaderTone(headerRef)
   const reduceMotion = useReducedMotion()
+  useBrowserTint('#0b121b')
 
   useEffect(() => {
     if (!returningFromAuth) window.scrollTo({ top: 0 })
   }, [returningFromAuth])
-
-  // Tint the phone's browser bar to match the page. The first theme-color tag wins,
-  // so this overrides the app theme's tag only while the landing page is open.
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    meta.content = '#0b121b'
-    document.head.prepend(meta)
-    return () => meta.remove()
-  }, [])
 
   function navigate(event, id) {
     event.preventDefault()

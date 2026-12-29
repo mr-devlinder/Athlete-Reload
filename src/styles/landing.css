@@ -3,7 +3,9 @@
 html:has(.landing-site), html:has(.landing-site) body { background: #0b121b; }
 html:has(.landing-site) body::before { display: none; }
 
-.landing-site {
+.landing-site,
+.au,
+.au-backdrop {
   --lp-safe-top: env(safe-area-inset-top, 0px);
   --lp-navy: #0b121b;
   --lp-navy-raised: #131d2b;
@@ -14,6 +16,9 @@ html:has(.landing-site) body::before { display: none; }
   --lp-gutter: max(24px, calc((100vw - 1280px) / 2));
   --lp-font: 'Geist Variable', 'Segoe UI', sans-serif;
   --lp-script: 'Genos Variable', 'Geist Variable', sans-serif;
+}
+
+.landing-site {
   min-height: 100dvh;
   overflow: clip;
   background: var(--lp-navy);
