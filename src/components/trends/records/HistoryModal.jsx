@@ -13,6 +13,7 @@ import {
 } from './recordDetails'
 import { formatRecoveryPlanType, getRecoveryRoutineAreas, getRecoveryRoutineEquipment } from './recoveryPlanText'
 import { SavedRecoveryPlan } from './SavedRecoveryPlan'
+import { isOldScore, shortScore } from '../../../domain/readiness/scoreLabels'
 
 export function HistoryModal({ entry, onClose, savedRoutines }) {
   if (entry.historyKind === 'checkout') {
@@ -52,11 +53,11 @@ export function HistoryModal({ entry, onClose, savedRoutines }) {
               className={`score-ring ${getReadinessBand(entry.score)}`}
               style={{ '--score': `${entry.score}%` }}
             >
-              <span>{entry.score}</span>
+              <span>{shortScore(entry)}</span>
             </div>
             <div>
               <strong>{entry.eventTitle ?? entry.session}</strong>
-              <p>Saved check-in.</p>
+              <p>{isOldScore(entry) ? 'Saved check-in, old score.' : 'Saved check-in.'}</p>
             </div>
           </div>
         )}

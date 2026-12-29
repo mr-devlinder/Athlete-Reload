@@ -26,8 +26,8 @@ export function EventPlanReport({ checkIn, recommendation }) {
 
   return <div className="ai-decision-report">
       <div className="ai-decision-hero">
-        <div className="ai-decision-score" style={{ '--decision-score': `${score * 3.6}deg` }}><strong>{score}</strong><small>/100 readiness</small></div>
-        <div><h2 id="ai-decision-title">{formatTitle(recommendation.label)}</h2><p>{formatSentence(recommendation.summary)}</p></div>
+        {!recommendation.override && <div className="ai-decision-score" style={{ '--decision-score': `${score * 3.6}deg` }}><strong>{score}</strong><small>/100 readiness</small></div>}
+        <div><h2 id="ai-decision-title">{formatTitle(recommendation.label)}</h2><p>{formatSentence(recommendation.summary)}</p>{recommendation.headNote && <p role="alert"><strong>{recommendation.headNote}</strong></p>}</div>
       </div>
 
       <section className="ai-decision-action"><span><AppIcon name="performance" size={17} />Do this now</span><strong>{primaryAction}</strong></section>

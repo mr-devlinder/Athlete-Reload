@@ -4,6 +4,7 @@ import { getRecoveryPriorities } from '../../domain/recovery/recoveryPlanPresent
 import { AppIcon } from '../ui/AppIcon'
 import { Menu } from '../ui/overlays/OverlayPrimitives'
 import { formatCheckoutDate, formatHistoryDate, getReadinessBand } from './records/recordDetails'
+import { isOldScore, shortScore } from '../../domain/readiness/scoreLabels'
 
 export function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry, recoveryCompletions, recoveryPlans, visibleKinds = ['check-in', 'checkout', 'recovery-plan', 'mobility-routine'] }) {
   const recoveryRecords = recoveryCompletions.map((item) => ({ ...item, historyKind: 'mobility-routine' }))
@@ -27,11 +28,12 @@ export function HistoryGroup({ checkouts, checkIns, onDeleteEntry, onSelectEntry
                 className={`score-ring history-score-ring ${getReadinessBand(item.entry.score)}`}
                 style={{ '--score': `${item.entry.score}%` }}
               >
-                <span>{item.entry.score}</span>
+                <span>{shortScore(item.entry)}</span>
               </div>
               <div>
                 <p className="eyebrow">{formatHistoryDate(item.entry)}</p>
                 <strong>{item.entry.eventTitle ?? item.entry.session}</strong>
+                {isOldScore(item.entry) && <p className="eyebrow">Old score</p>}
               </div>
             </HistoryRow>
           ))

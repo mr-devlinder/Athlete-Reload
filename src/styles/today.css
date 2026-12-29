@@ -8,7 +8,14 @@
 .today-readiness > div { display: grid; width: 104px; height: 104px; place-items: center; border-radius: 50%; background: radial-gradient(closest-side, var(--ui-panel) 86%, transparent 87%), conic-gradient(#8fc2f5 var(--readiness), rgba(247, 243, 234, .16) 0); font-size: 2.1rem; font-weight: 600; letter-spacing: -.03em; }
 .today-readiness strong { color: var(--ui-on-panel-muted); font-size: .8rem; font-weight: 500; line-height: 1.35; }
 
+.today-verdict { display: grid; gap: 6px; max-width: 220px; justify-items: end; text-align: right; }
+.today-verdict strong { font-size: 1.9rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+.today-verdict span { color: var(--ui-on-panel-muted); font-size: .85rem; }
+
 .today-plan p { line-height: 1.55; }
+.today-plan .today-head-note { font-weight: 700; }
+.today-plan .today-reasons { color: var(--ui-muted); }
+.today-plan .today-helps { margin-bottom: 8px; color: inherit; }
 .today-plan ol { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 20px; line-height: 1.5; }
 .today-plan summary { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; color: var(--ui-accent); font-size: .9rem; font-weight: 600; cursor: pointer; list-style: none; }
 .today-plan ul { margin: 0; padding-left: 20px; color: var(--ui-muted); line-height: 1.6; }
@@ -50,6 +57,8 @@
 @media (max-width: 860px) { .food-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) {
   .today-hero { gap: 14px; }
+  .today-hero:has(.today-verdict) { grid-template-columns: minmax(0, 1fr); }
+  .today-verdict { max-width: none; justify-items: start; text-align: left; }
   .today-readiness { width: 92px; }
   .today-readiness > div { width: 84px; height: 84px; font-size: 1.7rem; }
 }
