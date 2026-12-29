@@ -76,7 +76,7 @@
 
 .ai-decision-score strong { color: var(--ui-ink); font-size: 2rem; line-height: 1; }
 .ai-decision-score small { margin-top: 5px; color: var(--ui-muted); font-size: .62rem; }
-.ai-decision-hero h2 { margin: 5px 0 8px; color: var(--ui-ink); font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1; }
+.ai-decision-hero h2 { margin: 5px 0 8px; color: var(--ui-ink); font-size: clamp(1.2rem, 1.8vw, 1.45rem); line-height: 1; }
 .ai-decision-hero p { max-width: 620px; margin: 0; color: var(--ui-ink-soft); line-height: 1.5; }
 
 .ai-decision-action {
@@ -306,7 +306,7 @@
 }
 
 .checkout-ai-modal > span { color: var(--ui-accent); font-size: .69rem; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
-.checkout-ai-modal h2 { max-width: 360px; margin: 7px 0 9px; color: var(--ui-ink); font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.05; }
+.checkout-ai-modal h2 { max-width: 360px; margin: 7px 0 9px; color: var(--ui-ink); font-size: clamp(1.2rem, 1.8vw, 1.45rem); line-height: 1.05; }
 .checkout-ai-modal p { max-width: 390px; margin: 0; color: var(--ui-muted); font-size: .88rem; line-height: 1.55; }
 .checkout-ai-recovery-button { display: flex; width: 100%; min-height: 52px; margin-top: 22px; }
 

@@ -1,62 +1,46 @@
-import { useEffect, useMemo, useState } from 'react'
 import {
-  addDays,
   addMonths,
   addWeeks,
   eachDayOfInterval,
-  endOfMonth,
   endOfWeek,
   format,
   formatDistanceToNow,
-  isSameMonth,
   parseISO,
   startOfMonth,
   startOfWeek,
   subMonths,
   subWeeks,
 } from 'date-fns'
-import { Select } from '../ui/FormControls'
-import { SectionHeading } from '../ui/SectionHeading'
-import { AppIcon } from '../ui/AppIcon'
-import { getCheckoutForEvent, getEventDisplayName, isAllDayEvent, isOtherActivityEvent, isRestDayEvent } from '../../utils/events'
-import { searchLocations } from '../../lib/weather'
-import { getCompetitionLabel, getDefaultCompetitionMinutes, getSportEventTypes, getSportSurfaces, getSportWorkloadFields } from '../../data/sportProfiles'
-import { getWorkloadFieldDisplay, workloadInputToCanonical } from '../../utils/units'
+import { useEffect, useMemo, useState } from 'react'
+import { getSportEventTypes, getSportSurfaces } from '../../data/sportProfiles'
 import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../../domain/events/eventSemantics'
-import { getEventFormSchema } from '../../domain/events/eventFormSchema'
 import { isTournamentSummaryVisible } from '../../domain/events/tournamentVisibility'
+import { getCheckoutForEvent, getEventDisplayName, isAllDayEvent, isOtherActivityEvent } from '../../utils/events'
+import { AppIcon } from '../ui/AppIcon'
 import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
-import { ComboboxPopover, Dialog, Menu, Sheet } from '../ui/overlays/OverlayPrimitives'
-
-const repeatOptions = ['Does not repeat', 'Daily', 'Weekly']
-const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const today = new Date()
-const todayIso = toIsoDate(today)
-const emptyEvent = {
-  allDay: false,
-  activityKind: 'training',
-  association: 'Personal',
-  availability: 'Required',
-  date: todayIso,
-  expectedDuration: 60,
-  expectedIntensity: 'moderate',
-  environment: 'Outdoor',
-  eventSubtype: '',
-  importance: 'normal',
-  load: 'Medium',
-  location: '',
-  note: '',
-  opponent: '',
-  positionOrEvent: '',
-  surface: 'Grass',
-  time: '18:00',
-  title: 'Team practice',
-  venue: '',
-  type: 'Team practice',
-  customActivityName: '',
-  repeat: 'Does not repeat',
-  repeatCount: 4,
-}
+import { Dialog, Menu, Sheet } from '../ui/overlays/OverlayPrimitives'
+import { AssociationsModal } from './AssociationsModal'
+import { EventModal } from './EventModal'
+import {
+  buildCalendarExport,
+  createRecurringEvents,
+  emptyEvent,
+  formatDisplayDate,
+  formatTimeLabel,
+  getActivityKindForType,
+  getCalendarDays,
+  getCheckInForEvent,
+  getDefaultLoadForEvent,
+  importanceFromAvailability,
+  intensityFromLoad,
+  isTournamentDate,
+  today,
+  todayIso,
+  toIsoDate,
+  weekDays,
+  getEnvironmentForSurface,
+} from './scheduleHelpers'
+import { TournamentModal } from './TournamentModal'
 
 export function ScheduleView({
   associations = [],
@@ -264,13 +248,9 @@ export function ScheduleView({
   }
 
   return (
-    <DestinationCanvas description="Your plan for the next seven days, with event context and workload in one place." id="schedule" title="Schedule">
+    <DestinationCanvas id="schedule" title="Schedule">
       <DestinationSection className="schedule-view" destinationId="schedule" id="upcoming" label="Upcoming schedule">
       <div className="schedule-header">
-        <div className="page-header-copy">
-          <SectionHeading eyebrow="Schedule" title="Training calendar." />
-          <p className="page-header-description">Plan practices, events, rest days, and competition weekends.</p>
-        </div>
         <div className="schedule-header-tools">
           {!isCompactPlanner && <div className="schedule-view-switch" role="tablist" aria-label="Schedule view">
             <button aria-selected={displayMode === 'calendar'} className={displayMode === 'calendar' ? 'active' : ''} onClick={() => setDisplayMode('calendar')} role="tab" type="button">Calendar</button>
@@ -295,15 +275,15 @@ export function ScheduleView({
                 <AppIcon name="arrow" size={16} />
               </button>
             </Menu>
-            <button data-tour="add-event" className="primary-button" onClick={() => openCreateModal()} type="button">Add Event</button>
+            <button data-tour="add-event" className="primary-button" onClick={() => openCreateModal()} type="button">Add event</button>
           </div>
         </div>
       </div>
 
-      <section className="schedule-runway" aria-label="Training runway">
+      {activeDisplayMode !== 'agenda' && <section className="schedule-runway" aria-label="Training runway">
         <header><h2>{upcomingRunway.length ? 'Upcoming events' : 'Your runway is open'}</h2></header>
         {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong><small>Practice, competition, recovery, or rest day</small></span><AppIcon name="arrow" size={18} /></button>}
-      </section>
+      </section>}
 
       {activeTournamentSummaries.length > 0 && (
         <section className="tournament-summary-list" aria-label="Scheduled tournaments">
@@ -338,7 +318,7 @@ export function ScheduleView({
 
       <DestinationSection className="schedule-view" destinationId="schedule" id="planner" label="Calendar and timeline planner">
       {activeDisplayMode === 'agenda' ? <section className="schedule-agenda" aria-label="Upcoming agenda">
-        <div className="schedule-agenda-heading"><div><span>Agenda</span><h2>Upcoming events</h2></div><button className="primary-button" onClick={() => openCreateModal()} type="button">Add Event</button></div>
+        <h2 className="section-title">Upcoming</h2>
         {upcomingRunway.length ? <div className="schedule-agenda-list">{upcomingRunway.slice(0, 12).map((event, index) => <ScheduleRunwayCard checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <p className="empty-day">No upcoming events yet.</p>}
       </section> : activeDisplayMode === 'calendar' ? <div className="calendar-shell">
         <section className="month-calendar">
@@ -609,594 +589,6 @@ function EventActions({ event, onEdit, onRemove }) {
   )
 }
 
-function TournamentModal({ associations, athleteProfile, existingGames = [], mode = 'create', tournament, onClose, onDelete, onSave }) {
-  const competitionLabel = getCompetitionLabel(athleteProfile?.sport)
-  const defaultGameMinutes = getDefaultCompetitionMinutes(athleteProfile?.sport)
-  const defaultSurface = getSportSurfaces(athleteProfile?.sport)[0] ?? 'Other'
-  const [draft, setDraft] = useState({
-    association: tournament?.association ?? 'Personal',
-    endDate: tournament?.endDate ?? todayIso,
-    id: tournament?.id,
-    location: tournament?.location ?? '',
-    name: tournament?.name ?? '',
-    notes: tournament?.notes ?? '',
-    startDate: tournament?.startDate ?? todayIso,
-  })
-  const [games, setGames] = useState(() => existingGames.map((game) => ({ ...game, expectedDuration: game.expectedDuration ?? game.plannedMinutes ?? defaultGameMinutes })))
-  const [cityQuery, setCityQuery] = useState('')
-  const [cityResults, setCityResults] = useState([])
-  const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
-  const [citySearchError, setCitySearchError] = useState('')
-  const [isCitySearching, setIsCitySearching] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = cityQuery.trim()
-
-    if (!query || query === draft.location) {
-      setCityResults([])
-      setIsCitySearching(false)
-      return () => controller.abort()
-    }
-
-    setIsCitySearching(true)
-    async function runSearch() {
-      try {
-        const results = await searchLocations(query, { signal: controller.signal })
-        setCityResults(results)
-        setCitySearchError(results.length ? '' : 'No matching locations found.')
-      } catch (error) {
-        if (error.name === 'AbortError') return
-        setCityResults([])
-        console.error(error)
-        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
-      } finally {
-        if (!controller.signal.aborted) setIsCitySearching(false)
-      }
-    }
-    void runSearch()
-
-    return () => controller.abort()
-  }, [cityQuery, draft.location])
-
-  const cityIsValid = !cityQuery.trim() || cityQuery === draft.location
-
-  function updateGame(index, field, value) {
-    setGames((current) => current.map((game, gameIndex) => gameIndex === index ? { ...game, [field]: value } : game))
-  }
-
-  function addGame() {
-    setGames((current) => [...current, {
-      date: draft.startDate,
-      expectedDuration: defaultGameMinutes,
-      opponent: '',
-      time: '12:00',
-      venue: 'Neutral',
-    }])
-  }
-
-  async function save() {
-    if (!draft.name.trim() || !cityIsValid) return
-    setIsSaving(true)
-    await onSave({ ...draft, name: draft.name.trim() }, games.map((game) => ({
-      association: draft.association,
-      availability: 'Required max effort',
-      date: game.date,
-      environment: getEnvironmentForSurface(defaultSurface),
-      expectedDuration: Number(game.expectedDuration),
-      load: 'High',
-      location: draft.location,
-      note: draft.notes,
-      opponent: game.opponent,
-      plannedMinutes: Number(game.expectedDuration),
-      surface: defaultSurface,
-      time: game.time,
-      title: competitionLabel,
-      type: competitionLabel,
-      venue: game.venue,
-    })))
-    setIsSaving(false)
-  }
-
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <section className="event-modal tournament-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="schedule-header">
-          <SectionHeading eyebrow={mode === 'edit' ? 'Edit tournament' : 'Tournament'} title={mode === 'edit' ? 'Adjust your event weekend.' : 'Build your event weekend.'} />
-          <button className="ghost-close" onClick={onClose} type="button">Close</button>
-        </div>
-        <div className="event-form-grid">
-          <label className="compact-field">Tournament name<input autoFocus value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Summer Showcase" /></label>
-          <Select label="Association" value={draft.association} options={['Personal', ...associations.map((association) => association.name)]} onChange={(value) => setDraft((current) => ({ ...current, association: value }))} />
-          <label className="compact-field">Start date<input type="date" value={draft.startDate} onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))} /></label>
-          <label className="compact-field">End date<input min={draft.startDate} type="date" value={draft.endDate} onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))} /></label>
-          <div className="compact-field city-autocomplete">
-            <span>City or location</span>
-            <ComboboxPopover label="Tournament location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-tournament-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => { setCityQuery(event.target.value); setCitySearchError(''); setIsCityMenuOpen(true); setDraft((current) => ({ ...current, location: '' })) }} onFocus={() => setIsCityMenuOpen(true)} />}>
-              <div className="city-suggestions" role="listbox">{cityResults.map((city) => <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => { setCityQuery(city.label); setCityResults([]); setCitySearchError(''); setIsCityMenuOpen(false); setDraft((current) => ({ ...current, location: city.label })) }} role="option" type="button">{city.label}</button>)}</div>
-            </ComboboxPopover>
-            {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
-            {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
-            {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
-          </div>
-        </div>
-        <div className="tournament-games-header"><div><p className="eyebrow">Competition events</p><p>Add each {competitionLabel.toLowerCase()} so the app can track turnaround time, workload, and pain changes.</p></div><button className="secondary-button compact-action" onClick={addGame} type="button">Add {competitionLabel.toLowerCase()}</button></div>
-        <div className="tournament-games-list">
-          {games.map((game, index) => (
-            <div className="tournament-game-fields" key={`${game.date}-${index}`}>
-              <strong>{competitionLabel} {index + 1}</strong>
-              <label>Date<input max={draft.endDate} min={draft.startDate} type="date" value={game.date} onChange={(event) => updateGame(index, 'date', event.target.value)} /></label>
-              <label>Time<input type="time" value={game.time} onChange={(event) => updateGame(index, 'time', event.target.value)} /></label>
-              <label>Opponent<input value={game.opponent} onChange={(event) => updateGame(index, 'opponent', event.target.value)} placeholder="Optional" /></label>
-              <label>Expected minutes<input min="1" type="number" value={game.expectedDuration} onChange={(event) => updateGame(index, 'expectedDuration', event.target.value)} /></label>
-              <label>Venue<select value={game.venue} onChange={(event) => updateGame(index, 'venue', event.target.value)}><option>Home</option><option>Away</option><option>Neutral</option></select></label>
-              {games.length > 1 && <button className="remove-button compact-action" onClick={() => setGames((current) => current.filter((_, gameIndex) => gameIndex !== index))} type="button">Remove</button>}
-            </div>
-          ))}
-        </div>
-        <label className="compact-field"><span>Notes</span><textarea value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} /></label>
-        <div className="tournament-modal-actions">
-          {mode === 'edit' && <button className="remove-button" onClick={onDelete} type="button">Delete tournament</button>}
-          <button className="primary-button" disabled={isSaving || !draft.name.trim() || !cityIsValid} onClick={save} type="button">{isSaving ? 'Saving tournament...' : mode === 'edit' ? 'Save tournament' : 'Create tournament'}</button>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function buildCalendarExport(schedule) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Athlete Reload//Schedule//EN', 'CALSCALE:GREGORIAN']
-
-  for (const event of schedule) {
-    const date = String(event.date ?? '').replaceAll('-', '')
-    if (event.allDay) {
-      const end = format(addDays(parseISO(event.date), 1), 'yyyyMMdd')
-      const description = [event.association, event.availability, event.note].filter(Boolean).join(' | ').replaceAll('\n', ' ')
-      lines.push('BEGIN:VEVENT', `UID:${event.id}@athlete-reload`, `DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${end}`, `SUMMARY:${escapeIcs(getEventDisplayName(event))}`, `DESCRIPTION:${escapeIcs(description)}`, event.location ? `LOCATION:${escapeIcs(event.location)}` : '', 'END:VEVENT')
-      continue
-    }
-    const time = getTimeParts(event.time)
-    const hour = Number(time.hour) % 12 + (time.period === 'PM' ? 12 : 0)
-    const start = `${date}T${String(hour).padStart(2, '0')}${time.minute}00`
-    const duration = Math.max(15, Number(event.expectedDuration ?? event.plannedMinutes ?? 60))
-    const endDate = new Date(`${event.date}T${String(hour).padStart(2, '0')}:${time.minute}:00`)
-    endDate.setMinutes(endDate.getMinutes() + duration)
-    const end = format(endDate, "yyyyMMdd'T'HHmmss")
-    const description = [event.association, event.availability, event.note].filter(Boolean).join(' | ').replaceAll('\n', ' ')
-
-    lines.push('BEGIN:VEVENT', `UID:${event.id}@athlete-reload`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${escapeIcs(getEventDisplayName(event))}`, `DESCRIPTION:${escapeIcs(description)}`, event.location ? `LOCATION:${escapeIcs(event.location)}` : '', 'END:VEVENT')
-  }
-
-  lines.push('END:VCALENDAR')
-  return lines.filter(Boolean).join('\r\n')
-}
-
-function escapeIcs(value) {
-  return String(value ?? '').replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,')
-}
-
-function isTournamentDate(tournament, date) {
-  return Boolean(tournament?.startDate && tournament?.endDate && date >= tournament.startDate && date <= tournament.endDate)
-}
-
-function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onDelete, onDuplicate, onSave, onUpdate }) {
-  const [cityQuery, setCityQuery] = useState(draftEvent.location ?? '')
-  const [cityResults, setCityResults] = useState([])
-  const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
-  const [citySearchError, setCitySearchError] = useState('')
-  const [isCitySearching, setIsCitySearching] = useState(false)
-  const [positionOverride, setPositionOverride] = useState(() => Boolean(draftEvent.positionOrEvent && draftEvent.positionOrEvent !== athleteProfile?.position))
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = cityQuery.trim()
-
-    if (!query || query === draftEvent.location) {
-      setCityResults([])
-      setIsCitySearching(false)
-      return () => controller.abort()
-    }
-
-    setIsCitySearching(true)
-    async function runSearch() {
-      try {
-        const results = await searchLocations(query, { signal: controller.signal })
-        setCityResults(results)
-        setCitySearchError(results.length === 0 ? 'No matching locations found.' : '')
-      } catch (error) {
-        if (error.name === 'AbortError') return
-        setCityResults([])
-        console.error(error)
-        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
-      } finally {
-        if (!controller.signal.aborted) setIsCitySearching(false)
-      }
-    }
-    void runSearch()
-
-    return () => controller.abort()
-  }, [cityQuery, draftEvent.location])
-
-  const cityIsValid = !cityQuery.trim() || cityQuery === draftEvent.location
-  const eventTypes = getSportEventTypes(athleteProfile?.sport)
-  const surfaces = getSportSurfaces(athleteProfile?.sport)
-  const workloadFields = getSportWorkloadFields(athleteProfile?.sport, {
-    phase: 'event',
-    position: athleteProfile?.position,
-    eventType: draftEvent.type,
-  })
-  const isAllDay = isAllDayEvent(draftEvent)
-  const isRestDay = isRestDayEvent(draftEvent)
-  const isOtherActivity = isOtherActivityEvent(draftEvent)
-  const formSchema = getEventFormSchema(draftEvent, athleteProfile)
-  const activitySurfaces = ['Trail', 'Road', 'Grass', 'Court', 'Water', 'Indoor', 'Outdoor', 'Other']
-  const visibleSurfaces = isOtherActivity ? activitySurfaces : surfaces
-
-  function updateCity(value) {
-    setCityQuery(value)
-    setCitySearchError('')
-    setIsCityMenuOpen(true)
-    onUpdate('location', '')
-  }
-
-  function chooseCity(city) {
-    setCityQuery(city.label)
-    setCityResults([])
-    setCitySearchError('')
-    setIsCityMenuOpen(false)
-    onUpdate('location', city.label)
-  }
-
-  return (
-    <div className={`event-modal event-form-modal${isOnboardingEventCreation ? ' onboarding-event-form' : ''}`}>
-      <div className="event-form-scroll">
-        <div className="modal-form">
-          <div className="event-type-lead">
-            <Select
-              label="Event type"
-              value={draftEvent.type}
-              options={eventTypes.includes(draftEvent.type) ? eventTypes : [draftEvent.type, ...eventTypes]}
-              onChange={(value) => onUpdate('type', value)}
-            />
-          </div>
-          <label className="compact-field">
-            Date
-            <input
-              type="date"
-              value={draftEvent.date}
-              onChange={(event) => onUpdate('date', event.target.value)}
-            />
-          </label>
-          {isOtherActivity && (
-            <label className="compact-field">
-              Activity name
-              <input required value={draftEvent.customActivityName ?? ''} onChange={(event) => onUpdate('customActivityName', event.target.value)} placeholder="Hike, bike ride, pickup game..." />
-            </label>
-          )}
-          {formSchema.showSubtype && <Select label="Event subtype" value={draftEvent.eventSubtype ?? ''} options={draftEvent.eventSubtype && !formSchema.subtypeOptions.includes(draftEvent.eventSubtype) ? [draftEvent.eventSubtype, ...formSchema.subtypeOptions] : ['', ...formSchema.subtypeOptions]} onChange={(value) => onUpdate('eventSubtype', value)} />}
-          {formSchema.showPosition && (!positionOverride && formSchema.profilePosition ? <div className="profile-derived-field"><span>Position</span><strong>{formSchema.profilePosition}</strong><button onClick={() => setPositionOverride(true)} type="button">Change for this event</button></div> : <label className="compact-field">Position or event<input value={draftEvent.positionOrEvent ?? formSchema.profilePosition} onChange={(event) => onUpdate('positionOrEvent', event.target.value)} placeholder="Optional event-specific role" /></label>)}
-          {!isAllDay && <TimePicker value={draftEvent.time} onChange={(value) => onUpdate('time', value)} />}
-          {!isAllDay && (
-            <label className="compact-field">
-              Expected duration (minutes)
-              <input min="15" step="15" type="number" value={draftEvent.expectedDuration ?? 60} onChange={(event) => onUpdate('expectedDuration', event.target.value)} />
-            </label>
-          )}
-          <label className="compact-field">
-            Association
-            <select
-              value={draftEvent.association ?? 'Personal'}
-              onChange={(event) => onUpdate('association', event.target.value)}
-            >
-              {isOtherActivity && <option value="None">None</option>}
-              <option value="Personal">Personal</option>
-              {associations.map((association) => (
-                <option key={association.id} value={association.name}>
-                  {association.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!isAllDay && <Select label="Event importance" value={draftEvent.importance ?? importanceFromAvailability(draftEvent.availability)} options={[{ label: 'Normal', value: 'normal' }, { label: 'Important', value: 'important' }, { label: 'Priority', value: 'priority' }]} onChange={(value) => onUpdate('importance', value)} />}
-          {!isAllDay && formSchema.kind !== 'competition' && <Select label="Expected intensity" value={draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load)} options={[{ label: 'Low', value: 'low' }, { label: 'Moderate', value: 'moderate' }, { label: 'High', value: 'high' }, { label: 'Maximal', value: 'maximal' }]} onChange={(value) => { onUpdate('expectedIntensity', value); onUpdate('load', loadFromIntensity(value)) }} />}
-          {formSchema.showOpponent && (
-            <>
-              {formSchema.showVenue && <label className="compact-field">
-                Opponent
-                <input value={draftEvent.opponent ?? ''} onChange={(event) => onUpdate('opponent', event.target.value)} placeholder="Optional opponent" />
-              </label>}
-              <label className="compact-field">
-                Home or away
-                <select value={draftEvent.venue ?? ''} onChange={(event) => onUpdate('venue', event.target.value)}>
-                  <option value="">Not set</option>
-                  <option>Home</option>
-                  <option>Away</option>
-                  <option>Neutral</option>
-                </select>
-              </label>
-            </>
-          )}
-          {formSchema.showSurface && <Select
-            label={isOtherActivity ? 'Surface or environment' : formSchema.surfaceLabel}
-            value={draftEvent.surface ?? visibleSurfaces[0]}
-            options={visibleSurfaces.includes(draftEvent.surface) ? visibleSurfaces : [draftEvent.surface, ...visibleSurfaces].filter(Boolean)}
-            onChange={(value) => onUpdate('surface', value)}
-          />}
-          {formSchema.showWorkload && !isOtherActivity && workloadFields.map((field) => (
-            <SportWorkloadField
-              field={field}
-              key={field.key}
-              unitSystem={athleteProfile?.unitSystem}
-              value={draftEvent.sportWorkload?.[field.key] ?? ''}
-              onChange={(value) => onUpdate('sportWorkload', { ...(draftEvent.sportWorkload ?? {}), [field.key]: value })}
-            />
-          ))}
-          {!isAllDay && <div className="compact-field city-autocomplete">
-            <span>City or location</span>
-            <ComboboxPopover label="Location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-event-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => updateCity(event.target.value)} onFocus={() => setIsCityMenuOpen(true)} />}>
-              <div className="city-suggestions" role="listbox">
-                {cityResults.map((city) => (
-                  <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCity(city)} role="option" type="button">
-                    {city.label}
-                  </button>
-                ))}
-              </div>
-            </ComboboxPopover>
-            {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
-            {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
-            {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
-          </div>}
-          {mode === 'create' && (
-            <>
-              <Select
-                label="Repeat"
-                value={draftEvent.repeat}
-                options={repeatOptions}
-                onChange={(value) => onUpdate('repeat', value)}
-              />
-              {draftEvent.repeat !== 'Does not repeat' && (
-                <label className="compact-field">
-                  Number of events
-                  <input
-                    max="52"
-                    min="1"
-                    type="number"
-                    value={draftEvent.repeatCount}
-                    onChange={(event) => onUpdate('repeatCount', event.target.value)}
-                  />
-                </label>
-              )}
-            </>
-          )}
-          <label className="compact-field modal-notes">
-            Notes
-            <textarea
-              value={draftEvent.note}
-              onChange={(event) => onUpdate('note', event.target.value)}
-              placeholder="Practice focus, location, or coach note"
-            />
-          </label>
-        </div>
-
-        {isAllDay && <p className="field-description">{isRestDay ? 'Rest Day' : 'Recovery Day'} is all day and will not request an event check-in or checkout. It provides schedule context but does not confirm recovery status.</p>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-      </div>
-      <footer className="event-modal-actions">
-        {mode === 'edit' && <button className="remove-button" disabled={isSaving} onClick={onDelete} type="button">Delete event</button>}
-        {mode === 'edit' && <button className="secondary-button" disabled={isSaving} onClick={onDuplicate} type="button">Duplicate event</button>}
-        <button className="primary-button" disabled={isSaving || (!isAllDay && (!cityIsValid || !draftEvent.time)) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
-          {isSaving ? 'Saving...' : mode === 'edit' ? 'Save changes' : 'Create event'}
-        </button>
-      </footer>
-    </div>
-  )
-}
-
-function SportWorkloadField({ field, onChange, unitSystem = 'imperial', value }) {
-  const display = getWorkloadFieldDisplay(field, value, unitSystem)
-  return (
-    <label className="compact-field">
-      {field.label}{display.label ? ` (${display.label})` : ''}
-      {field.type === 'select' ? (
-        <select value={value} onChange={(event) => onChange(event.target.value)}>
-          <option value="">Not set</option>
-          {field.options.map((option) => <option key={option}>{option}</option>)}
-        </select>
-      ) : (
-        <input min="0" step={display.step} type="number" value={display.value} onChange={(event) => onChange(workloadInputToCanonical(field, event.target.value, unitSystem))} />
-      )}
-    </label>
-  )
-}
-
-function AssociationsModal({ associations, onAdd, onClose, onRemove, onRename }) {
-  const [draftName, setDraftName] = useState('')
-
-  async function addDraft() {
-    await onAdd(draftName)
-    setDraftName('')
-  }
-
-  return (
-    <div className="modal-backdrop">
-      <section className="event-modal glass-panel" role="dialog" aria-modal="true">
-        <div className="schedule-header">
-          <SectionHeading eyebrow="Associations" title="Teams and training groups." />
-          <button className="ghost-close" onClick={onClose} type="button">
-            Close
-          </button>
-        </div>
-
-        <div className="association-list">
-          {associations.length === 0 ? (
-            <p>No custom associations yet. Add your team, school, or club.</p>
-          ) : (
-            associations.map((association) => (
-              <div className="association-row" key={association.id}>
-                <input
-                  aria-label={`${association.name} association name`}
-                  value={association.name}
-                  onChange={(event) => onRename(association.id, event.target.value)}
-                />
-                <button
-                  className="remove-button compact-action"
-                  onClick={() => onRemove(association.id)}
-                  type="button"
-                >
-                  Remove
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="association-add">
-          <input
-            aria-label="New association name"
-            placeholder="Add association"
-            value={draftName}
-            onChange={(event) => setDraftName(event.target.value)}
-          />
-          <button className="secondary-button compact-action" onClick={addDraft} type="button">
-            Add
-          </button>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function TimePicker({ onChange, value }) {
-  const parts = getTimeParts(value)
-
-  function updateTime(part, nextValue) {
-    onChange(toStoredTime({
-      ...parts,
-      [part]: nextValue,
-    }))
-  }
-
-  return (
-    <fieldset className="compact-field time-picker-field">
-      <legend>Time</legend>
-      <div className="time-picker">
-        <select
-          aria-label="Hour"
-          value={parts.hour}
-          onChange={(event) => updateTime('hour', event.target.value)}
-        >
-          {Array.from({ length: 12 }, (_, index) => String(index + 1)).map((hour) => (
-            <option key={hour} value={hour}>{hour}</option>
-          ))}
-        </select>
-        <span>:</span>
-        <select
-          aria-label="Minute"
-          value={parts.minute}
-          onChange={(event) => updateTime('minute', event.target.value)}
-        >
-          {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map((minute) => (
-            <option key={minute} value={minute}>{minute}</option>
-          ))}
-        </select>
-        <select
-          aria-label="AM or PM"
-          value={parts.period}
-          onChange={(event) => updateTime('period', event.target.value)}
-        >
-          <option value="AM">AM</option>
-          <option value="PM">PM</option>
-        </select>
-      </div>
-    </fieldset>
-  )
-}
-
-function getCalendarDays(date) {
-  const monthStart = startOfMonth(date)
-  const calendarStart = startOfWeek(monthStart)
-  const calendarEnd = endOfWeek(endOfMonth(date))
-  const allDays = eachDayOfInterval({
-    start: calendarStart,
-    end: calendarEnd,
-  })
-  const paddedDays =
-    allDays.length >= 42
-      ? allDays
-      : [
-          ...allDays,
-          ...Array.from({ length: 42 - allDays.length }, (_, index) =>
-            addDays(calendarEnd, index + 1),
-          ),
-        ]
-
-  return paddedDays.map((day) => ({
-    dayNumber: format(day, 'd'),
-    inMonth: isSameMonth(day, monthStart),
-    iso: toIsoDate(day),
-  }))
-}
-
-function toIsoDate(date) {
-  return format(date, 'yyyy-MM-dd')
-}
-
-function formatDisplayDate(value) {
-  return format(parseISO(value), 'EEEE, MMMM d')
-}
-
-function toTimeInputValue(value) {
-  if (!value) return ''
-  if (/^\d{2}:\d{2}$/.test(value)) return value
-
-  const parsed = new Date(`2000-01-01 ${value}`)
-
-  if (Number.isNaN(parsed.getTime())) return ''
-
-  return `${String(parsed.getHours()).padStart(2, '0')}:${String(parsed.getMinutes()).padStart(2, '0')}`
-}
-
-function getTimeParts(value) {
-  const timeValue = toTimeInputValue(value) || '18:00'
-  const [hourText, minuteText] = timeValue.split(':')
-  const hour = Number(hourText)
-  const period = hour >= 12 ? 'PM' : 'AM'
-  const displayHour = String(hour % 12 || 12)
-
-  return {
-    hour: displayHour,
-    minute: minuteText,
-    period,
-  }
-}
-
-function toStoredTime({ hour, minute, period }) {
-  let storedHour = Number(hour)
-
-  if (period === 'PM' && storedHour !== 12) storedHour += 12
-  if (period === 'AM' && storedHour === 12) storedHour = 0
-
-  return `${String(storedHour).padStart(2, '0')}:${minute}`
-}
-
-function formatTimeLabel(value) {
-  const timeValue = toTimeInputValue(value)
-
-  if (!timeValue) return value
-
-  const [hourText, minuteText] = timeValue.split(':')
-  const hour = Number(hourText)
-  const suffix = hour >= 12 ? 'PM' : 'AM'
-  const displayHour = hour % 12 || 12
-
-  return `${displayHour}:${minuteText} ${suffix}`
-}
-
-function getCheckInForEvent(checkIns, eventId) {
-  return checkIns.find((checkIn) => checkIn.eventId === eventId)
-}
-
 function useMediaQuery(query) {
   const [matches, setMatches] = useState(() => globalThis.matchMedia?.(query).matches ?? false)
 
@@ -1210,71 +602,4 @@ function useMediaQuery(query) {
   }, [query])
 
   return matches
-}
-
-function getDefaultLoadForEvent(type) {
-  if (['Game', 'Tournament', 'Conditioning'].includes(type)) return 'High'
-  if (['Recovery', 'Recovery Day', 'Rest Day', 'Rest day'].includes(type)) return 'Low'
-
-  return 'Medium'
-}
-
-function getEnvironmentForSurface(surface) {
-  return /court|gym|indoor|simulator|platform|pool/i.test(surface) && !/outdoor|open water/i.test(surface) ? 'Indoor' : 'Outdoor'
-}
-
-function createRecurringEvents(event) {
-  const count = event.repeat === 'Does not repeat'
-    ? 1
-    : Math.max(1, Math.min(52, Number(event.repeatCount) || 1))
-
-  return Array.from({ length: count }, (_, index) => {
-    const date = parseISO(event.date)
-    const nextDate = event.repeat === 'Daily'
-      ? addDays(date, index)
-      : event.repeat === 'Weekly'
-        ? addDays(date, index * 7)
-        : date
-
-    return {
-      ...event,
-      date: toIsoDate(nextDate),
-      id: index === 0 ? event.id : `event-${Date.now()}-${index}`,
-      recurrenceRule: event.repeat === 'Does not repeat' ? {} : {
-        count,
-        frequency: event.repeat.toLowerCase(),
-        seriesId: event.recurrenceRule?.seriesId ?? event.id,
-      },
-      load: isOtherActivityEvent(event) ? event.load : getDefaultLoadForEvent(event.type),
-      title: getEventDisplayName(event),
-    }
-  })
-}
-
-function getActivityKindForType(value) {
-  const text = String(value ?? '').toLowerCase()
-  if (/game|match|meet|race|competition|tournament|bout/.test(text)) return 'competition'
-  if (/gym|strength|lift|weight/.test(text)) return 'strength'
-  if (/conditioning|interval|tempo|hill/.test(text)) return 'conditioning'
-  if (/rest|recovery|mobility|flexibility/.test(text)) return 'recovery'
-  if (/practice|training|session|skill|team/.test(text)) return 'training'
-  return 'other'
-}
-
-function intensityFromLoad(value) {
-  if (String(value).toLowerCase() === 'high') return 'high'
-  if (String(value).toLowerCase() === 'low') return 'low'
-  return 'moderate'
-}
-
-function loadFromIntensity(value) {
-  if (value === 'maximal' || value === 'high') return 'High'
-  if (value === 'low') return 'Low'
-  return 'Medium'
-}
-
-function importanceFromAvailability(value) {
-  if (value === 'Required max effort') return 'priority'
-  if (value === 'Required') return 'important'
-  return 'normal'
 }

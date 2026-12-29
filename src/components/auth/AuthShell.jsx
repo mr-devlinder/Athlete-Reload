@@ -1,5 +1,4 @@
 import { ArrowLeft } from 'lucide-react'
-import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
 import appLogo from '../../assets/athlete-reload-logo-transparent.png'
 import { useBrowserTint } from '../../hooks/useBrowserTint'

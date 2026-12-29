@@ -18,6 +18,16 @@ It is designed to support better conversations with coaches, parents, athletic t
 - Optional browser reminders for event check-ins, checkouts, and unsaved recovery plans while the app is open
 - Account-owned Supabase data with row-level security
 
+## Where Code Lives
+
+| Folder | What goes in it |
+| --- | --- |
+| `src/app` | The app itself: `App.jsx`, the shell, `navigation`, `state`, `actions` (what happens when someone saves or taps), `effects`, `startup`, `legal` |
+| `src/components` | What people see, one folder per area: `today`, `schedule`, `body`, `trends`, `check-in`, `account`, `onboarding`, `auth`, plus shared `ui` and `charts` |
+| `src/domain` | Rules with no screen: readiness, recovery, nutrition, safety |
+| `src/repositories`, `src/lib` | Supabase and other services |
+| `src/styles` | Styles, loaded per screen by `load.js` |
+
 ## Local Development
 
 Requirements: Node.js 20+ and an npm-compatible shell.

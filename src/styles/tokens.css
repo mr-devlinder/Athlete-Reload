@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
-  --ar-font-ui: "Instrument Sans Variable", "Segoe UI Variable Text", sans-serif;
-  --ar-font-display: "Newsreader Variable", Georgia, serif;
+  --ar-font-ui: 'Geist Variable', 'Segoe UI', sans-serif;
+  --ar-font-display: var(--ar-font-ui);
 
   --ar-accent-soft: color-mix(in srgb, var(--ar-accent) 14%, transparent);
 
@@ -33,8 +33,8 @@
   --layer-dialog: 120;
   --layer-alert: 130;
   --layer-tour: 140;
-  --app-sidebar-width: 138px;
-  --app-header-height: 96px;
+  --app-sidebar-width: 104px;
+  --app-header-height: 64px;
   --mobile-nav-height: 74px;
 }
 
@@ -150,22 +150,4 @@ html[data-theme='dark'] {
   --ar-color-surface: var(--ar-surface);
   --ar-color-surface-soft: var(--ar-surface-soft);
   --ar-color-surface-raised: var(--ar-surface-raised);
-}
-
-/* The Fuel and Recovery heroes stay navy in both themes, like the public page. */
-.nutrition-command-center,
-.recovery-view .recovery-hero {
-  --ui-ink: var(--ui-on-panel);
-  --ui-ink-soft: #d2d3d1;
-  --ui-muted: var(--ui-on-panel-muted);
-  --ui-faint: #98a2ae;
-  --ui-accent: #8fc2f5;
-  --ui-on-accent: #0b121b;
-  --ui-surface: var(--ui-panel);
-  --ui-surface-soft: var(--ui-panel-raised);
-  --ui-surface-raised: var(--ui-panel-raised);
-  --ui-line: rgba(247, 243, 234, .14);
-  --ui-line-strong: rgba(247, 243, 234, .28);
-  --ui-inverse: #f3e7cb;
-  --ui-on-inverse: #0b121b;
 }

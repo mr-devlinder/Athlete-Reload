@@ -27,7 +27,7 @@
 .checkin-context-header > div > span,
 .saved-checkin-header span { color: var(--ui-accent); font-size: .72rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .checkin-context-header h1,
-.saved-checkin-header h1 { margin: 5px 0 4px; color: var(--ui-ink); font-size: clamp(1.9rem, 4vw, 3.4rem); line-height: 1; }
+.saved-checkin-header h1 { margin: 5px 0 4px; color: var(--ui-ink); font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1; }
 .checkin-context-header p,
 .saved-checkin-header p { margin: 0; color: var(--ui-ink-soft); }
 
@@ -165,7 +165,7 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 .questionnaire-submit-bar .primary-button { min-width: 180px; }
 
 .saved-checkin-header { align-items: center; gap: 24px; padding: 26px 28px; }
-.saved-checkin-header h1 { font-size: clamp(1.7rem, 4vw, 2.8rem); }
+.saved-checkin-header h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
 .saved-checkin-actions { display: flex; gap: 9px; }
 .saved-checkin-header .ghost-close { border-color: var(--ui-line-strong); color: var(--ui-ink); }
 
@@ -180,7 +180,7 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 }
 
 .checkin-saving-state > p { margin: 18px 0 5px; color: var(--ui-accent); font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-.checkin-saving-state > h1 { max-width: 560px; margin: 0; font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1; }
+.checkin-saving-state > h1 { max-width: 560px; margin: 0; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1; }
 .checkin-saving-state > span:last-child { max-width: 540px; margin-top: 14px; color: var(--ui-muted); line-height: 1.55; }
 .checkin-saving-spinner { width: 48px; height: 48px; border: 4px solid color-mix(in srgb, var(--ui-accent) 16%, transparent); border-top-color: var(--ui-accent); border-radius: 50%; animation: checkin-saving-spin .8s linear infinite; }
 
@@ -220,11 +220,11 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 
 /* Reference composition: editorial prompt, four signal cards, event context rail. */
 .checkin-experience{max-width:1218px;gap:22px;margin-top:8px}.checkin-context-header{align-items:flex-start;padding:18px 0 12px;border:0;border-radius:0;background:transparent;color:var(--ui-ink)}
-.checkin-context-header>div{max-width:840px}.checkin-context-header h1{max-width:12ch;margin:16px 0 12px;color:var(--ui-ink)!important;font-family:var(--ar-font-display);font-size:clamp(4rem,6.8vw,6.5rem);font-weight:410;letter-spacing:-.055em;line-height:.87}.checkin-context-header p{color:var(--ui-muted)!important}.checkin-context-header .checkin-progress-status{margin-top:10px;border:0;background:transparent}
-.checkin-layout{grid-template-columns:minmax(0,1fr) 300px;gap:18px}.checkin-context-rail{top:102px}.checkin-event-context,.daily-fuel-context,.checkin-mode-note{display:grid;gap:7px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:var(--ui-shadow-subtle)}.checkin-event-context>span{color:var(--ui-accent);font-size:.65rem;font-weight:780;letter-spacing:.09em;text-transform:uppercase}.checkin-event-context>strong{font-family:var(--ar-font-display);font-size:1.55rem;font-weight:460;line-height:1}.checkin-event-context>small{color:var(--ui-muted);font-size:.72rem}
-.checkin-questionnaire>.question-block:first-child{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}.checkin-questionnaire>.question-block:first-child .question-block-heading{margin-bottom:14px}.checkin-questionnaire>.question-block:first-child .question-block-heading>span{display:none}.checkin-questionnaire>.question-block:first-child .question-block-heading h2{font-family:var(--ar-font-display);font-size:2rem;font-weight:460}.wellness-slider-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wellness-slider-grid>.slider-field{display:grid;align-content:start;min-width:0;padding:18px;border:1px solid var(--ui-line);border-radius:12px;background:linear-gradient(145deg,var(--ui-surface),color-mix(in srgb,var(--ui-canvas) 84%,var(--ui-surface)));box-shadow:var(--ui-shadow-subtle)}.wellness-slider-grid input[type='range']{align-self:end}.wellness-slider-grid .slider-scale{display:flex;justify-content:space-between;gap:6px}
+.checkin-context-header>div{max-width:840px}.checkin-context-header h1{max-width:12ch;margin:16px 0 12px;color:var(--ui-ink)!important;font-size: clamp(1.5rem, 2.6vw, 2rem);font-weight: 600;letter-spacing: -.02em;line-height: 1.15}.checkin-context-header p{color:var(--ui-muted)!important}.checkin-context-header .checkin-progress-status{margin-top:10px;border:0;background:transparent}
+.checkin-layout{grid-template-columns:minmax(0,1fr) 300px;gap:18px}.checkin-context-rail{top:102px}.checkin-event-context,.daily-fuel-context,.checkin-mode-note{display:grid;gap:7px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:var(--ui-shadow-subtle)}.checkin-event-context>span{color:var(--ui-accent);font-size:.65rem;font-weight:780;letter-spacing:.09em;text-transform:uppercase}.checkin-event-context>strong{font-size:1.55rem;font-weight: 600;line-height: 1.15}.checkin-event-context>small{color:var(--ui-muted);font-size:.72rem}
+.checkin-questionnaire>.question-block:first-child{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}.checkin-questionnaire>.question-block:first-child .question-block-heading{margin-bottom:14px}.checkin-questionnaire>.question-block:first-child .question-block-heading>span{display:none}.checkin-questionnaire>.question-block:first-child .question-block-heading h2{font-size:2rem;font-weight: 600}.wellness-slider-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wellness-slider-grid>.slider-field{display:grid;align-content:start;min-width:0;padding:18px;border:1px solid var(--ui-line);border-radius:12px;background:linear-gradient(145deg,var(--ui-surface),color-mix(in srgb,var(--ui-canvas) 84%,var(--ui-surface)));box-shadow:var(--ui-shadow-subtle)}.wellness-slider-grid input[type='range']{align-self:end}.wellness-slider-grid .slider-scale{display:flex;justify-content:space-between;gap:6px}
 .checkin-questionnaire>.safety-question{border-radius:12px;box-shadow:none}.questionnaire-submit-actions{display:flex;align-items:center;gap:8px}.questionnaire-submit-actions .primary-button{min-width:180px}.questionnaire-submit-actions .secondary-button{min-height:44px}
-html[data-theme='light'] .checkin-context-header{background:transparent}html[data-theme='light'] .wellness-slider-grid>.slider-field,html[data-theme='light'] :is(.checkin-event-context,.daily-fuel-context){box-shadow:0 14px 38px color-mix(in srgb, var(--ui-shadow-color) 6.5%, transparent)}
-@media(max-width:980px){.wellness-slider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkin-context-header h1{font-size:clamp(3.6rem,8vw,5.4rem)}}
-@media(max-width:760px){.checkin-context-header h1{font-size:clamp(3.1rem,14vw,4.5rem)}.checkin-layout{grid-template-columns:1fr}.checkin-context-rail{position:static}.wellness-slider-grid{grid-template-columns:1fr}.questionnaire-submit-bar{align-items:stretch;flex-direction:column}.questionnaire-submit-actions{width:100%;flex-direction:column}.questionnaire-submit-actions button,.questionnaire-submit-actions .primary-button{width:100%}}
-@media(max-width:430px){.wellness-slider-grid{grid-template-columns:1fr}.checkin-context-header h1{font-size:3.2rem}}
+html[data-theme='light'] .checkin-context-header{background:transparent}html[data-theme='light'] .wellness-slider-grid>.slider-field,html[data-theme='light'] :is(.checkin-event-context, .daily-fuel-context){box-shadow:0 14px 38px color-mix(in srgb, var(--ui-shadow-color) 6.5%, transparent)}
+@media(max-width:980px){.wellness-slider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkin-context-header h1{font-size: clamp(1.5rem, 2.6vw, 2rem)}}
+@media(max-width:760px){.checkin-context-header h1{font-size: clamp(1.5rem, 2.6vw, 2rem)}.checkin-layout{grid-template-columns:1fr}.checkin-context-rail{position:static}.wellness-slider-grid{grid-template-columns:1fr}.questionnaire-submit-bar{align-items:stretch;flex-direction:column}.questionnaire-submit-actions{width:100%;flex-direction:column}.questionnaire-submit-actions button,.questionnaire-submit-actions .primary-button{width:100%}}
+@media(max-width:430px){.wellness-slider-grid{grid-template-columns:1fr}.checkin-context-header h1{font-size: clamp(1.5rem, 2.6vw, 2rem)}}

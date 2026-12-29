@@ -4,6 +4,7 @@ import { hasSupabaseConfig, supabase } from '../../lib/supabaseClient'
 import { canRemoveAuthMethod, getUnlinkMessage, resolveAuthMethods, unlinkAuthIdentity } from '../../lib/authMethods'
 import { AppIcon } from '../ui/AppIcon'
 import { IntegrationHub } from './IntegrationHub'
+import { normalizeView, tabNames } from '../../lib/displayPreferences'
 import { ThemeControl } from '../ui/ThemeControl'
 import { Dialog } from '../ui/overlays/OverlayPrimitives'
 
@@ -605,7 +606,7 @@ export function AccountPrivacyView({
             <label className="select-field">Units<select value={preferences.display?.unitSystem ?? athleteProfile?.unitSystem ?? 'imperial'} onChange={(event) => onUpdateDisplayPreference?.('unitSystem', event.target.value)}><option value="imperial">Imperial</option><option value="metric">Metric</option></select></label>
             <label className="select-field">Startup motion<select value={preferences.display?.startupMotion ?? 'full'} onChange={(event) => onUpdateDisplayPreference?.('startupMotion', event.target.value)}><option value="full">Full animation</option><option value="reduced">Reduced animation</option></select></label>
             <label className="select-field">Interface density<select value={preferences.display?.density ?? 'comfortable'} onChange={(event) => onUpdateDisplayPreference?.('density', event.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-            <label className="select-field">Default landing tab<select value={preferences.display?.defaultView ?? 'Home'} onChange={(event) => onUpdateDisplayPreference?.('defaultView', event.target.value)}>{[['Home', 'Today'], ['Nutrition', 'Fuel'], ['Recovery', 'Recovery'], ['Schedule', 'Schedule'], ['History', 'Progress']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="select-field">Opens on<select value={normalizeView(preferences.display?.defaultView)} onChange={(event) => onUpdateDisplayPreference?.('defaultView', event.target.value)}>{tabNames.map((name) => <option key={name}>{name}</option>)}</select></label>
             <label className="select-field">Week starts on<select value={preferences.display?.weekStartsOn ?? 1} onChange={(event) => onUpdateDisplayPreference?.('weekStartsOn', Number(event.target.value))}><option value={1}>Monday</option><option value={0}>Sunday</option></select></label>
           </div>
           <label className="settings-toggle"><input checked={preferences.display?.showNutritionTargets !== false} onChange={(event) => onUpdateDisplayPreference?.('showNutritionTargets', event.target.checked)} type="checkbox" /><span>Show daily nutrition and hydration targets</span></label>

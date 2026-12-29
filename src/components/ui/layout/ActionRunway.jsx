@@ -13,7 +13,6 @@ export function ActionRunway({ items, label = 'Action runway' }) {
           key={item.id}
           transition={{ delay: reduceMotion ? 0 : Math.min(index * 0.035, 0.14), duration: reduceMotion ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
-          <span className="action-runway__rail" aria-hidden="true"><i /></span>
           <div className="action-runway__time">{item.time}</div>
           <div className="action-runway__content">
             <span className="action-runway__icon"><AppIcon name={item.icon ?? (item.complete ? 'status' : 'arrow')} size={18} /></span>

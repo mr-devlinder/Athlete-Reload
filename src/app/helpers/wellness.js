@@ -1,0 +1,39 @@
+import { getHydrationResult } from '../../domain/nutrition/hydration'
+import { getNutritionTotals } from '../../lib/nutrition'
+import { fluidOuncesToMilliliters } from '../../utils/units'
+
+export function normalizeWellnessUnits(wellness = {}) {
+  return {
+    ...wellness,
+    hydrationMl: Number(wellness.hydrationMl ?? fluidOuncesToMilliliters(wellness.hydrationOz) ?? 0),
+  }
+}
+
+export function getHydrationStatus(hydrationMl, profile = {}, schedule = [], date) {
+  const result = getHydrationResult({
+    profile,
+    schedule,
+    date,
+    currentLoggedMl: hydrationMl,
+    hasLogs: Number(hydrationMl) > 0,
+  })
+  if (result.status === 'on_track') return 'Good'
+  if (result.status === 'building') return 'Okay'
+  if (result.status === 'below_context') return 'Poor'
+  return 'Unknown'
+}
+
+export function getMealNutritionBreakdown(entries = []) {
+  const mealNames = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
+
+  return Object.fromEntries(mealNames.flatMap((meal) => {
+    const mealEntries = entries.filter((entry) => String(entry.meal ?? '').toLowerCase() === meal.toLowerCase())
+    if (mealEntries.length === 0) return []
+
+    return [[meal === 'Snack' ? 'Snacks' : meal, {
+      items: mealEntries.map((entry) => entry.name).filter(Boolean),
+      loggedItems: mealEntries.length,
+      totals: getNutritionTotals(mealEntries),
+    }]]
+  }))
+}

@@ -1,5 +1,5 @@
 export const displayPreferenceDefaults = {
-  defaultView: 'Home',
+  defaultView: 'Today',
   density: 'comfortable',
   showNutritionTargets: true,
   startupMotion: 'full',
@@ -8,11 +8,18 @@ export const displayPreferenceDefaults = {
   weekStartsOn: 1,
 }
 
-const allowedViews = new Set(['Home', 'Nutrition', 'Recovery', 'Schedule', 'History'])
+export const tabNames = ['Today', 'Schedule', 'Body', 'Trends']
+// Saved preferences can still hold the names of the five older tabs.
+const renamedViews = { Home: 'Today', Nutrition: 'Today', Recovery: 'Body', History: 'Trends' }
+
+export function normalizeView(value) {
+  const name = renamedViews[value] ?? value
+  return tabNames.includes(name) ? name : displayPreferenceDefaults.defaultView
+}
 
 export function normalizeDisplayPreferences(value = {}, profileUnitSystem = 'imperial') {
   return {
-    defaultView: allowedViews.has(value.defaultView) ? value.defaultView : displayPreferenceDefaults.defaultView,
+    defaultView: normalizeView(value.defaultView),
     density: value.density === 'compact' ? 'compact' : 'comfortable',
     showNutritionTargets: value.showNutritionTargets !== false,
     startupMotion: value.startupMotion === 'reduced' ? 'reduced' : 'full',

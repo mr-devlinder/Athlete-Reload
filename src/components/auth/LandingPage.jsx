@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { Activity, ArrowUpRight, ChartColumn, Menu, Moon, Plus, Utensils, X } from 'lucide-react'
-import '@fontsource-variable/geist'
 import '@fontsource-variable/genos'
 import { useBrowserTint } from '../../hooks/useBrowserTint'
 import appLogo from '../../assets/athlete-reload-logo-transparent.png'

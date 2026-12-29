@@ -1,14 +1,13 @@
 const styleLoaders = {
   shared: () => import('./components.css'),
-  workflows: () => import('./workflows.css'),
+  ui: () => import('./ui.css'),
   auth: () => Promise.all([import('./auth.css'), import('./landing.css')]),
   account: () => Promise.all([import('./account.css'), import('./integrations.css')]),
   checkIn: () => import('./check-in.css'),
-  today: () => Promise.all([import('./today.css'), import('./athlete-data.css')]),
-  fuel: () => import('./fuel.css'),
-  recovery: () => import('./recovery.css'),
+  today: () => Promise.all([import('./today.css'), import('./fuel.css'), import('./athlete-data.css')]),
+  body: () => import('./recovery.css'),
   schedule: () => import('./schedule.css'),
-  progress: () => Promise.all([import('./progress.css'), import('./athlete-data.css')]),
+  trends: () => Promise.all([import('./progress.css'), import('./athlete-data.css')]),
 }
 
 const stylePromises = new Map()
