@@ -4,6 +4,7 @@ import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../
 import { getCheckInPreparationContext } from '../../utils/eventFuelContext'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn, normalizeCheckInScales } from '../helpers/checkIn'
+import { getReadinessContext } from '../helpers/readiness'
 import {
   getCheckInEventOptions,
   getSessionFromEvent,
@@ -24,6 +25,7 @@ export function useDerivedState(state) {
     history,
     isEditingToday,
     nutritionHistory,
+    painIssues,
     painReports,
     recoveryCompletions,
     schedule,
@@ -121,8 +123,8 @@ export function useDerivedState(state) {
   }), [checkouts, dailyWellness, nutritionContext, nutritionHistory, schedule, selectedCheckInEvent])
 
   const localRecommendation = useMemo(
-    () => getRecommendation(scheduleDrivenCheckIn),
-    [scheduleDrivenCheckIn],
+    () => getRecommendation(scheduleDrivenCheckIn, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso })),
+    [athleteProfile, checkouts, dailyWellness, history, painIssues, painReports, recoveryCompletions, schedule, scheduleDrivenCheckIn, selectedCheckInEvent, todayIso],
   )
 
   const recommendation = localRecommendation

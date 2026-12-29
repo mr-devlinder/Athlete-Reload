@@ -42,6 +42,7 @@ import {
   getEnvironmentForSurface,
 } from './scheduleHelpers'
 import { TournamentModal } from './TournamentModal'
+import { describeScore } from '../../domain/readiness/scoreLabels'
 
 export function ScheduleView({
   associations = [],
@@ -444,7 +445,7 @@ export function ScheduleView({
                     )}
                     {checkIn && (
                       <p>
-                        Check-in: {checkIn.score}/100 readiness
+                        Check-in: {describeScore(checkIn)}
                       </p>
                     )}
                     {event.note && <p>{event.note}</p>}

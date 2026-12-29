@@ -1,4 +1,4 @@
-const severeSymptoms = new Set(['Dizziness', 'Headache', 'Unusual shortness of breath'])
+const severeSymptoms = new Set(['Dizziness', 'Headache', 'Unusual shortness of breath', 'Chest pain', 'Fainted'])
 
 export function evaluateSafety(report = {}) {
   const pain = Math.max(Number(report.pain ?? 0), ...Object.values(report.painMap ?? {}).map(Number), 0)

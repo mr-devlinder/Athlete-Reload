@@ -1,6 +1,8 @@
 import { createStructuredRecommendation } from '../domain/contracts'
 import { evaluateSafety, hasStopFinding } from '../domain/safety'
-import { calculateReadinessDomains } from '../domain/readiness/readinessDomains'
+import { GET_HELP_MESSAGE, scoreReadiness } from '../domain/readiness/readinessScore'
+
+const groupLabels = { training: 'Recent training', feel: 'How you feel', pain: 'Pain and injuries', illness: 'Illness', sleep: 'Sleep', muscles: 'Muscles', fuel: 'Fuel and water' }
 
 const trainingProfiles = {
   'Rest day': {
@@ -321,32 +323,25 @@ function isContactSession(session) {
   return ['Team practice', 'Game', 'Game day', 'Tournament'].includes(session)
 }
 
-function getReasons(checkIn) {
-  const pain = getPain(checkIn)
-  const reasons = []
-  const baseline = checkIn.baseline
-  const hasUsableBaseline = Number(baseline?.sampleSize) >= 7
-
-  if (hasUsableBaseline && isKnown(checkIn.sleep) && isKnown(baseline.values?.sleep) && Number(checkIn.sleep) <= Number(baseline.values.sleep) - 1) reasons.push('sleep below your recent normal')
-  else if (isKnown(checkIn.sleep) && Number(checkIn.sleep) < 7) reasons.push('short sleep')
-  if (isKnown(checkIn.energy) && Number(checkIn.energy) <= 2) reasons.push('low energy')
-  if (isKnown(checkIn.soreness) && Number(checkIn.soreness) >= 4) reasons.push('high soreness')
-  if (hasUsableBaseline && isKnown(checkIn.fatigue) && isKnown(baseline.values?.fatigue) && Number(checkIn.fatigue) >= Number(baseline.values.fatigue) + 1) reasons.push('fatigue above your recent normal')
-  else if (isKnown(checkIn.fatigue) && Number(checkIn.fatigue) >= 4) reasons.push('high fatigue')
-  if (isKnown(checkIn.stress) && Number(checkIn.stress) >= 4) reasons.push('high stress')
-  if (isKnown(checkIn.illnessSymptoms) && Number(checkIn.illnessSymptoms) >= 3) reasons.push('illness symptoms')
-  if (['Hard', 'Game'].includes(checkIn.yesterdayLoad)) {
-    reasons.push(`a ${checkIn.yesterdayLoad.toLowerCase()} session yesterday`)
+// Head pain on its own keeps the normal plan: the score adds a fixed "tell someone" line.
+function withoutHeadPain(checkIn) {
+  const headache = (type) => type === 'Headache / dizziness'
+  const painMap = Object.fromEntries(Object.entries(checkIn.painMap ?? {}).filter(([area]) => area !== 'head'))
+  const onlyHead = checkIn.location === 'Head' && !Object.values(painMap).some((value) => Number(value) > 0)
+  return {
+    ...checkIn,
+    painMap,
+    painDetails: Object.fromEntries(Object.entries(checkIn.painDetails ?? {})
+      .filter(([area]) => area !== 'head')
+      .map(([area, detail]) => [area, headache(detail.painType) ? { ...detail, painType: null } : detail])),
+    pain: onlyHead ? 0 : checkIn.pain,
+    location: onlyHead ? null : checkIn.location,
+    painType: onlyHead || headache(checkIn.painType) ? null : checkIn.painType,
   }
-  if (checkIn.hydration === 'Poor') reasons.push('poor hydration or nutrition')
-  if (pain > 0) {
-    reasons.push(`${String(checkIn.location || 'reported area').toLowerCase()} ${String(checkIn.painType || 'pain').toLowerCase()} symptoms`)
-  }
-
-  return reasons
 }
 
-function hasRedFlag(checkIn) {
+function hasRedFlag(reported) {
+  const checkIn = withoutHeadPain(reported)
   const findings = evaluateSafety(checkIn)
   const pain = getPain(checkIn)
   return hasStopFinding(findings) ||
@@ -355,7 +350,7 @@ function hasRedFlag(checkIn) {
     (checkIn.painType === 'Swelling' && pain >= 4) ||
     (checkIn.painType === 'Sharp / stabbing' && pain >= 5) ||
     (checkIn.hurtsWhen === 'At rest' && pain >= 4) ||
-    (['Head', 'Neck'].includes(checkIn.location) && pain >= 2)
+    (checkIn.location === 'Neck' && pain >= 2)
 }
 
 function getContextualAvoid(checkIn, redFlag) {
@@ -445,65 +440,55 @@ function getSummary(checkIn, status, reasons) {
   return `${training.action} This is based on ${reasons.length ? reasons.join(', ') : 'a clean check-in'}.`
 }
 
-export function getRecommendation(checkIn) {
+export function getRecommendation(checkIn, context = {}) {
   const pain = getPain(checkIn)
-  const redFlag = hasRedFlag(checkIn)
-  const domainAssessment = calculateReadinessDomains(checkIn, {
-    baseline: checkIn.baseline,
-    baselineSampleSize: Number(checkIn.baselineSampleSize ?? checkIn.baseline?.sampleSize ?? 0),
-    recentLoad: checkIn.recentLoad,
-    safetyOverride: redFlag,
-  })
-  const score = domainAssessment.score
-  const status = redFlag
-    ? { label: 'Safety review required', intensity: 'No training' }
-    : score >= 85
-      ? { label: 'High readiness', intensity: 'Normal planned load' }
-      : score >= 70
-        ? { label: 'Normal readiness', intensity: 'Normal load with warm-up check' }
-        : score >= 50
-          ? { label: 'Compromised readiness', intensity: 'Reduce optional volume or intensity' }
-          : { label: 'Recovery priority', intensity: 'Recovery-focused or very light' }
-  const reasons = getReasons(checkIn)
+  const readiness = scoreReadiness({ ...context, checkIn })
+  const override = readiness.override
+  const redFlag = override || hasRedFlag(checkIn)
+  const score = readiness.score
+  const label = override ? readiness.words : redFlag ? 'Safety review required' : readiness.words
+  const intensity = redFlag
+    ? 'No training'
+    : score >= 80 ? 'Normal planned load' : score >= 60 ? 'Normal load with warm-up check' : score >= 40 ? 'Reduce optional volume or intensity' : 'Recovery-focused or very light'
+  const status = { label, intensity }
+  const reasons = readiness.reasons.map((reason) => reason.charAt(0).toLowerCase() + reason.slice(1))
+  const domains = readiness.groups.map((group) => ({ id: group.id === 'training' ? 'load' : group.id, label: groupLabels[group.id], penalty: group.points }))
   const avoid = getContextualAvoid(checkIn, redFlag)
   const focus = getContextualFocus(checkIn, status, redFlag)
   const timeline = getPreparationTimeline(checkIn, { redFlag, pain })
 
+  const action = override ? GET_HELP_MESSAGE : getPersonalAction(checkIn, status, redFlag)
+  const summary = override ? GET_HELP_MESSAGE : getSummary(checkIn, status, reasons)
+
   return createStructuredRecommendation({
     score,
-    label: status.label,
-    tone:
-      redFlag || status.label === 'Safety review required'
-        ? 'danger'
-        : score < 50
-          ? 'danger'
-          : score < 75
-            ? 'caution'
-            : 'ready',
-    intensity: status.intensity,
-    summary: getSummary(checkIn, status, reasons),
+    label,
+    tone: redFlag ? 'danger' : readiness.tone,
+    intensity,
+    summary,
     avoid,
     focus,
     reasons,
-    action: getPersonalAction(checkIn, status, redFlag),
-    actionHorizons: domainAssessment.actionHorizons,
-    breakdown: domainAssessment.domains.filter((domain) => domain.available).map((domain) => ({ label: domain.label, value: -domain.penalty })),
+    action,
+    breakdown: domains.filter((domain) => domain.penalty).map((domain) => ({ label: domain.label, value: -domain.penalty })),
     coachMessage: `Coach, I am at ${score}/100 readiness today. I can do ${checkIn.session.toLowerCase()}, but I need to manage ${avoid.slice(0, 2).join(' and ').toLowerCase() || 'my load'} if symptoms increase.`,
     reportSections: [
-      { id: 'readiness-status', title: status.label, summary: getSummary(checkIn, status, reasons), items: [`Planned intensity: ${status.intensity}`] },
-      { id: 'warm-up-focus', title: 'What to do', summary: getPersonalAction(checkIn, status, redFlag), items: focus },
+      { id: 'readiness-status', title: label, summary, items: [`Planned intensity: ${intensity}`] },
+      { id: 'warm-up-focus', title: 'What to do', summary: action, items: focus },
       ...(avoid.length ? [{ id: 'pain-guidance', title: 'What to watch', summary: 'Use these limits while you prepare and participate.', items: avoid }] : []),
       { id: 'event-preparation', title: 'Why this plan', summary: reasons.length ? `The strongest signals are ${reasons.join(', ')}.` : 'Your current check-in does not show a meaningful limitation.', items: [] },
       { id: 'pre-event-timeline', title: 'Preparation timeline', summary: 'Use the steps that fit the time remaining before the event.', items: timeline },
     ],
     contextFactors: reasons,
-    dataQuality: domainAssessment.dataQuality,
-    domains: domainAssessment.domains,
-    evidenceSourceIds: domainAssessment.evidenceSourceIds,
-    improvementOpportunity: domainAssessment.improvementOpportunity,
-    metricIds: domainAssessment.metricIds,
-    readinessState: domainAssessment.readinessState,
-    readinessVersion: domainAssessment.version,
+    dataQuality: { missingDomains: readiness.missing },
+    domains,
+    readinessState: label,
+    readinessVersion: readiness.version,
+    certainty: readiness.certainty,
+    ask: readiness.ask,
+    headNote: readiness.headNote,
+    helps: readiness.helps,
+    override,
     redFlag,
   }, {
     answeredInputs: ['energy', 'sleep', 'sleepQuality', 'fatigue', 'soreness', 'stress', 'illnessSymptoms', 'pain']
@@ -529,10 +514,6 @@ function getPreparationTimeline(checkIn, { pain, redFlag }) {
     ? `Pre-session: Recheck ${String(checkIn.location || 'the reported area').toLowerCase()} during a progressive warm-up; stop and reassess if symptoms meaningfully worsen.`
     : 'Pre-session: Use your normal progressive warm-up and build intensity gradually.')
   return items
-}
-
-function isKnown(value) {
-  return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 }
 
 export function getTrendInsights(history) {
