@@ -1,4 +1,4 @@
-export const destinationOrder = ['Home', 'Nutrition', 'Recovery', 'Schedule', 'History']
+import { tabNames } from './displayPreferences'
 
 export const motionTiming = {
   instant: 0.13,
@@ -63,7 +63,7 @@ export function getRoutePreset(previousView, nextView, reduceMotion = false) {
     }
   }
 
-  const previousIndex = destinationOrder.indexOf(previousView)
-  const nextIndex = destinationOrder.indexOf(nextView)
+  const previousIndex = tabNames.indexOf(previousView)
+  const nextIndex = tabNames.indexOf(nextView)
   return motionPresets[nextIndex >= previousIndex ? 'route_forward' : 'route_backward']
 }
