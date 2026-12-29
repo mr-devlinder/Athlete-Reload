@@ -17,9 +17,11 @@ html:has(.au) body::before { display: none; }
 .au-main { display: grid; place-items: center; padding: clamp(8px, 2vh, 32px) 20px calc(clamp(10px, 3vh, 48px) + env(safe-area-inset-bottom, 0px)); }
 .au-column { width: min(400px, 100%); }
 .au-form { display: grid; gap: clamp(8px, 1.7vh, 18px); }
-.au .auth-panel-heading { text-align: center; }
+.au .auth-panel-heading { display: grid; gap: 4px; margin-bottom: 4px; text-align: center; }
 .au .auth-panel-heading h2 { font-size: clamp(1.5rem, 4.4vh, 2.6rem); letter-spacing: -.02em; line-height: 1.1; outline: none; text-transform: uppercase; }
 
+.au .au-step { color: rgba(11, 18, 27, .6); font-size: .78rem; }
+.au .au-step-email { overflow-wrap: anywhere; font-size: .86rem; }
 .au .au-field { display: grid; gap: clamp(4px, .8vh, 8px); color: var(--lp-navy); font-size: .84rem; font-weight: 550; }
 .au .au-field input { width: 100%; height: clamp(40px, 6.2vh, 52px); min-height: 0; border: 1px solid rgba(11, 18, 27, .18); border-radius: 14px; padding: 0 16px; background: #fffdf8; color: var(--lp-navy); font: 400 1rem var(--lp-font); }
 .au .au-field input::placeholder { color: rgba(11, 18, 27, .42); }
@@ -71,7 +73,7 @@ html:has(.au) body::before { display: none; }
 
 /* Short and wide, such as a laptop or a phone on its side: email and password sit side by side. */
 @media (max-height: 760px) and (min-width: 640px) {
-  .au-column { width: min(680px, 100%); }
+  .au-column:has(.au-password) { width: min(680px, 100%); }
   .au-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 14px; }
   .au-form > * { grid-column: 1 / -1; }
   .au-form:has(.au-password) > :is(.au-field, .au-password) { grid-column: auto; }
