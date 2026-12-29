@@ -20,14 +20,14 @@ const checkoutSections = [
   'next-few-hours',
 ]
 
-export function RecommendationCard({ recommendation, recommendationStatus = 'local', scoreLabel = 'readiness', session }) {
+export function RecommendationCard({ recommendation, scoreLabel = 'readiness', session }) {
   const sections = indexSections(recommendation.reportSections)
   const drivers = normalizeOverviewItems(recommendation.reasons, 'label').slice(0, 3)
   const readinessBand = getReadinessBand(recommendation.score)
 
   return (
     <m.aside className={`recommendation recommendation-report checkin-report ${recommendation.tone} ${readinessBand}`} initial={{ opacity: 0, scale: .97, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }}>
-      <ReportSource session={session} status={recommendationStatus} />
+      <ReportSource session={session} />
       <header className="checkin-result-hero">
         <div><p className="report-kicker">Current state</p><h2>{recommendation.redFlag ? 'A safety concern needs attention' : recommendation.label}</h2><p>{recommendation.summary}</p></div>
         <div className="context-score"><span>{scoreLabel} context indicator</span><strong>{recommendation.score}<small>/100</small></strong><em>{recommendation.confidence < .5 ? 'Learning your baseline' : `${Math.round(recommendation.confidence * 100)}% data confidence`}</em></div>
@@ -48,14 +48,14 @@ export function RecommendationCard({ recommendation, recommendationStatus = 'loc
   )
 }
 
-export function RecoveryPlanCard({ recommendation, recommendationStatus = 'local', session }) {
+export function RecoveryPlanCard({ recommendation, session }) {
   const sections = indexSections(recommendation.reportSections)
 
   return (
     <m.aside className={`recommendation recommendation-report checkout-report ${recommendation.tone}`} initial={{ opacity: 0, scale: .97, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }}>
-      <ReportSource session={session} status={recommendationStatus} />
+      <ReportSource session={session} />
       <header className="checkout-result-hero">
-        <span aria-hidden="true">✓</span>
+        <span aria-hidden="true"><AppIcon name="check" size={22} /></span>
         <div><p className="report-kicker">Session saved</p><h2>{recommendation.label}</h2><p>{recommendation.summary}</p></div>
       </header>
       <RecommendationOverview recommendation={recommendation} />
@@ -118,9 +118,8 @@ export function PerformanceQuote({ date, surface }) {
   return <aside className={`performance-quote performance-quote-${surface}`}><span>Keep in mind</span><p>&ldquo;{quote}&rdquo;</p></aside>
 }
 
-function ReportSource({ session, status }) {
-  const statusLabel = { ai: 'Personalized plan', loading: 'Building your plan', local: 'Readiness plan' }[status] ?? 'Readiness plan'
-  return <div className="recommendation-source"><p className="eyebrow">{session}</p><span>{statusLabel}</span></div>
+function ReportSource({ session }) {
+  return <div className="recommendation-source"><p className="eyebrow">{session}</p><span>Readiness plan</span></div>
 }
 
 function formatDriverTitle(driver) {

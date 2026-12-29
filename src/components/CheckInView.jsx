@@ -1,7 +1,6 @@
 import { BodyPainMap } from './BodyPainMap'
 import { Slider } from './FormControls'
 import { SectionHeading } from './SectionHeading'
-import { VoiceDraftButton } from './VoiceDraftButton'
 import { RecommendationCard } from './RecommendationCard'
 import { getCheckoutForEvent, hasEventStarted, isAllDayEvent } from '../utils/events'
 import { getCheckInFlowState } from '../domain/wellness/progressiveFlow'
@@ -19,7 +18,6 @@ export function CheckInView({
   todayEvents = [],
   todayLabel,
   onSave,
-  onQuickSave,
   onEditToday,
   onOpenCheckout,
   onUpdate,
@@ -36,18 +34,8 @@ export function CheckInView({
   const painConcern = checkIn.painConcern ?? (Object.values(checkIn.painMap ?? {}).some((value) => Number(value) > 0) ? true : null)
   const symptomConcern = checkIn.symptomConcern ?? (Number(checkIn.illnessSymptoms) > 0 ? true : null)
   const asksLegHeaviness = shouldAskLegHeaviness(selectedEvent, checkIn)
-  const effectiveCheckIn = {
-    ...checkIn,
-    energy: checkIn.energy ?? 3,
-    fatigue: checkIn.fatigue ?? 0,
-    soreness: checkIn.soreness ?? 0,
-    stress: checkIn.stress ?? 0,
-    ...(isFirstEventToday ? { sleep: checkIn.sleep ?? 8, sleepQuality: checkIn.sleepQuality ?? 3 } : {}),
-    ...(asksLegHeaviness ? { legHeaviness: checkIn.legHeaviness ?? 0 } : {}),
-    painConcern,
-    symptomConcern,
-  }
-  const flowState = getCheckInFlowState(effectiveCheckIn, { requireSleep: isFirstEventToday, requireLegHeaviness: asksLegHeaviness })
+  const answers = { ...checkIn, painConcern, symptomConcern }
+  const flowState = getCheckInFlowState(answers)
   const flowProgress = getCheckInProgress(flowState, painConcern, symptomConcern)
 
   if (isSaving) {
@@ -77,7 +65,7 @@ export function CheckInView({
     return (
       <div className="saved-checkin checkin-result-page" data-tour="check-in-page">
         <header className="saved-checkin-header"><div><span>Ready for</span><h1>{selectedEventLabel}</h1><p>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All-day event'}</p></div><div className="saved-checkin-actions">{canPostCheckIn && <button className="primary-button compact-action" onClick={() => onOpenCheckout(selectedEvent)} type="button">Complete Checkout</button>}<button className="ghost-close" onClick={onEditToday} type="button">Edit check-in</button></div></header>
-        {savedRecommendation ? <RecommendationCard recommendation={savedRecommendation} recommendationStatus={savedRecommendation._source ? 'ai' : 'local'} session={selectedEventLabel} /> : <section className="checkin-result-fallback"><SectionHeading eyebrow="Check-in saved" title="Your current state is recorded." /><p>{selectedCheckout ? 'Checkout is also complete for this event.' : 'Your answers will be used by preparation, Recovery, and History.'}</p></section>}
+        {savedRecommendation ? <RecommendationCard recommendation={savedRecommendation} session={selectedEventLabel} /> : <section className="checkin-result-fallback"><SectionHeading eyebrow="Check-in saved" title="Your current state is recorded." /><p>{selectedCheckout ? 'Checkout is also complete for this event.' : 'Your answers will be used by preparation, Recovery, and History.'}</p></section>}
       </div>
     )
   }
@@ -92,15 +80,15 @@ export function CheckInView({
       <div className="checkin-layout">
         <main className="checkin-questionnaire">
           <section className="question-block" aria-labelledby="wellness-heading">
-            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Your pre-event snapshot</h2><p>The displayed values are ready to save. Adjust only what feels different today.</p></div></div>
+            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Your pre-event snapshot</h2><p>Tap a number for each. Skip anything marked optional and it stays blank.</p></div></div>
             <div className="wellness-slider-grid">
-              <Slider label="Energy" min={0} max={5} lowLabel="0 · Empty" highLabel="5 · Powerful" unit=" / 5" value={effectiveCheckIn.energy} onChange={(value) => onUpdate('energy', value)} />
-              <Slider label="Fatigue" min={0} max={5} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={effectiveCheckIn.fatigue} onChange={(value) => onUpdate('fatigue', value)} />
-              <Slider label="Soreness" min={0} max={5} lowLabel="0 · None" highLabel="5 · Severe" unit=" / 5" value={effectiveCheckIn.soreness} onChange={(value) => onUpdate('soreness', value)} />
-              <Slider label="Stress" min={0} max={5} lowLabel="0 · Calm" highLabel="5 · Overloaded" unit=" / 5" value={effectiveCheckIn.stress} onChange={(value) => onUpdate('stress', value)} />
-              {isFirstEventToday && <Slider label="Sleep quality" min={0} max={5} lowLabel="0 · Poor" highLabel="5 · Excellent" unit=" / 5" value={effectiveCheckIn.sleepQuality} onChange={(value) => onUpdate('sleepQuality', value)} />}
-              {isFirstEventToday && <Slider label="Sleep duration" min={0} max={10} step={0.5} lowLabel="0 hours" highLabel="10+ hours" formatValue={(value) => `${value} hr`} value={effectiveCheckIn.sleep} onChange={(value) => onUpdate('sleep', value)} />}
-              {asksLegHeaviness && <Slider description="Shown because this event or your current response is lower-body demanding." label="Leg heaviness" min={0} max={5} lowLabel="0 · Normal" highLabel="5 · Very heavy" unit=" / 5" value={effectiveCheckIn.legHeaviness} onChange={(value) => onUpdate('legHeaviness', value)} />}
+              <Slider label="Energy" min={0} max={5} lowLabel="0 · Empty" highLabel="5 · Powerful" unit=" / 5" value={answers.energy} onChange={(value) => onUpdate('energy', value)} />
+              <Slider label="Fatigue" min={0} max={5} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={answers.fatigue} onChange={(value) => onUpdate('fatigue', value)} />
+              <Slider label="Soreness" min={0} max={5} lowLabel="0 · None" highLabel="5 · Severe" unit=" / 5" value={answers.soreness} onChange={(value) => onUpdate('soreness', value)} />
+              <Slider label="Stress" min={0} max={5} lowLabel="0 · Calm" highLabel="5 · Overloaded" unit=" / 5" value={answers.stress} onChange={(value) => onUpdate('stress', value)} />
+              {isFirstEventToday && <Slider label="Sleep quality" optional min={0} max={5} lowLabel="0 · Poor" highLabel="5 · Excellent" unit=" / 5" value={answers.sleepQuality} onChange={(value) => onUpdate('sleepQuality', value)} />}
+              {isFirstEventToday && <Slider label="Sleep duration" optional min={0} max={10} step={0.5} lowLabel="0 hours" highLabel="10+ hours" formatValue={(value) => `${value} hr`} value={answers.sleep} onChange={(value) => onUpdate('sleep', value)} />}
+              {asksLegHeaviness && <Slider description="Shown because this event or your current response is lower-body demanding." label="Leg heaviness" optional min={0} max={5} lowLabel="0 · Normal" highLabel="5 · Very heavy" unit=" / 5" value={answers.legHeaviness} onChange={(value) => onUpdate('legHeaviness', value)} />}
             </div>
           </section>
 
@@ -122,20 +110,19 @@ export function CheckInView({
 
           <section className="question-block safety-question">
             <div className="question-block-heading"><span>CHECK</span><div><h2>Feeling sick or noticing anything unusual?</h2><p>Only report a change from what is normal for you.</p></div></div>
-            <BinaryChoice value={symptomConcern} onChange={(value) => { onUpdate('symptomConcern', value); onUpdate('illnessSymptoms', value ? 1 : 0) }} />
-            {symptomConcern && <div className="symptom-impact"><Slider description="How much is this affecting you right now?" label="Symptom impact" min={0} max={5} lowLabel="0 · Barely" highLabel="5 · Strongly" value={checkIn.illnessSymptoms ?? 1} formatValue={formatIllnessValue} onChange={(value) => onUpdate('illnessSymptoms', value)} /></div>}
+            <BinaryChoice value={symptomConcern} onChange={(value) => { onUpdate('symptomConcern', value); onUpdate('illnessSymptoms', value ? null : 0) }} />
+            {symptomConcern && <div className="symptom-impact"><Slider description="How much is this affecting you right now?" label="Symptom impact" min={1} max={5} lowLabel="1 · Barely" highLabel="5 · Strongly" value={checkIn.illnessSymptoms || null} formatValue={formatIllnessValue} onChange={(value) => onUpdate('illnessSymptoms', value)} /></div>}
           </section>
         </main>
 
         <aside className="checkin-context-rail">
           <div className="checkin-event-context"><span>Event context</span><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.load ?? 'Open'} demand · {selectedEvent?.association ?? 'Personal'}</small></div>
           <DailyFuelContext dailyWellness={dailyWellness} eventPreparationContext={eventPreparationContext} unitSystem={unitSystem} />
-          <div className="checkin-voice"><span>Prefer to speak?</span><p>Describe how you feel, then review what was captured.</p><VoiceDraftButton onQuickSave={onQuickSave} onApply={(draft) => Object.entries(draft).forEach(([field, value]) => { if (value !== null && field !== 'notes') onUpdate(field, value) })} /></div>
           {isQuickMode && <p className="checkin-mode-note">Quick mode keeps only the signals that can change today’s recommendation.</p>}
         </aside>
       </div>
 
-      <footer className="questionnaire-submit-bar"><div><strong>{flowState.complete ? 'Ready to save' : `${flowState.missing.length} answer${flowState.missing.length === 1 ? '' : 's'} remaining`}</strong><span>{flowState.complete ? 'Your recommendation will use this event and today’s context.' : flowState.nextPrompt ?? 'Complete the required questions above.'}</span></div><div className="questionnaire-submit-actions"><button className="secondary-button" onClick={() => { onUpdate('painConcern', true); requestAnimationFrame(() => document.querySelector('.pain-branch')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} type="button">Flag a concern</button><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={() => onSave({ ...effectiveCheckIn, inputMethod: 'form-defaults' })} type="button">{isSaving ? 'Saving…' : 'Proceed with plan'}</button></div></footer>
+      <footer className="questionnaire-submit-bar"><div><strong>{flowState.complete ? 'Ready to save' : `${flowState.missing.length} answer${flowState.missing.length === 1 ? '' : 's'} remaining`}</strong><span>{flowState.complete ? 'Your recommendation will use this event and today’s context.' : flowState.nextPrompt ?? 'Complete the required questions above.'}</span></div><div className="questionnaire-submit-actions"><button className="secondary-button" onClick={() => { onUpdate('painConcern', true); requestAnimationFrame(() => document.querySelector('.pain-branch')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} type="button">Flag a concern</button><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={() => onSave(answers)} type="button">{isSaving ? 'Saving…' : 'Proceed with plan'}</button></div></footer>
     </div>
   )
 }
@@ -150,7 +137,7 @@ function FlowProgress({ current, label, total }) {
 }
 
 function getCheckInProgress(flowState, painConcern, symptomConcern) {
-  const snapshotMissing = flowState.missing.some((field) => ['energy', 'fatigue', 'soreness', 'stress', 'sleep', 'sleepQuality', 'legHeaviness'].includes(field))
+  const snapshotMissing = flowState.missing.some((field) => ['energy', 'fatigue', 'soreness', 'stress'].includes(field))
   const painMissing = flowState.missing.some((field) => field === 'painConcern' || field === 'painLocation' || field.startsWith('painDetails.'))
   const symptomMissing = flowState.missing.some((field) => field === 'symptomConcern' || field === 'symptomImpact')
   const current = [!snapshotMissing, typeof painConcern === 'boolean' && !painMissing, typeof symptomConcern === 'boolean' && !symptomMissing].filter(Boolean).length

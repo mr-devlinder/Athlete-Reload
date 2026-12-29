@@ -16,7 +16,6 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
     trainingStyle: 'Team and individual',
     dominantSide: 'Right',
     unitSystem: 'imperial',
-    genderIdentity: '',
     physiologySex: '',
     dateOfBirth: '',
     heightCm: null,
@@ -197,8 +196,8 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
           <p className="onboarding-copy">These optional details help estimate nutrition and hydration targets. They are guidance, not a prescription, and can be changed from your profile.</p>
           <ProfileMeasurements profile={profile} onChange={updateProfile} />
           <label className="select-field">
-            Physiology used for energy estimates (optional)
-            <small className="field-description">Used only where physiology changes a calculation. It is not inferred from gender identity.</small>
+            Biological sex (optional)
+            <small className="field-description">Only used to estimate how much energy you need.</small>
             <select value={profile.physiologySex} onChange={(event) => updateProfile('physiologySex', event.target.value)}>
               <option value="">Prefer not to say</option>
               <option value="female">Female</option>

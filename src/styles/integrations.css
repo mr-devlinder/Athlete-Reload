@@ -5,8 +5,8 @@
 .integration-heading,.integration-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .integration-heading h3 { margin: 0; }
 .integration-status { padding: 4px 9px; border-radius: 999px; background: var(--ui-surface-soft); font-size: .78rem; font-weight: 500; }
-.integration-status.status-connected { background: #173126; color: #71d4a5; }
-.integration-status.status-permission_expired,.integration-status.status-sync_problem { background: #342716; color: #e4ad55; }
+.integration-status.status-connected { background: color-mix(in srgb, var(--ui-positive) 13%, var(--ui-surface)); color: var(--ui-positive); }
+.integration-status.status-permission_expired,.integration-status.status-sync_problem { background: color-mix(in srgb, var(--ui-warning) 13%, var(--ui-surface)); color: var(--ui-warning); }
 
 @media (max-width:720px) {
   .integration-card { align-items: stretch; flex-direction: column; }

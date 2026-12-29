@@ -177,7 +177,7 @@ export function RecoveryView({
               {builderStep > 1 ? <button className="secondary-button" onClick={() => setBuilderStep((step) => step - 1)} type="button"><AppIcon name="arrow" size={16} />Back</button> : <span />}
               {builderStep < 3 ? <button className="primary-button" disabled={builderStep === 1 && routineType === 'custom_mobility' && targets.length === 0} onClick={() => setBuilderStep((step) => step + 1)} type="button">Continue<AppIcon name="arrow" size={16} /></button> : <button className="primary-button mobility-generate-button" disabled={mobilityGenerationStatus === 'loading'} onClick={generateRoutine} type="button">{mobilityGenerationStatus === 'loading' ? 'Building routine…' : 'Build my routine'}<AppIcon name="arrow" size={16} /></button>}
             </div>
-            {mobilityGenerationStatus === 'error' && <p className="recovery-error">The routine could not be generated. Try again when your connection is available.</p>}
+            {mobilityGenerationStatus === 'error' && <p className="recovery-error">No routine fits those choices. Try a different focus, time, or equipment.</p>}
             {recentCompletion?.completedAt && <p className="recovery-context-note">Last mobility routine completed {formatCompletionRecency(recentCompletion.completedAt)}.</p>}
           </div>
         </section>
@@ -243,7 +243,7 @@ function RecoveryPlanPanel({ checkout, event, loading, onGenerate, onViewMobilit
   ] : []
   return <div className="recovery-plan-stack">
     {checkout && !plan && <CheckoutContext checkout={checkout} event={event} />}
-    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p>{status === 'error' && <p className="recovery-error" role="status">Your checkout is saved. Personalized guidance is unavailable right now, so please try again in a moment.</p>}</div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build recovery plan'}</button></section>}
+    {!plan && <section className="recovery-plan-launch glass-panel"><div><p className="eyebrow">Recovery plan</p><h2>{checkout ? 'Turn your checkout into near-term priorities.' : 'Complete checkout to build a recovery plan.'}</h2><p>Fuel, fluids, sleep, symptom monitoring, and the next event belong here. Physical routines live in Mobility.</p>{status === 'error' && <p className="recovery-error" role="status">Your checkout is saved, but the plan could not be saved. Check your connection and try again.</p>}</div><button className="primary-button" disabled={!checkout || loading} onClick={onGenerate} type="button">{loading ? 'Building…' : 'Build recovery plan'}</button></section>}
     {plan && <section className="recovery-plan-panel recovery-plan-only glass-panel"><header><div><p className="eyebrow"><AppIcon name="status" size={15} />Current recovery protocol</p><h2>Start with these actions</h2></div><span>{plan.generatedAt ? format(parseISO(plan.generatedAt), 'MMM d · h:mm a') : 'Current plan'}</span></header>
       <div className="recovery-plan-tab-panel" id="recovery-priorities-panel"><div className="recovery-priority-visual"><span><AppIcon name="recovery" size={25} /></span><div><strong>Highest value first</strong><small>Actions are ordered from the latest session and what comes next.</small></div></div>{priorities.length > 0 ? <div className="recovery-action-windows">{actionWindows.map((window) => <article className={`recovery-action-window ${window.tone}`} key={window.label}><span>{window.label}</span>{window.items.length ? <ul>{window.items.map((priority) => <li key={priority}>{priority}</li>)}</ul> : <p>No additional action is called out in this window.</p>}</article>)}</div> : <p className="recovery-empty-copy">Recheck how you feel before your next session.</p>}</div>
       {detailSections.length > 0 && <div className="recovery-plan-tab-panel recovery-accordion" id="recovery-details-panel">{detailSections.map((section, index) => <RecoveryDetailCard initiallyOpen={index === 0} key={section.id} section={section} />)}</div>}
@@ -256,7 +256,7 @@ function hasRecoveryPlan(plan) {
   return Boolean(plan && (
     plan.recordType === 'recovery_plan'
     || plan.generationSource === 'ai'
-    || ['personalized', 'gemini', 'openrouter'].includes(plan._source)
+    || plan._source
   ))
 }
 
@@ -427,11 +427,11 @@ function MobilityRoutinePlayer({ equipmentAvailable, latestCheckout, latestEvent
 
   function resetExerciseState() { setSecondsLeft(0); setTimerState('idle'); setReadyForNext(false) }
 
-  if (!exercises.length) return <section className="routine-player-shell glass-panel"><p className="recovery-error">This routine has no valid catalog movements.</p><button className="routine-back-button" onClick={onBack} type="button"><span aria-hidden="true">←</span>Back to Mobility</button></section>
+  if (!exercises.length) return <section className="routine-player-shell glass-panel"><p className="recovery-error">This routine has no valid catalog movements.</p><button className="routine-back-button" onClick={onBack} type="button"><AppIcon name="back" size={17} />Back to Mobility</button></section>
   if (summary) return <RoutineSummary exercises={exercises} onBack={onBack} onSave={onSave ? saveRoutine : null} saved={saved} saving={saving} summary={summary} />
 
   return <section className="routine-player-shell glass-panel">
-    <header className="routine-title-block"><button className="routine-back-button" onClick={onBack} type="button"><span aria-hidden="true">←</span>Back to Mobility</button><p className="eyebrow">{origin === 'saved' ? 'Saved routine' : 'Mobility routine'}</p><h1>{routine.routineName ?? routine.title}</h1><p>{routine.goal}</p><div><span>{Math.max(1, Math.round(plannedSeconds / 60))} min</span><span>{exercises.length} exercises</span><span>{Math.round(completed.size / exercises.length * 100)}% complete</span></div></header>
+    <header className="routine-title-block"><button className="routine-back-button" onClick={onBack} type="button"><AppIcon name="back" size={17} />Back to Mobility</button><p className="eyebrow">{origin === 'saved' ? 'Saved routine' : 'Mobility routine'}</p><h1>{routine.routineName ?? routine.title}</h1><p>{routine.goal}</p><div><span>{Math.max(1, Math.round(plannedSeconds / 60))} min</span><span>{exercises.length} exercises</span><span>{Math.round(completed.size / exercises.length * 100)}% complete</span></div></header>
     <details className="routine-plan-dropdown"><summary>View Routine Plan <span>{exercises.length} movements</span></summary><ol>{exercises.map((exercise, position) => <li className={position === index ? 'active' : ''} key={exerciseKey(exercise)}><b>{position + 1}</b><span><strong>{exercise.name}</strong><small>{formatBodyArea(exercise)} · {formatPrescription(exercise)}</small></span></li>)}</ol></details>
     <div className="routine-player-progress"><span>Exercise {index + 1} of {exercises.length}</span><div><i style={{ width: `${(index + 1) / exercises.length * 100}%` }} /></div></div>
     <article className="active-movement-card">

@@ -3,17 +3,17 @@ import { Dialog } from './overlays/OverlayPrimitives'
 
 const prioritySections = ['pain-guidance', 'warm-up-focus', 'fatigue-load', 'performance-focus', 'event-preparation', 'hydration-target', 'fueling-target', 'pre-event-timeline']
 
-export function AiDecisionModal({ checkIn, context, onClose, recommendation }) {
+export function EventPlanModal({ checkIn, context, onClose, recommendation }) {
   return <Dialog className="ai-decision-overlay" label="Your event plan" onClose={onClose} open showClose={false}>
     <section className="ai-decision-modal">
       <DecisionHeader context={context} onClose={onClose} />
-      <AiDecisionReport checkIn={checkIn} recommendation={recommendation} />
+      <EventPlanReport checkIn={checkIn} recommendation={recommendation} />
       <footer className="ai-decision-footer"><button className="primary-button" onClick={onClose} type="button">Continue to Home</button></footer>
     </section>
   </Dialog>
 }
 
-export function AiDecisionReport({ checkIn, recommendation }) {
+export function EventPlanReport({ checkIn, recommendation }) {
   const sections = Object.fromEntries((recommendation.reportSections ?? []).filter((section) => section?.id).map((section) => [section.id, section]))
   const details = prioritySections.map((id) => sections[id]).filter((section) => section?.summary || section?.items?.length).slice(0, 5)
   const reasons = normalizeItems(recommendation.reasons, 'label').map(formatSentence).slice(0, 3)
@@ -42,7 +42,7 @@ export function AiDecisionReport({ checkIn, recommendation }) {
 
       {warnings.length > 0 && <section className="ai-decision-watch"><span><AppIcon name="alert" size={17} />Watch during the event</span><ul>{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></section>}
 
-      <details className="ai-decision-evidence"><summary>Data, evidence, and limits</summary><div><p><strong>Decision boundary.</strong> Readiness, restrictions, and safety status come from the deterministic engine. Personalized language cannot override them.</p>{dataQuality.baselineStatus && <p><strong>Baseline.</strong> {formatBaseline(dataQuality)}</p>}{dataQuality.freshness && <p><strong>Freshness.</strong> {formatFreshness(dataQuality.freshness)}</p>}{dataQuality.limitations?.length > 0 && <ul>{dataQuality.limitations.slice(0, 5).map((item) => <li key={item}>{formatSentence(item)}</li>)}</ul>}{recommendation.evidenceSourceIds?.length > 0 && <p><strong>Evidence controls.</strong> {recommendation.evidenceSourceIds.map(formatEvidenceId).join(' · ')}</p>}</div></details>
+      <details className="ai-decision-evidence"><summary>Data, evidence, and limits</summary><div><p><strong>Decision boundary.</strong> Readiness and guidance come from fixed rules and your answers. This is not medical advice.</p>{dataQuality.baselineStatus && <p><strong>Baseline.</strong> {formatBaseline(dataQuality)}</p>}{dataQuality.freshness && <p><strong>Freshness.</strong> {formatFreshness(dataQuality.freshness)}</p>}{dataQuality.limitations?.length > 0 && <ul>{dataQuality.limitations.slice(0, 5).map((item) => <li key={item}>{formatSentence(item)}</li>)}</ul>}{recommendation.evidenceSourceIds?.length > 0 && <p><strong>Evidence controls.</strong> {recommendation.evidenceSourceIds.map(formatEvidenceId).join(' · ')}</p>}</div></details>
   </div>
 }
 
@@ -53,7 +53,7 @@ export function DecisionHeader({ context, onClose }) {
   </header>
 }
 
-export function CheckoutAiModal({ context, onClose, onOpenRecovery }) {
+export function CheckoutSavedModal({ context, onClose, onOpenRecovery }) {
   const eventName = formatTitle(context.session || 'Completed event')
   return <Dialog className="checkout-ai-overlay" label="Checkout saved" onClose={onClose} open showClose={false}>
     <section className="checkout-ai-modal">

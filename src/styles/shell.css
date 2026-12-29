@@ -51,7 +51,7 @@
   width: 46px;
   height: 34px;
   place-items: center;
-  color: #fff;
+  color: var(--ui-ink);
 }
 
 .sidebar-brand__mark .brand-mark {
@@ -64,7 +64,7 @@
   stroke-linejoin: miter;
   stroke-width: 6;
 }
-html[data-theme='light'] .sidebar-brand__mark { color: #111; }
+html[data-theme='light'] .sidebar-brand__mark { color: var(--ui-ink); }
 .sidebar-brand__copy,
 .sidebar-section-label { display: none; }
 
@@ -252,8 +252,8 @@ html[data-theme='light'] .sidebar-brand__mark { color: #111; }
 .data-status.error { border-left-color: var(--ui-danger); }
 
 html[data-theme='light'] .liquid-navigation {
-  border-right-color: rgba(23, 23, 19, .07);
-  box-shadow: 12px 0 36px rgba(49, 42, 31, .025);
+  border-right-color: color-mix(in srgb, var(--ui-ink) 7%, transparent);
+  box-shadow: 12px 0 36px color-mix(in srgb, var(--ui-shadow-color) 2.5%, transparent);
 }
 html[data-theme='light'] .top-bar {
   background: linear-gradient(180deg, var(--ui-canvas) 0%, color-mix(in srgb, var(--ui-canvas) 90%, transparent) 74%, transparent 100%);

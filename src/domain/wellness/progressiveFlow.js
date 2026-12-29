@@ -1,11 +1,13 @@
-export function getCheckInFlowState(checkIn = {}, { requireSleep = true, requireLegHeaviness = false } = {}) {
+// A later event on the same day shares the same night's sleep, so reuse that answer.
+export function getSleepAlreadyLogged(history = [], event, checkIn = {}) {
+  if (!event?.date || isAnswered(checkIn.sleep) || isAnswered(checkIn.sleepQuality)) return {}
+  const earlier = history.find((entry) => entry.date === event.date && entry.eventId !== event.id && isAnswered(entry.sleep))
+  return earlier ? { sleep: earlier.sleep, sleepQuality: earlier.sleepQuality ?? null } : {}
+}
+
+export function getCheckInFlowState(checkIn = {}) {
   const coreFields = ['energy', 'fatigue', 'soreness', 'stress']
   const missing = coreFields.filter((field) => !isAnswered(checkIn[field]))
-  if (requireSleep) {
-    if (!isAnswered(checkIn.sleep)) missing.push('sleep')
-    if (!isAnswered(checkIn.sleepQuality)) missing.push('sleepQuality')
-  }
-  if (requireLegHeaviness && !isAnswered(checkIn.legHeaviness)) missing.push('legHeaviness')
   if (typeof checkIn.painConcern !== 'boolean') missing.push('painConcern')
   if (typeof checkIn.symptomConcern !== 'boolean') missing.push('symptomConcern')
   const painfulAreas = Object.entries(checkIn.painMap ?? {}).filter(([, value]) => Number(value) > 0)
@@ -64,13 +66,10 @@ function getNextPrompt(field = '') {
   if (!field) return ''
   if (field.startsWith('painDetails.')) return 'Finish the four required details for each selected pain area.'
   return {
-    energy: 'Move the Energy slider once.',
-    fatigue: 'Move the Fatigue slider once.',
-    soreness: 'Move the Soreness slider once.',
-    stress: 'Move the Stress slider once.',
-    sleep: 'Enter last night\'s sleep duration.',
-    sleepQuality: 'Rate last night\'s sleep quality.',
-    legHeaviness: 'Rate leg heaviness for this lower-body event.',
+    energy: 'Rate your energy.',
+    fatigue: 'Rate your fatigue.',
+    soreness: 'Rate your soreness.',
+    stress: 'Rate your stress.',
     painConcern: 'Answer the pain or injury question.',
     painLocation: 'Select at least one current pain area.',
     symptomConcern: 'Answer the unusual symptom question.',

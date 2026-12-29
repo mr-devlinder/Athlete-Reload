@@ -1,13 +1,5 @@
 import { useId, useState } from 'react'
 
-const palette = {
-  coral: '#e9584a',
-  green: '#5d9b78',
-  amber: '#d49a3a',
-  ink: '#191a18',
-  muted: '#8b8e88',
-}
-
 export function ReadinessRibbon({ data, eventKey = 'event', label = 'Readiness trend', valueKey = 'readiness' }) {
   const valid = data.filter((item) => Number.isFinite(Number(item[valueKey])))
   const [activeIndex, setActiveIndex] = useState(Math.max(0, valid.length - 1))
@@ -23,7 +15,7 @@ export function ReadinessRibbon({ data, eventKey = 'event', label = 'Readiness t
   return (
     <div className="data-art readiness-ribbon">
       <svg aria-label={label} onKeyDown={(event) => moveActive(event, activeIndex, valid.length, setActiveIndex)} role="group" viewBox="0 0 720 250">
-        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={palette.coral} stopOpacity=".28"/><stop offset="1" stopColor={palette.coral} stopOpacity=".01"/></linearGradient></defs>
+        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--ui-accent)" stopOpacity=".28"/><stop offset="1" stopColor="var(--ui-accent)" stopOpacity=".01"/></linearGradient></defs>
         <BaselineBand center={baseline} spread={spread} />
         {[25, 50, 75].map((value) => <line className="data-gridline" key={value} x1="20" x2="700" y1={scoreY(value)} y2={scoreY(value)} />)}
         <path className="data-area" d={area} fill={`url(#${gradientId})`} />

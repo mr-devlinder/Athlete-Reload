@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import Body from 'react-muscle-highlighter'
 import { bodyPainAreas, createEmptyPainMap } from '../data/bodyPainMap'
 
+// Same hue, stronger as pain rises.
+const severityColors = ['35%', '65%', '100%'].map((amount) => `color-mix(in srgb, var(--ui-danger) ${amount}, var(--ui-surface-soft))`)
+
 export function BodyPainMap({
   affectedMovement,
   details = {},
@@ -55,8 +58,8 @@ export function BodyPainMap({
           slug: area.slug,
           side: area.side === 'center' ? undefined : area.side,
           styles: {
-            fill: isActive ? '#5aa7ff' : getSeverityColor(severity),
-            stroke: isActive ? '#1f78d8' : '#ff6f61',
+            fill: isActive ? 'var(--ui-accent)' : getSeverityColor(severity),
+            stroke: isActive ? 'var(--ui-ink)' : 'var(--ui-danger)',
             strokeWidth: isActive ? 2 : 1,
           },
         }
@@ -92,11 +95,11 @@ export function BodyPainMap({
             <div className="body-model-face body-model-front" aria-hidden={activeArea.view !== 'front'}>
               <span>Front</span>
               <Body
-                border="#cfd5df"
-                colors={['#ffd166', '#ffb347', '#ff6f61']}
+                border="var(--ui-line-strong)"
+                colors={severityColors}
                 data={getBodyData('front')}
-                defaultFill="#f5f7fb"
-                defaultStroke="#dbe0e8"
+                defaultFill="var(--ui-surface-soft)"
+                defaultStroke="var(--ui-line-strong)"
                 defaultStrokeWidth={1}
                 gender="male"
                 onBodyPartPress={(part, side) => selectBodyPart(part, side, 'front')}
@@ -107,11 +110,11 @@ export function BodyPainMap({
             <div className="body-model-face body-model-back" aria-hidden={activeArea.view !== 'back'}>
               <span>Back</span>
               <Body
-                border="#cfd5df"
-                colors={['#ffd166', '#ffb347', '#ff6f61']}
+                border="var(--ui-line-strong)"
+                colors={severityColors}
                 data={getBodyData('back')}
-                defaultFill="#f5f7fb"
-                defaultStroke="#dbe0e8"
+                defaultFill="var(--ui-surface-soft)"
+                defaultStroke="var(--ui-line-strong)"
                 defaultStrokeWidth={1}
                 gender="male"
                 onBodyPartPress={(part, side) => selectBodyPart(part, side, 'back')}
@@ -296,8 +299,8 @@ const affectedMovementOptions = [
 ]
 
 function getSeverityColor(severity) {
-  if (severity >= 7) return '#ff6f61'
-  if (severity >= 4) return '#ffb347'
+  if (severity >= 7) return severityColors[2]
+  if (severity >= 4) return severityColors[1]
 
-  return '#ffd166'
+  return severityColors[0]
 }
