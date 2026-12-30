@@ -60,3 +60,9 @@ export const recovery = { nap: 6, shortNap: 3, refuel: 5, routine: 3 }
 
 // How much more (or less) the same tired body matters for this event.
 export const eventDemand = { game: 1.15, High: 1.05, Medium: 1, Low: 0.85, easy: 0.85 }
+
+// Sessions this close together are flagged on the schedule.
+export const turnaround = { shortHours: 8, afterHardHours: 14, hardEffort: 7 }
+
+// How far ahead readiness is shown, and how long a reported pain is carried forward.
+export const chain = { daysAhead: 6, carryPainDays: 2, noticeablePoints: 5 }

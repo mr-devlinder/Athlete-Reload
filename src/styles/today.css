@@ -12,6 +12,10 @@
 .today-verdict strong { font-size: 1.9rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 .today-verdict span { color: var(--ui-on-panel-muted); font-size: .85rem; }
 
+.today-chain { display: grid; gap: 4px; }
+.today-chain p { margin: 0; line-height: 1.5; }
+.today-chain p + p { color: var(--ui-muted); }
+
 .today-plan p { line-height: 1.55; }
 .today-plan .today-head-note { font-weight: 700; }
 .today-plan .today-reasons { color: var(--ui-muted); }

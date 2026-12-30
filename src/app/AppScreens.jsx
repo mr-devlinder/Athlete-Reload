@@ -1,4 +1,5 @@
 import { todayLabel } from '../data/appData'
+import { useEventChain } from './state/useEventChain'
 import { isRestDayEvent } from '../utils/events'
 import { AccountPrivacyView, BodyView, CheckInView, ScheduleView, TodayView, TrendsView } from './navigation/lazyViews'
 
@@ -17,8 +18,11 @@ export function AppScreen({ app }) {
 }
 
 function TodayScreen({ app }) {
+  const eventChain = useEventChain(app)
+
   return (
     <TodayView
+      eventChain={eventChain}
       athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
       dailyWellness={app.dailyWellness}
@@ -37,8 +41,11 @@ function TodayScreen({ app }) {
 }
 
 function ScheduleScreen({ app }) {
+  const eventChain = useEventChain(app)
+
   return (
     <ScheduleView
+      eventChain={eventChain}
       associations={app.associations}
       athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
