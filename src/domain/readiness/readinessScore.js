@@ -179,7 +179,7 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   }
   const calories = sum(entries.map((entry) => Number(entry.calories) || 0))
   const last = sessions.filter((entry) => isoDate(entry.endedAt) === date).sort((first, second) => second.endedAt - first.endedAt)[0]
-  const notRefueled = last && entries.length && now - last.endedAt > HOUR && !loggedSince(entries, last.endedAt)
+  const notRefueled = last && entries.length && now - last.endedAt > HOUR && !refueled(nutrition, last.endedAt, now)
   const points = short(calories, nutrition.calorieTarget) * config.food + short(waterMl, nutrition.waterTargetMl) * config.water + (notRefueled ? config.notRefueled : 0)
   return { id: 'fuel', points, reason: notRefueled ? 'No food logged since your last session' : 'Not much food or water logged today', help }
 }
@@ -193,7 +193,11 @@ function givenBack({ at, date, naps, nutrition, routineCompletions, sessions }) 
     const good = nap.minutes >= 30 && nap.minutes < 60 && at - new Date(nap.endedAt) >= HOUR
     items.push({ id: 'nap', points: good ? config.nap : config.shortNap })
   }
-  if (last && isoDate(last.endedAt) === date && loggedSince(nutrition.entries ?? [], last.endedAt)) items.push({ id: 'refuel', points: config.refuel })
+  if (last && isoDate(last.endedAt) === date) {
+    // A water check can give partial credit, never a second full refuel.
+    if (refueled(nutrition, last.endedAt, at)) items.push({ id: 'refuel', points: config.refuel })
+    else if (confirmed(nutrition, 'water', last.endedAt, at)) items.push({ id: 'water', points: config.waterOnly })
+  }
   if (last && routineCompletions.some((item) => new Date(item.completedAt) >= last.endedAt && new Date(item.completedAt) <= at)) items.push({ id: 'routine', points: config.routine })
   return items
 }
@@ -224,7 +228,7 @@ function whatIsMissing({ at, checkIn, history, nutrition, sessions }) {
     return entry.eventId && start && at - start > 2 * HOUR && at - start < 2 * DAY && !sessions.some((session) => session.eventId === entry.eventId)
   })
   if (unchecked) missing.push({ id: 'checkout', ask: `Check out of ${unchecked.eventTitle ?? 'your last session'}.` })
-  if (!(nutrition.entries ?? []).length) missing.push({ id: 'fuel', ask: 'Log what you have eaten.' })
+  if (!(nutrition.entries ?? []).length && !nutrition.confirmations?.some((item) => item.kind === 'food')) missing.push({ id: 'fuel', ask: 'Log what you have eaten.' })
   return missing
 }
 
@@ -290,8 +294,13 @@ function sessionEnd(entry) {
   return toDate(entry.date, '18:00')
 }
 
-function loggedSince(entries, time) {
-  return entries.some((entry) => entry.loggedAt && new Date(entry.loggedAt) >= time)
+function confirmed(nutrition, kind, start, end) {
+  return nutrition.confirmations?.some((item) => item.kind === kind && new Date(item.endedAt) >= start && new Date(item.endedAt) <= end)
+}
+
+function refueled(nutrition, start, end) {
+  return confirmed(nutrition, 'food', start, end)
+    || nutrition.entries?.some((entry) => new Date(entry.loggedAt) >= start && new Date(entry.loggedAt) <= end)
 }
 
 function toDate(date, time) {
