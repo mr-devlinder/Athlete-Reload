@@ -11,7 +11,6 @@ const PARTICIPATION_NONE = 'Did not participate'
 
 const task = (kind, label) => ({ kind, label })
 
-const rest = () => task(REST, 'Take a quiet break')
 const stamp = (value) => value == null || value === '' ? NaN : new Date(value).getTime()
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null
 const timeLabel = (at) => format(at, 'h:mm a')
@@ -134,7 +133,7 @@ function postCard(session, next, profile, now, between = false) {
       fatigue && 'You logged high fatigue or soreness, so keep this break easy.',
       nap && `If you feel sleepy, try an optional 30-minute nap ${now < napStart ? `from ${timeLabel(napStart)} ` : ''}and finish by ${timeLabel(napEndsBy)}.`,
     ].filter(Boolean).join(' '),
-    tasks: [rest(), ...(nap ? [task('nap', 'Log my nap')] : [])],
+    tasks: nap ? [task('nap', 'Log my nap')] : [],
   }
 }
 
@@ -177,7 +176,7 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
 
   if (!pending.length && !done.length) add('rest-day', null, midnight, evening, {
     window: 'Rest day', title: 'Keep a steady rhythm', detail: 'Keep your usual meals, water and rest. There’s no training to fuel for today.',
-    tasks: [rest()],
+    tasks: [],
   })
   add('tonight', null, tonightStart, tomorrow, {
     window: 'Tonight', title: 'Set up a good night’s sleep', detail: 'Have your usual evening meal, drink water and give yourself time to wind down.',
@@ -216,11 +215,11 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
     if (next) add('between', next.event, after, next.start - 3 * HOUR, postCard(session, next, athleteProfile, clock, true))
     else add('recovery', event, after, Math.min(nextDone, tonightStart), {
       window: 'Later today', title: `Recover after ${getEventDisplayName(event)}`,
-      detail: 'Keep your next meal and water break, and give yourself some downtime.', tasks: [rest()],
+      detail: 'Keep your next meal and water break, and give yourself some downtime.', tasks: [],
     })
   }
 
-  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Take a quiet break', detail: 'Keep up with regular meals, water and rest.', tasks: [rest()] }
+  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Between activities', detail: 'Keep up with regular meals, water and rest.', tasks: [] }
   phases.sort((a, b) => a.from - b.from)
   const active = phases.filter(({ from, to }) => from <= at && at < to).at(-1)
   // Safety takes precedence over fueling, nap and prep guidance, including later previews.
