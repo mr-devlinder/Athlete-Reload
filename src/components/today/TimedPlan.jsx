@@ -10,7 +10,8 @@ export function TimedPlan({ now, schedule, checkouts, athleteProfile, plan, well
   const day = wellness?.date === date ? wellness : { date }
   const records = day.mealTiming?.cards ?? {}
   const napKey = `${date}:nap`
-  const showNapLog = current.tasks.length > 0 && !current.tasks.some(({ kind }) => kind === 'nap') && !records[napKey]
+  const showLogs = !['During', 'After session', 'Safety'].includes(current.window)
+  const showNapLog = showLogs && !current.tasks.some(({ kind }) => kind === 'nap') && !records[napKey]
 
   async function toggle(key, task, minutes) {
     const cards = { ...records }
@@ -30,6 +31,7 @@ export function TimedPlan({ now, schedule, checkouts, athleteProfile, plan, well
         <small>{current.window}</small>
         <h2 className="section-title">{current.title}</h2>
         <p>{current.detail.replace(/(\d) g\b/g, '$1\u00a0g')}</p>
+        {showLogs && <IntakeTimes day={day} />}
         {current.tasks.map((task) => {
           const key = task.kind === 'nap' ? napKey : `${current.id}:${task.kind}`
           return <Task key={key} task={task} record={records[key]} saving={saving} onToggle={(minutes) => toggle(key, task, minutes)} />
@@ -49,6 +51,17 @@ export function TimedPlan({ now, schedule, checkouts, athleteProfile, plan, well
       </details>}
     </div>
   )
+}
+
+function IntakeTimes({ day }) {
+  function latest(entries = []) {
+    const times = entries.map(({ loggedAt }) => Date.parse(loggedAt)).filter(Number.isFinite)
+    return times.length ? format(Math.max(...times), 'h:mm a') : null
+  }
+  const food = latest(day.nutritionEntries)
+  const water = latest(day.mealTiming?.waterEntries)
+  if (!food && !water) return null
+  return <p aria-live="polite">Last logged: {[food && `food at ${food}`, water && `water at ${water}`].filter(Boolean).join(' · ')}</p>
 }
 
 function Task({ task, record, saving, onToggle }) {

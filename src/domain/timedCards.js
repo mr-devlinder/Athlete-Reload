@@ -6,13 +6,11 @@ import { evaluateSafety } from './safety'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-const FOOD = 'food'
-const WATER = 'water'
 const REST = 'rest'
 const PARTICIPATION_NONE = 'Did not participate'
 
 const task = (kind, label) => ({ kind, label })
-const water = () => task(WATER, 'I drank water')
+
 const rest = () => task(REST, 'Take a quiet break')
 const stamp = (value) => value == null || value === '' ? NaN : new Date(value).getTime()
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null
@@ -64,19 +62,19 @@ function prepCard(event, key, profile) {
     return {
       window: '1 hr before', title: `Get ready for ${name}`,
       detail: `If you need a top-up, stick to a small, familiar snack like ${snack}. ${focus}`,
-      tasks: [task(FOOD, 'Have a small snack if needed'), task(WATER, 'Sip water')],
+      tasks: [],
     }
   }
   if (key === 'pre-3h') return {
     window: '3 hrs before', title: `Fuel for ${name}`,
     detail: `Have a familiar meal with carbs and some protein, such as ${meal}. Drink water and give yourself time to digest.`,
-    tasks: [task(FOOD, 'I ate before training'), water()],
+    tasks: [],
   }
   const dayStart = key === 'day-start'
   return {
     window: dayStart ? 'This morning' : '8 hrs before', title: `Plan ahead for ${name}`,
     detail: `Keep your usual meals and water breaks. Pack a familiar snack and a water bottle${isHard(event) ? ' for this harder session' : ''}.`,
-    tasks: [task('prep', 'Pack a snack'), water()],
+    tasks: [task('prep', 'Pack a snack')],
   }
 }
 
@@ -136,7 +134,7 @@ function postCard(session, next, profile, now, between = false) {
       fatigue && 'You logged high fatigue or soreness, so keep this break easy.',
       nap && `If you feel sleepy, try an optional 30-minute nap ${now < napStart ? `from ${timeLabel(napStart)} ` : ''}and finish by ${timeLabel(napEndsBy)}.`,
     ].filter(Boolean).join(' '),
-    tasks: [task(FOOD, light ? 'Have a familiar carb snack' : 'I ate after the session'), water(), rest(), ...(nap ? [task('nap', 'Log my nap')] : [])],
+    tasks: [rest(), ...(nap ? [task('nap', 'Log my nap')] : [])],
   }
 }
 
@@ -179,11 +177,11 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
 
   if (!pending.length && !done.length) add('rest-day', null, midnight, evening, {
     window: 'Rest day', title: 'Keep a steady rhythm', detail: 'Keep your usual meals, water and rest. There’s no training to fuel for today.',
-    tasks: [task(FOOD, 'Eat regular meals'), water(), rest()],
+    tasks: [rest()],
   })
   add('tonight', null, tonightStart, tomorrow, {
     window: 'Tonight', title: 'Set up a good night’s sleep', detail: 'Have your usual evening meal, drink water and give yourself time to wind down.',
-    tasks: [task(FOOD, 'I ate dinner'), water(), task(REST, 'Start winding down')],
+    tasks: [task(REST, 'Start winding down')],
   })
 
   for (const [index, session] of sessions.entries()) {
@@ -218,11 +216,11 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
     if (next) add('between', next.event, after, next.start - 3 * HOUR, postCard(session, next, athleteProfile, clock, true))
     else add('recovery', event, after, Math.min(nextDone, tonightStart), {
       window: 'Later today', title: `Recover after ${getEventDisplayName(event)}`,
-      detail: 'Keep your next meal and water break, and give yourself some downtime.', tasks: [task(FOOD, 'Eat a regular meal'), water(), rest()],
+      detail: 'Keep your next meal and water break, and give yourself some downtime.', tasks: [rest()],
     })
   }
 
-  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Take a quiet break', detail: 'Keep up with regular meals, water and rest.', tasks: [water(), rest()] }
+  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Take a quiet break', detail: 'Keep up with regular meals, water and rest.', tasks: [rest()] }
   phases.sort((a, b) => a.from - b.from)
   const active = phases.filter(({ from, to }) => from <= at && at < to).at(-1)
   // Safety takes precedence over fueling, nap and prep guidance, including later previews.

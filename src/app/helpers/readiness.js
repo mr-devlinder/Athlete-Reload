@@ -14,7 +14,7 @@ export function getReadinessContext({ athleteProfile, checkouts = [], dailyWelln
     nutrition: {
       calorieTarget: getNutritionTargets(athleteProfile, schedule, todayIso).calories,
       entries: loggedToday?.nutritionEntries ?? [],
-      confirmations: actions,
+      waterEntries: loggedToday?.mealTiming?.waterEntries ?? [],
       hydrationMl: loggedToday?.hydrationMl ?? 0,
       waterTargetMl: getHydrationTarget(athleteProfile, schedule, todayIso),
     },
