@@ -25,19 +25,7 @@
 .timed-list svg { margin-left: auto; flex: none; }
 .timed-list details[open] svg { transform: rotate(180deg); }
 
-.today-plan p { line-height: 1.55; }
-.today-plan .today-head-note { font-weight: 700; }
-.today-plan .today-reasons { color: var(--ui-muted); }
-.today-plan .today-helps { margin-bottom: 8px; color: inherit; }
-.today-plan ol { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 20px; line-height: 1.5; }
-.today-plan summary { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; color: var(--ui-accent); font-size: .9rem; font-weight: 600; cursor: pointer; list-style: none; }
-.today-plan ul { margin: 0; padding-left: 20px; color: var(--ui-muted); line-height: 1.6; }
-.today-plan dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0 0; }
-.today-plan dt { color: var(--ui-muted); font-size: .8rem; }
-.today-plan dd { margin: 0; font-weight: 600; }
-
 .food-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
-.food-side { display: grid; gap: 16px; }
 .food-total { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; }
 .food-total p { margin: 0; color: var(--ui-muted); }
 .food-total strong { color: var(--ui-ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
@@ -60,13 +48,6 @@
 .water-buttons button:disabled { opacity: .45; cursor: default; }
 .water-buttons button:hover:enabled { border-color: var(--ui-accent); }
 
-.food-timing summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
-.food-timing h3 { margin: 0; font-size: 1rem; font-weight: 600; }
-.food-timing[open] summary .app-icon { transform: rotate(180deg); }
-.food-timing ol { display: grid; gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
-.food-timing li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; font-size: .88rem; line-height: 1.5; }
-.food-timing time { color: var(--ui-muted); }
-.food-timing p { margin: 2px 0 0; color: var(--ui-muted); }
 .food-note { margin: 14px 0 0; color: var(--ui-muted); font-size: .8rem; }
 
 @media (max-width: 860px) { .food-grid { grid-template-columns: minmax(0, 1fr); } }

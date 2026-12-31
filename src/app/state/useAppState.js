@@ -44,11 +44,7 @@ export function useAppState() {
   const [persistenceNotice, setPersistenceNotice] = useState('')
   const [generatedMobilityRoutine, setGeneratedMobilityRoutine] = useState(null)
   const [mobilityRoutineStatus, setMobilityRoutineStatus] = useState('idle')
-  const [submittedRecommendationContext, setSubmittedRecommendationContext] = useState({
-    scoreLabel: 'readiness',
-    session: '',
-    title: 'Check-in report',
-  })
+  const [submittedRecommendationContext, setSubmittedRecommendationContext] = useState({ title: '' })
   const [isSavingCheckIn, setIsSavingCheckIn] = useState(false)
   const [activeLegalModal, setActiveLegalModal] = useState(null)
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)

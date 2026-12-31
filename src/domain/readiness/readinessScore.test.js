@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleDays } from './exampleDays'
-import { HEAD_MESSAGE, scoreReadiness } from './readinessScore'
+import { HEAD_NOTE } from '../voice/safety'
+import { scoreReadiness } from './readinessScore'
 import { limits } from './weights'
 
 const byName = (name) => scoreReadiness(exampleDays.find((day) => day.name === name).input)
@@ -23,11 +24,10 @@ describe('readiness score', () => {
     expect(byName('Same, but ate properly').score).toBeGreaterThan(byName('Hard match 7 hours ago, club practice next').score)
   })
 
-  it('says why, and what would help', () => {
+  it('says why', () => {
     const result = byName('Short sleep, bad food, headache, match in 5 hours')
-    expect(result.headNote).toBe(HEAD_MESSAGE)
+    expect(result.headNote).toBe(HEAD_NOTE)
     expect(result.reasons).toHaveLength(3)
-    expect(result.helps.length).toBeGreaterThan(0)
     expect(byName('Sore knee for 9 of 14 days, match').reasons[0]).toBe('Left knee: 10 of the last 14 days')
   })
 })

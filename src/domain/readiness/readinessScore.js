@@ -2,14 +2,14 @@
 // knows comes in as arguments. A missing answer never moves the score, it only lowers
 // how sure the result is.
 import { isCompetition } from '../../utils/events'
-import { areaIdForReport } from '../painTrail'
+import { reasonLabel } from '../voice/plan'
+import { theEvent } from '../voice/words'
+import { GET_HELP, HEAD_NOTE } from '../voice/safety'
+import { areaLabel, areaIdForReport } from '../painTrail'
 import * as weights from './weights'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-
-export const GET_HELP_MESSAGE = 'Get help now. Tell a coach, athletic trainer, parent or other adult right away. Call emergency services if it is severe or getting worse.'
-export const HEAD_MESSAGE = 'Tell your trainer or a parent before you play.'
 
 const lowerAreas = /hip|quad|hamstring|knee|calf|ankle|foot/
 const upperAreas = /shoulder|arm|hand/
@@ -32,7 +32,7 @@ export function scoreReadiness(input = {}) {
   const score = Math.round(clamp(100 - lost + recovered, 0, 100))
   const band = weights.bands.find((item) => score >= item.min)
   const reasons = groups
-    .filter((group) => group.points >= 3 && group.reason)
+    .filter((group) => group.points >= 3 && group.fact)
     .sort((first, second) => second.points - first.points)
     .slice(0, 3)
   const override = needsHelpNow(context)
@@ -42,16 +42,16 @@ export function scoreReadiness(input = {}) {
     certainty: missing.length > 1 ? 'Less certain' : 'Fairly sure',
     ask: missing[0]?.ask ?? '',
     groups,
+    facts: reasons.map((group) => group.fact),
     headNote: override ? '' : headNote(context),
-    helps: override ? [] : [...new Set(reasons.map((reason) => reason.help(context)))],
     missing: missing.map((item) => item.id),
     override,
-    reasons: reasons.map((reason) => reason.reason),
+    reasons: reasons.map((group) => reasonLabel(group.fact)),
     recovered: round(recovered),
     score,
     tone: override ? 'danger' : band.tone,
     version: weights.READINESS_VERSION,
-    words: override ? 'Get help now' : band.words,
+    words: override ? GET_HELP.title : band.words,
   }
 }
 
@@ -84,8 +84,14 @@ function scoreTraining({ at, date, event, sessions }) {
   return {
     id: 'training',
     points: sum(parts.map((part) => part.points)) * demand(event),
-    reason: top ? `${top.hard ? 'Hard session' : 'Training'} ${ago(top.hours)}` : '',
-    help: () => 'Eat and drink now, and keep the warm-up easy.',
+    fact: top ? {
+      at: top.entry.endedAt,
+      difficulty: Number(top.entry.difficulty) || null,
+      event: top.entry.event ?? { title: top.entry.title, type: top.entry.plannedType },
+      hours: top.hours,
+      kind: 'training',
+      minutes: Number(top.entry.actualMinutes) || null,
+    } : null,
   }
 }
 
@@ -96,13 +102,13 @@ function scoreFeel({ checkIn, pastDays }) {
     return values.length >= config.sessionsForNormal ? clamp(median(values), low, high) : fallback
   }
   const parts = [
-    { label: 'You said you do not feel ready', points: isKnown(checkIn.ready) ? (5 - checkIn.ready) * config.perReadyPoint : 0 },
-    { label: 'Low energy', points: isKnown(checkIn.energy) ? (usual('energy', 4, 3, 4) - checkIn.energy) * config.perEnergyPoint : 0 },
-    { label: 'Feeling tired', points: isKnown(checkIn.fatigue) ? (checkIn.fatigue - usual('fatigue', 1, 1, 2)) * config.perFatiguePoint : 0 },
-    { label: 'Stressed', points: isKnown(checkIn.stress) ? (checkIn.stress - 2) * config.perStressPoint : 0 },
+    { answer: 'ready', points: isKnown(checkIn.ready) ? (5 - checkIn.ready) * config.perReadyPoint : 0 },
+    { answer: 'energy', points: isKnown(checkIn.energy) ? (usual('energy', 4, 3, 4) - checkIn.energy) * config.perEnergyPoint : 0 },
+    { answer: 'fatigue', points: isKnown(checkIn.fatigue) ? (checkIn.fatigue - usual('fatigue', 1, 1, 2)) * config.perFatiguePoint : 0 },
+    { answer: 'stress', points: isKnown(checkIn.stress) ? (checkIn.stress - 2) * config.perStressPoint : 0 },
   ].map((part) => ({ ...part, points: Math.max(0, part.points) }))
   const top = parts.slice().sort((first, second) => second.points - first.points)[0]
-  return { id: 'feel', points: sum(parts.map((part) => part.points)), reason: top.points ? top.label : '', help: () => 'Take a few quiet minutes before you start.' }
+  return { id: 'feel', points: sum(parts.map((part) => part.points)), fact: top.points ? { answer: top.answer, kind: 'feel', value: Number(checkIn[top.answer]) } : null }
 }
 
 function scorePain(context) {
@@ -119,18 +125,16 @@ function scorePain(context) {
     return { ...area, days: days.size, points: points * bodyUse(context, area.id) }
   }).sort((first, second) => second.points - first.points)
   const [top, ...others] = areas
-  const name = top ? areaName(top.id) : ''
   return {
     id: 'pain',
     points: top ? top.points + sum(others.map((area) => area.points)) * config.otherAreasShare : 0,
-    reason: !top ? '' : top.days > config.freeDays ? `${name}: ${top.days} of the last ${config.windowDays} days` : `${name} pain`,
-    help: () => `Tell your coach or trainer about your ${name.toLowerCase()}.`,
+    fact: top ? { area: areaLabel(top.id).toLowerCase(), days: top.days, kind: 'pain', severity: top.severity, windowDays: config.windowDays } : null,
   }
 }
 
 function scoreIllness({ checkIn }) {
   const level = isKnown(checkIn.illnessSymptoms) ? Number(checkIn.illnessSymptoms) : 0
-  return { id: 'illness', points: level * weights.illness.perPoint, reason: level ? 'Feeling sick' : '', help: () => 'Tell a coach or parent you are not well.' }
+  return { id: 'illness', points: level * weights.illness.perPoint, fact: level ? { kind: 'illness', level } : null }
 }
 
 function scoreSleep({ checkIn, pastDays }) {
@@ -142,12 +146,11 @@ function scoreSleep({ checkIn, pastDays }) {
   const quality = isKnown(checkIn.sleepQuality) ? Math.max(0, config.goodQuality - checkIn.sleepQuality) * config.perQualityPointUnder : 0
   const recent = nights.slice(0, config.recentNights)
   const owed = recent.length ? (sum(recent.map((night) => Math.max(0, need - night))) / recent.length) * config.perHourShortRecently : 0
-  const reason = lastNight >= 3 ? `Short sleep (${hours} hr)` : quality ? 'Poor sleep' : owed ? 'Several short nights' : ''
+  const fact = lastNight >= 3 ? { hours, kind: 'sleep' } : quality ? { kind: 'sleep' } : owed ? { kind: 'sleep', owed: true } : null
   return {
     id: 'sleep',
     points: lastNight + quality + owed,
-    reason,
-    help: ({ at, now }) => (at - now >= 2 * HOUR ? 'Nap for 30 to 60 minutes, ending an hour or more before.' : 'Get to bed on time tonight.'),
+    fact,
   }
 }
 
@@ -159,8 +162,7 @@ function scoreMuscles(context) {
   return {
     id: 'muscles',
     points: (sore + heavy) * demand(event),
-    reason: heavy > sore ? 'Heavy legs' : sore ? 'Sore muscles' : '',
-    help: () => 'Take longer over your warm-up.',
+    fact: heavy > sore ? { heavy: true, kind: 'muscles', value: Number(checkIn.legHeaviness) } : sore ? { kind: 'muscles', value: Number(checkIn.soreness) } : null,
   }
 }
 
@@ -169,8 +171,7 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   const config = weights.fuel
   const entries = nutrition.entries ?? []
   const waterMl = Number(nutrition.hydrationMl) || 0
-  const help = () => 'Eat a familiar meal and drink some water.'
-  if (date !== isoDate(now)) return { id: 'fuel', points: 0, reason: '', help }
+  if (date !== isoDate(now)) return { id: 'fuel', points: 0, fact: null }
 
   const hour = now.getHours() + now.getMinutes() / 60
   const dayShare = clamp((hour - config.dayStartsAt) / (config.dayEndsAt - config.dayStartsAt), 0, 1)
@@ -187,7 +188,8 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   const foodShort = beganAfter(entries) ? 0 : short(calories, nutrition.calorieTarget)
   const waterShort = beganAfter(nutrition.waterEntries) ? 0 : short(waterMl, nutrition.waterTargetMl)
   const points = foodShort * config.food + waterShort * config.water + (notRefueled ? config.notRefueled : 0)
-  return { id: 'fuel', points, reason: notRefueled ? 'No food logged since your last session' : 'Not much food or water logged today', help }
+  const fact = { kind: 'fuel', ...(notRefueled ? { sinceSession: true } : foodShort ? { calories } : {}) }
+  return { id: 'fuel', points, fact: points ? fact : null }
 }
 
 function givenBack({ at, date, nutrition, routineCompletions, sessions }) {
@@ -216,7 +218,7 @@ function headNote({ at, checkIn, sessions }) {
   const head = Number(checkIn.painMap?.head) > 0
     || Object.values(checkIn.painDetails ?? {}).some((detail) => detail.painType === 'Headache / dizziness')
     || sessions.some((entry) => at - entry.endedAt < DAY && (entry.heatSymptoms ?? []).some((symptom) => ['Headache', 'Dizziness'].includes(symptom)))
-  return head ? HEAD_MESSAGE : ''
+  return head ? HEAD_NOTE : ''
 }
 
 function whatIsMissing({ at, checkIn, history, nutrition, sessions }) {
@@ -228,7 +230,7 @@ function whatIsMissing({ at, checkIn, history, nutrition, sessions }) {
     const start = toDate(entry.date, entry.eventTime)
     return entry.eventId && start && at - start > 2 * HOUR && at - start < 2 * DAY && !sessions.some((session) => session.eventId === entry.eventId)
   })
-  if (unchecked) missing.push({ id: 'checkout', ask: `Check out of ${unchecked.eventTitle ?? 'your last session'}.` })
+  if (unchecked) missing.push({ id: 'checkout', ask: `Check out of ${theEvent({ type: unchecked.eventTitle ?? unchecked.session })}.` })
   if (!(nutrition.entries ?? []).length) missing.push({ id: 'fuel', ask: 'Log what you have eaten.' })
   return missing
 }
@@ -256,11 +258,6 @@ function painDays({ date, painReports }, id) {
 }
 
 const sameArea = (report, id) => areaIdForReport(report) === id
-
-function areaName(id) {
-  const words = id.replace(/-/g, ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
 
 // How much this event leans on a body part: 1 is fully.
 function bodyUse({ event, sport }, area) {
@@ -308,13 +305,6 @@ function uniqueByDate(entries) {
   const byDate = new Map()
   entries.forEach((entry) => { if (!byDate.has(entry.date)) byDate.set(entry.date, entry) })
   return [...byDate.values()].sort((first, second) => second.date.localeCompare(first.date))
-}
-
-function ago(hours) {
-  if (hours < 1.5) return 'just before this'
-  if (hours < 20) return `${Math.round(hours)} hours earlier`
-  if (hours < 40) return 'the day before'
-  return `${Math.round(hours / 24)} days before`
 }
 
 function median(values) {

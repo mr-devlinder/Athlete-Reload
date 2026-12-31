@@ -29,7 +29,6 @@ export function getHydrationResult({ profile = {}, schedule = [], date, currentL
     eventAdjustmentRangeMl,
     currentLoggedMl: logged,
     status: progress === null ? 'unknown' : progress >= 0.9 ? 'on_track' : progress >= 0.5 ? 'building' : 'below_context',
-    reasons: [weightKg ? 'Baseline uses body size.' : 'Baseline uses a broad population range.', minutes ? `Includes ${minutes} planned activity minutes.` : 'No event adjustment is applied.'],
     confidence: measuredSweatRateMlPerHour ? 'high' : weightKg ? 'medium' : 'low',
     measuredSweatRateMlPerHour,
   }

@@ -295,7 +295,6 @@ export function ScheduleView({
             const games = schedule.filter((event) => event.tournamentId === tournament.id)
             const completed = games.map((game) => getCheckoutForEvent(checkouts, game.id)).filter(Boolean)
             const minutes = completed.reduce((total, checkout) => total + Number(checkout.actualMinutes ?? 0), 0)
-            const load = completed.reduce((total, checkout) => total + Number(checkout.actualMinutes ?? 0) * Number(checkout.difficulty ?? 0), 0)
             const nextGame = games
               .filter((game) => new Date(`${game.date}T${game.time || '23:59'}`).getTime() > Date.now())
               .sort(compareEventsChronologically)[0]
@@ -310,7 +309,6 @@ export function ScheduleView({
                 </div>
                 <div className="tournament-summary-metrics">
                   <span><b>{minutes}</b> min played</span>
-                  <span><b>{load}</b> load logged</span>
                 </div>
                 <button className="remove-button compact-action" onClick={() => onRemoveTournament?.(tournament.id)} type="button">Remove</button>
               </article>

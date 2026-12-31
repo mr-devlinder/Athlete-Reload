@@ -7,7 +7,7 @@ export function calculateDailyEnergyContext(profile = {}, schedule = [], date) {
   const weightKg = Number(profile.weightKg)
   const heightCm = Number(profile.heightCm)
   const age = Number(profile.age ?? profile.ageYears)
-  if (!weightKg || !heightCm || !age) return { rangeKcal: null, midpointKcal: null, reason: 'Add age, height, and weight to estimate a broad daily fueling range.', safety: getNutritionSafetyContext(profile) }
+  if (!weightKg || !heightCm || !age) return { rangeKcal: null, midpointKcal: null, safety: getNutritionSafetyContext(profile) }
 
   const physiologySex = String(profile.physiologySex ?? '').toLowerCase()
   const offset = physiologySex === 'male' ? 5 : physiologySex === 'female' ? -161 : -78
@@ -22,7 +22,6 @@ export function calculateDailyEnergyContext(profile = {}, schedule = [], date) {
     rangeKcal: { low: Math.max(0, midpointKcal - spread), high: midpointKcal + spread },
     midpointKcal,
     physiologyAssumption: physiologySex || 'neutral_estimate',
-    reason: 'Broad planning estimate from body size, age, planned activity, and training style; it is not a medical prescription.',
     safety,
   }
 }

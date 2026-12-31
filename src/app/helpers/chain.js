@@ -5,7 +5,7 @@ import { createEmptyPainMap } from '../../data/bodyPainMap'
 import { areaIdForReport, compareReports } from '../../domain/painTrail'
 import { getTurnaround } from '../../domain/readiness/turnaround'
 import { chain as config, training } from '../../domain/readiness/weights'
-import { addWrittenGuidance } from '../../domain/recommendation/writtenGuidance'
+import { pastEvent } from '../../domain/voice/words'
 import { isEventActionable, parseEventDateTime } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn } from './checkIn'
@@ -31,10 +31,10 @@ export function getEventChain(data, now = new Date()) {
     .filter((event) => isEventActionable(event) && event.date <= lastDay && parseEventDateTime(event) > now
       && !checkouts.some((entry) => entry.eventId === event.id))
     .map((event) => {
-      const readiness = scoreEvent(event, data)
+      const readiness = scoreEvent(event, { ...data, now })
       return [event.id, {
         ...readiness,
-        change: readiness && recent.length ? describeChange(readiness, scoreEvent(event, { ...data, checkouts: earlier }, true), recent, schedule) : '',
+        change: readiness && recent.length ? describeChange(readiness, scoreEvent(event, { ...data, checkouts: earlier, now }, true), recent, schedule, now) : '',
         turnaround: getTurnaround(event, schedule, checkouts),
       }]
     }))
@@ -92,7 +92,7 @@ function scoreEvent(event, data, always = false) {
     painMap: { ...createEmptyPainMap(), ...answers.painMap },
     session: getSessionFromEvent(event),
   })
-  const plan = addWrittenGuidance(getRecommendation(input, getReadinessContext({ ...data, event, schedule })), { requestType: 'check_in' })
+  const plan = getRecommendation(input, getReadinessContext({ ...data, event, schedule }))
   return { checkedIn: Boolean(own), plan }
 }
 
@@ -110,13 +110,12 @@ function carriedPain(reports, date) {
   return Object.fromEntries([...latest].filter(([, severity]) => severity > 0))
 }
 
-function describeChange(readiness, without, recent, schedule) {
-  const from = without.plan.score
-  const to = readiness.plan.score
-  if (from - to < config.noticeablePoints) return ''
-  const names = recent.map((entry) => schedule.find((item) => item.id === entry.eventId)).filter(Boolean)
-  const name = names.length > 1 ? 'Your last sessions' : names[0]?.title || names[0]?.type || 'Your last session'
-  return `${name} took this from ${from} to ${to}`
+function describeChange(readiness, without, recent, schedule, now) {
+  const lost = without.plan.score - readiness.plan.score
+  if (lost < config.noticeablePoints) return ''
+  const events = recent.map((entry) => schedule.find((item) => item.id === entry.eventId))
+  const name = events.length > 1 ? `Your last ${events.length} sessions` : pastEvent(events[0], parseEventDateTime(events[0]), now)
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} took ${lost} points off`
 }
 
 // One line for a schedule row: "Mostly ready", "Mostly ready so far".

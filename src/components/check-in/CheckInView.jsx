@@ -1,16 +1,17 @@
 import { BodyPainMap } from '../body/BodyPainMap'
 import { Slider } from '../ui/FormControls'
 import { SectionHeading } from '../ui/SectionHeading'
-import { RecommendationCard } from './RecommendationCard'
+import { PlanSummary } from './PlanSummary'
+import { eventTitle, theEvent } from '../../domain/voice/words'
 import { getCheckoutForEvent, hasEventStarted, isAllDayEvent } from '../../utils/events'
 import { getCheckInFlowState } from '../../domain/wellness/progressiveFlow'
+import { getNutritionTotals } from '../../lib/nutrition'
 import { formatHydration } from '../../utils/units'
 
 export function CheckInView({
   checkIn,
   checkouts = [],
   dailyWellness,
-  eventPreparationContext,
   isSavedToday,
   isSaving,
   selectedEvent,
@@ -25,7 +26,7 @@ export function CheckInView({
   restDayPlanned = false,
   unitSystem = 'imperial',
 }) {
-  const selectedEventLabel = selectedEvent?.title ?? 'Open training day'
+  const selectedEventLabel = selectedEvent ? eventTitle(selectedEvent) : 'Today'
   const selectedCheckout = getCheckoutForEvent(checkouts, selectedEvent?.id)
   const canPostCheckIn = selectedEvent && hasEventStarted(selectedEvent) && !selectedCheckout
   const hasAllDayWellnessEvent = todayEvents.some(isAllDayEvent)
@@ -41,9 +42,7 @@ export function CheckInView({
     return (
       <div className="checkin-saving-state" data-tour="check-in-page" role="status" aria-live="polite">
         <span className="checkin-saving-spinner" aria-hidden="true" />
-        <p>Check-in complete</p>
-        <h1>Building your event plan.</h1>
-        <span>Your answers are saved. Athlete Reload is evaluating them with your event context.</span>
+        <h1>Got it.</h1>
       </div>
     )
   }
@@ -51,10 +50,10 @@ export function CheckInView({
   if (!selectedEvent) {
     return (
       <div className="saved-checkin" data-tour="check-in-page">
-        <SectionHeading eyebrow={todayLabel} title={hasScheduledEventToday ? 'No event check-in available.' : 'No events scheduled today.'} />
+        <SectionHeading eyebrow={todayLabel} title={hasScheduledEventToday ? 'Check-in isn’t open yet.' : 'Nothing planned today.'} />
         {hasScheduledEventToday && <p>{restDayPlanned || hasAllDayWellnessEvent
-          ? 'Rest Day and Recovery Day wellness check-ins open at 12:00 PM. No checkout is required.'
-          : 'Check-ins are available starting 3 hours before a physical event scheduled for today.'}</p>}
+          ? 'On a day off, check-in opens at noon.'
+          : 'It opens 3 hours before each event.'}</p>}
       </div>
     )
   }
@@ -63,8 +62,8 @@ export function CheckInView({
     const savedRecommendation = savedEntry?.recommendation
     return (
       <div className="saved-checkin checkin-result-page" data-tour="check-in-page">
-        <header className="saved-checkin-header"><div><span>Ready for</span><h1>{selectedEventLabel}</h1><p>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All-day event'}</p></div><div className="saved-checkin-actions">{canPostCheckIn && <button className="primary-button compact-action" onClick={() => onOpenCheckout(selectedEvent)} type="button">Complete Checkout</button>}<button className="ghost-close" onClick={onEditToday} type="button">Edit check-in</button></div></header>
-        {savedRecommendation ? <RecommendationCard recommendation={savedRecommendation} session={selectedEventLabel} /> : <section className="checkin-result-fallback"><SectionHeading eyebrow="Check-in saved" title="Your current state is recorded." /><p>{selectedCheckout ? 'Checkout is also complete for this event.' : 'Your answers will be used by preparation, Recovery, and History.'}</p></section>}
+        <header className="saved-checkin-header"><div><span>Ready for</span><h1>{selectedEventLabel}</h1><p>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All-day event'}</p></div><div className="saved-checkin-actions">{canPostCheckIn && <button className="primary-button compact-action" onClick={() => onOpenCheckout(selectedEvent)} type="button">Check out</button>}<button className="ghost-close" onClick={onEditToday} type="button">Edit check-in</button></div></header>
+        {savedRecommendation ? <PlanSummary plan={savedRecommendation} /> : <section className="checkin-result-fallback"><SectionHeading eyebrow="Check-in saved" title="You’re checked in." /></section>}
       </div>
     )
   }
@@ -72,14 +71,14 @@ export function CheckInView({
   return (
     <div className="checkin-experience" data-tour="check-in-page">
       <header className="checkin-context-header" data-tour="check-in-intro">
-        <div><span>Pre-event check-in</span><h1>How are you feeling before your session?</h1><p>{selectedEventLabel} · {selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'Today'} · {selectedEvent?.type ?? 'Training'}</p></div>
+        <div><h1>How do you feel before {selectedEvent ? theEvent(selectedEvent) : 'training'}?</h1><p>{selectedEventLabel} · {selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'Today'}</p></div>
         <FlowProgress current={flowProgress.current} label={flowProgress.label} total={3} />
       </header>
 
       <div className="checkin-layout">
         <main className="checkin-questionnaire">
           <section className="question-block" aria-labelledby="wellness-heading">
-            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Your pre-event snapshot</h2></div></div>
+            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Right now</h2></div></div>
             <div className="wellness-slider-grid">
               <Slider label="Energy" min={0} max={5} lowLabel="0 · Empty" highLabel="5 · Powerful" unit=" / 5" value={answers.energy} onChange={(value) => onUpdate('energy', value)} />
               <Slider label="Fatigue" min={0} max={5} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={answers.fatigue} onChange={(value) => onUpdate('fatigue', value)} />
@@ -92,7 +91,7 @@ export function CheckInView({
           </section>
 
           <section className="question-block safety-question">
-            <div className="question-block-heading"><span>CHECK</span><div><h2>Any pain or injury concern today?</h2></div></div>
+            <div className="question-block-heading"><span>CHECK</span><div><h2>Does anything hurt?</h2></div></div>
             <BinaryChoice value={painConcern} onChange={(value) => { onUpdate('painConcern', value); if (!value) { onUpdate('painMap', Object.fromEntries(Object.keys(checkIn.painMap ?? {}).map((key) => [key, 0]))); onUpdate('pain', 0); onUpdate('painDetails', {}); onUpdate('location', null); onUpdate('injuryType', null); onUpdate('painType', null); onUpdate('painTrend', null); onUpdate('affectedMovement', null); onUpdate('hurtsWhen', null) } }} />
           </section>
           {painConcern && <div className="progressive-branch pain-branch"><BodyPainMap
@@ -115,12 +114,12 @@ export function CheckInView({
         </main>
 
         <aside className="checkin-context-rail">
-          <div className="checkin-event-context"><span>Event context</span><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.association ?? 'Personal'}</small></div>
-          <DailyFuelContext dailyWellness={dailyWellness} eventPreparationContext={eventPreparationContext} unitSystem={unitSystem} />
+          <div className="checkin-event-context"><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.association ?? 'Personal'}</small></div>
+          <LoggedToday dailyWellness={dailyWellness} unitSystem={unitSystem} />
         </aside>
       </div>
 
-      <footer className="questionnaire-submit-bar"><div><strong>{flowState.complete ? 'Ready to save' : `${flowState.missing.length} answer${flowState.missing.length === 1 ? '' : 's'} remaining`}</strong><span>{flowState.complete ? 'Your recommendation will use this event and today’s context.' : flowState.nextPrompt ?? 'Complete the required questions above.'}</span></div><div className="questionnaire-submit-actions"><button className="secondary-button" onClick={() => { onUpdate('painConcern', true); requestAnimationFrame(() => document.querySelector('.pain-branch')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} type="button">Flag a concern</button><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={() => onSave(answers)} type="button">{isSaving ? 'Saving…' : 'Proceed with plan'}</button></div></footer>
+      <footer className="questionnaire-submit-bar"><div><strong>{flowState.complete ? 'Ready to save' : `${flowState.missing.length} answer${flowState.missing.length === 1 ? '' : 's'} remaining`}</strong>{!flowState.complete && flowState.nextPrompt && <span>{flowState.nextPrompt}</span>}</div><div className="questionnaire-submit-actions"><button className="secondary-button" onClick={() => { onUpdate('painConcern', true); requestAnimationFrame(() => document.querySelector('.pain-branch')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} type="button">Flag a concern</button><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={() => onSave(answers)} type="button">{isSaving ? 'Saving…' : 'See my plan'}</button></div></footer>
     </div>
   )
 }
@@ -131,7 +130,7 @@ function BinaryChoice({ onChange, value }) {
 
 function FlowProgress({ current, label, total }) {
   const progress = Math.round((current / total) * 100)
-  return <div className="checkin-progress-status" role="status"><div><b>{label}</b><small>{current} of {total} sections complete</small></div><span aria-hidden="true"><i style={{ width: `${progress}%` }} /></span></div>
+  return <div className="checkin-progress-status" role="status"><div><b>{label}</b><small>{current} of {total} done</small></div><span aria-hidden="true"><i style={{ width: `${progress}%` }} /></span></div>
 }
 
 function getCheckInProgress(flowState, painConcern, symptomConcern) {
@@ -139,7 +138,7 @@ function getCheckInProgress(flowState, painConcern, symptomConcern) {
   const painMissing = flowState.missing.some((field) => field === 'painConcern' || field === 'painLocation' || field.startsWith('painDetails.'))
   const symptomMissing = flowState.missing.some((field) => field === 'symptomConcern' || field === 'symptomImpact')
   const current = [!snapshotMissing, typeof painConcern === 'boolean' && !painMissing, typeof symptomConcern === 'boolean' && !symptomMissing].filter(Boolean).length
-  const label = current === 3 ? 'Ready to review' : current === 0 ? 'Start with your signals' : current === 1 ? 'Safety check next' : 'One final check'
+  const label = current === 3 ? 'All done' : current === 0 ? 'Not started' : current === 1 ? 'Next: anything hurting' : 'Last one'
   return { current, label }
 }
 
@@ -181,25 +180,14 @@ function getTimeUntilEvent(event) {
   return `${hours ? `${hours}h ` : ''}${minutes}m until event`
 }
 
-function DailyFuelContext({ dailyWellness, eventPreparationContext, unitSystem }) {
-  const hydrationMl = Number(dailyWellness?.hydrationMl ?? 0)
-  const meals = dailyWellness?.nutritionEntries ?? []
-  const fuel = eventPreparationContext?.fuel
-  const hydration = eventPreparationContext?.hydration
-  const statusLabel = (status) => ({
-    'on-track': 'On track',
-    'slightly-behind': 'Slightly behind',
-    behind: 'Behind',
-    'insufficient-data': 'Insufficient data',
-    'not-applicable': 'Not applicable',
-  })[status] ?? 'Insufficient data'
-
+function LoggedToday({ dailyWellness, unitSystem }) {
+  const calories = getNutritionTotals(dailyWellness?.nutritionEntries).calories
+  const water = Number(dailyWellness?.hydrationMl) >= 1 ? formatHydration(dailyWellness.hydrationMl, unitSystem) : 'none'
   return (
     <div className="daily-fuel-context">
-      <span>Event fuel context</span>
-      <strong>Fuel: {statusLabel(fuel?.status)} · Hydration: {statusLabel(hydration?.status)}</strong>
-      <small>{fuel?.message ?? `${meals.length} food items and ${formatHydration(hydrationMl, unitSystem)} logged before check-in.`}</small>
-      {hydration?.message && <small>{hydration.message}</small>}
+      <strong>Logged today</strong>
+      <small>Food: {calories ? `${Math.round(calories)} kcal` : 'none'}</small>
+      <small>Water: {water}</small>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { AthleteProfileModal } from '../components/account/AthleteProfileModal'
 import { CheckoutModal } from '../components/check-in/CheckoutModal'
-import { CheckoutSavedModal, EventPlanModal } from '../components/check-in/EventPlanModal'
+import { PlanDialog } from '../components/check-in/PlanDialog'
 import { DialogShell } from '../components/ui/DialogShell'
 import { Dialog } from '../components/ui/overlays/OverlayPrimitives'
 import { LegalModal } from './legal/LegalModal'
@@ -10,7 +10,7 @@ export function AppDialogs({ app }) {
     <>
       {app.checkoutEvent && <CheckoutDialog app={app} event={app.checkoutEvent} />}
       {app.isAthleteProfileOpen && <AthleteProfileModal onClose={() => app.setIsAthleteProfileOpen(false)} onSave={app.updateAthleteProfile} profile={app.athleteProfile} />}
-      {app.submittedRecommendation && <SavedDialog app={app} />}
+      {app.submittedRecommendation && <PlanDialog onClose={() => app.setSubmittedRecommendation(null)} plan={app.submittedRecommendation} title={app.submittedRecommendationContext.title} />}
       {app.guidanceNotice && <NoticeDialog action="Continue" message={app.guidanceNotice} onClose={() => app.setGuidanceNotice('')} title="Your data is saved." />}
       {app.persistenceNotice && <NoticeDialog action="Go back" message={app.persistenceNotice} onClose={() => app.setPersistenceNotice('')} title="We couldn’t save that." />}
       {app.isSignOutConfirmOpen && <SignOutDialog onCancel={() => app.setIsSignOutConfirmOpen(false)} onConfirm={() => { app.setIsSignOutConfirmOpen(false); app.signOut() }} />}
@@ -33,13 +33,6 @@ function CheckoutDialog({ app, event }) {
       onSeeToday={() => { app.setCheckoutEvent(null); app.setActiveView('Today') }}
     />
   )
-}
-
-function SavedDialog({ app }) {
-  const context = app.submittedRecommendationContext
-  const close = () => app.setSubmittedRecommendation(null)
-  if (context.scoreLabel === 'recovery') return <CheckoutSavedModal context={context} onClose={close} />
-  return <EventPlanModal checkIn={context.checkIn} context={context} onClose={close} recommendation={app.submittedRecommendation} />
 }
 
 function NoticeDialog({ action, message, onClose, title }) {

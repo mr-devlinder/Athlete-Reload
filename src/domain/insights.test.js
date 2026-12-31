@@ -12,7 +12,7 @@ describe('patterns', () => {
 
   it('names what keeps happening', () => {
     const [pain] = getAthleteInsights({ today, painReports: [knee(18), knee(22), knee(26)] })
-    expect(pain).toMatchObject({ kind: 'Pain', headline: 'Your left knee hurt on 3 days in the last 4 weeks.' })
+    expect(pain).toMatchObject({ kind: 'Pain', headline: 'Your left knee hurt on 3 days in the last 4 weeks. Worth showing your trainer.' })
     const [tired] = getAthleteInsights({ today, checkouts: [12, 19, 26].map((day) => on(day, { actualMinutes: 90, difficulty: 9, postFatigue: 5, plannedType: 'Match' })) })
     expect(tired).toMatchObject({ kind: 'Tiredness', headline: '3 hard games left you wiped out in the last 4 weeks.' })
     const [sick] = getAthleteInsights({ today, history: [20, 21, 22].map((day) => on(day, { illnessSymptoms: 2 })) })

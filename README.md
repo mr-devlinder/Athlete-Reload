@@ -26,7 +26,7 @@ It is designed to support better conversations with coaches, parents, athletic t
 | --- | --- |
 | `src/app` | The app itself: `App.jsx`, the shell, `navigation`, `state`, `actions` (what happens when someone saves or taps), `effects`, `startup`, `legal` |
 | `src/components` | What people see, one folder per area: `today`, `schedule`, `body`, `trends`, `check-in`, `account`, `onboarding`, `auth`, plus shared `ui` and `charts` |
-| `src/domain` | Rules with no screen: readiness, recovery, nutrition, safety |
+| `src/domain` | Rules with no screen: readiness, recovery, nutrition, safety, and `voice`, the words |
 | `src/repositories`, `src/lib` | Supabase and other services |
 | `src/styles` | Styles, loaded per screen by `load.js` |
 
@@ -58,7 +58,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY=
 
 Never put a Supabase service-role key or any other server secret in this frontend project.
 
-Guidance comes from fixed rules in `src/domain/recommendation/writtenGuidance.js`. No AI provider is used. `supabase/functions/generate-recommendation` only refuses requests from older cached copies of the app.
+No AI provider is used. Everything the app tells an athlete is written in `src/domain/voice`:
+
+- Every message says something true about that athlete today, then something useful. If it can't, delete it.
+- Safety messages (`safety.js`) are the only fixed ones.
+- `voice.test.js` fails on words that sound like a machine, and writes `exampleDays.md`, what the app says on 20 example days. After changing any wording, run `npm test -- -u` and read it.
+
+ `supabase/functions/generate-recommendation` only refuses requests from older cached copies of the app.
 
 ## Supabase
 

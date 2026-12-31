@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { showReminder } from '../../lib/reminders'
+import { eventTitle, theEvent, whenIs } from '../../domain/voice/words'
 import { isEventActionable } from '../../utils/events'
 import { getTodayIso } from '../helpers/schedule'
 
 export function useReminderEffects(ctx) {
-  const { checkouts, history, privacyPreferences, recoveryPlans, schedule, sentReminderKeysRef } = ctx
+  const { checkouts, history, privacyPreferences, schedule, sentReminderKeysRef } = ctx
 
   useEffect(() => {
     if (!privacyPreferences.remindersEnabled || typeof Notification === 'undefined' || Notification.permission !== 'granted') return undefined
@@ -26,29 +27,20 @@ export function useReminderEffects(ctx) {
         if (sentReminderKeysRef.current.has(key)) return
 
         if (eventTime > nowTime && eventTime - nowTime <= 3 * 60 * 60 * 1000 && !checkIn) {
-          showReminder(`Check in before ${event.type}.`, key)
+          showReminder(`${eventTitle(event)} is ${whenIs(eventTime, now)}. How are you feeling?`, key)
           sentReminderKeysRef.current.add(key)
         }
 
         if (eventTime <= nowTime && checkIn && !checkout) {
-          showReminder(`Log your ${event.type} checkout when you are ready.`, key)
+          showReminder(`How did ${theEvent(event)} go? Check out when you have a minute.`, key)
           sentReminderKeysRef.current.add(key)
         }
       })
 
-      checkouts.forEach((checkout) => {
-        if (checkout.date !== today || recoveryPlans.some((plan) => plan.sourceCheckoutId === checkout.id)) return
-
-        const key = `recovery-${checkout.id}`
-        if (sentReminderKeysRef.current.has(key)) return
-
-        showReminder(`Build a recovery plan from your ${checkout.title ?? 'completed session'} checkout.`, key)
-        sentReminderKeysRef.current.add(key)
-      })
     }
 
     notifyDueActions()
     const interval = window.setInterval(notifyDueActions, 60_000)
     return () => window.clearInterval(interval)
-  }, [checkouts, history, privacyPreferences.remindersEnabled, recoveryPlans, schedule, sentReminderKeysRef])
+  }, [checkouts, history, privacyPreferences.remindersEnabled, schedule, sentReminderKeysRef])
 }
