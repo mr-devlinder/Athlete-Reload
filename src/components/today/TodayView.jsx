@@ -9,6 +9,7 @@ import { AppIcon } from '../ui/AppIcon'
 import { ActionRunway } from '../ui/layout/ActionRunway'
 import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
 import { FoodAndWater } from './FoodAndWater'
+import { TimedPlan } from './TimedPlan'
 import {
   formatTimeLabel,
   getCheckInReminder,
@@ -51,11 +52,12 @@ export function TodayView({
     return () => window.clearInterval(timer)
   }, [])
 
-  const dueCheckout = schedule.find((event) => hasEventStarted(event)
+  const today = format(now, 'yyyy-MM-dd')
+  const dueCheckout = schedule.find((event) => event.date === today && hasEventStarted(event, now)
     && history.some((entry) => entry.eventId === event.id && entry.checkInType !== 'post_event')
     && !getCheckoutForEvent(checkouts, event.id))
   const checkInReminder = getCheckInReminder(schedule, history, now)
-  const nextEvent = getNextEvent(schedule, now)
+  const nextEvent = getNextEvent(schedule.filter((event) => !getCheckoutForEvent(checkouts, event.id)), now)
   const primaryEvent = dueCheckout ?? checkInReminder ?? nextEvent
   const todayCheckIn = getRelevantCheckIn(history, primaryEvent, now)
   // An event that hasn't started is scored live, so a checkout changes it at once.
@@ -76,6 +78,8 @@ export function TodayView({
   })
   const recovery = getRecoverySummary(getEntriesSince(history, 6), getEntriesBetween(history, 13, 7))
   const score = plan?.score == null ? null : Math.round(Number(plan.score))
+  const safety = plan?.override || plan?.headNote || plan?.redFlag
+  const planCard = plan && <PlanCard moves={getRecommendationNextMoves(plan, primaryAction.detail)} plan={plan} signals={getCurrentStateSignals({ dailyRecommendation: plan, dailyWellness, recovery, todayCheckIn, unitSystem })} />
   const moments = getTodayPlan(schedule, history, checkouts, dailyWellness, recoveryCompletions, now, unitSystem).map((moment) => ({
     action: moment.action === 'pre'
       ? { label: 'Check in', onClick: () => onGoCheckIn(moment) }
@@ -93,27 +97,25 @@ export function TodayView({
     <DestinationCanvas id="today" title="Today">
       <DestinationSection className="today-hero card" destinationId="today" id="next" label="Next up">
         <div className="today-hero-copy">
-          <time>{format(now, 'EEEE, MMMM d')}</time>
+          <time>{primaryEvent ? describeEvent(primaryEvent, now) : format(now, 'EEEE, MMMM d')}</time>
           <h2>{primaryEvent ? getEventName(primaryEvent) : 'Nothing planned yet'}</h2>
-          <p>{primaryEvent ? describeEvent(primaryEvent, now) : 'Add a practice, game or workout to get started.'}</p>
+          {!primaryEvent && <p>Add a practice, game or workout to get started.</p>}
+          {!plan?.override && live?.change && <p role="status">{live.change}</p>}
+          {!plan?.override && live?.turnaround && <p>{live.turnaround}</p>}
+          {plan?.readinessVersion === READINESS_VERSION && <Readiness label={plan.readinessState ?? plan.label} plan={plan} score={score} soFar={Boolean(live?.plan) && !live.checkedIn} />}
           {primaryAction.onClick
             ? <button className="primary-button" onClick={primaryAction.onClick} type="button">{primaryAction.label}<AppIcon name="arrow" size={18} /></button>
-            : !primaryEvent && <button className="primary-button" onClick={onOpenSchedule} type="button">Add an event<AppIcon name="arrow" size={18} /></button>}
+            : <button className="primary-button" onClick={onOpenSchedule} type="button">{primaryEvent ? 'View schedule' : 'Add an event'}<AppIcon name="arrow" size={18} /></button>}
         </div>
-        <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} soFar={Boolean(live?.plan) && !live.checkedIn} />
+        {plan?.readinessVersion !== READINESS_VERSION && <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} />}
       </DestinationSection>
 
-      {(live?.change || live?.turnaround) && (
-        <div className="today-chain card" role="status">
-          {live.change && <p><strong>{live.change}</strong></p>}
-          {live.turnaround && <p>{live.turnaround}</p>}
-        </div>
-      )}
-
-      {plan && <PlanCard moves={getRecommendationNextMoves(plan, primaryAction.detail)} plan={plan} signals={getCurrentStateSignals({ dailyRecommendation: plan, dailyWellness, recovery, todayCheckIn, unitSystem })} />}
+      {safety && planCard}
+      {!plan?.override && <TimedPlan now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} onSave={onSaveWellness} />}
+      {!safety && planCard}
 
       <DestinationSection destinationId="today" id="day" label="Your day">
-        <h2 className="section-title">Your day</h2>
+        <h2 className="section-title">Events and logs</h2>
         {moments.length ? <ActionRunway items={moments} label="Today’s events and logs" /> : <p className="empty-note">Nothing on the schedule today.</p>}
       </DestinationSection>
 

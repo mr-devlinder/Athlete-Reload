@@ -179,8 +179,12 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   }
   const calories = sum(entries.map((entry) => Number(entry.calories) || 0))
   const last = sessions.filter((entry) => isoDate(entry.endedAt) === date).sort((first, second) => second.endedAt - first.endedAt)[0]
-  const notRefueled = last && entries.length && now - last.endedAt > HOUR && !loggedSince(entries, last.endedAt)
-  const points = short(calories, nutrition.calorieTarget) * config.food + short(waterMl, nutrition.waterTargetMl) * config.water + (notRefueled ? config.notRefueled : 0)
+  const notRefueled = last && entries.length && now - last.endedAt > HOUR && !loggedSince(entries, last.endedAt, now)
+  // Starting a log after training tells us nothing about intake before it.
+  const beganAfter = (logs) => last && logs?.length && logs.every((item) => new Date(item.loggedAt) >= last.endedAt)
+  const foodShort = beganAfter(entries) ? 0 : short(calories, nutrition.calorieTarget)
+  const waterShort = beganAfter(nutrition.waterEntries) ? 0 : short(waterMl, nutrition.waterTargetMl)
+  const points = foodShort * config.food + waterShort * config.water + (notRefueled ? config.notRefueled : 0)
   return { id: 'fuel', points, reason: notRefueled ? 'No food logged since your last session' : 'Not much food or water logged today', help }
 }
 
@@ -193,7 +197,11 @@ function givenBack({ at, date, naps, nutrition, routineCompletions, sessions }) 
     const good = nap.minutes >= 30 && nap.minutes < 60 && at - new Date(nap.endedAt) >= HOUR
     items.push({ id: 'nap', points: good ? config.nap : config.shortNap })
   }
-  if (last && isoDate(last.endedAt) === date && loggedSince(nutrition.entries ?? [], last.endedAt)) items.push({ id: 'refuel', points: config.refuel })
+  if (last && isoDate(last.endedAt) === date) {
+    // Partial water credit never stacks with a full refuel.
+    if (loggedSince(nutrition.entries, last.endedAt, at)) items.push({ id: 'refuel', points: config.refuel })
+    else if (loggedSince(nutrition.waterEntries, last.endedAt, at)) items.push({ id: 'water', points: config.waterOnly })
+  }
   if (last && routineCompletions.some((item) => new Date(item.completedAt) >= last.endedAt && new Date(item.completedAt) <= at)) items.push({ id: 'routine', points: config.routine })
   return items
 }
@@ -290,8 +298,8 @@ function sessionEnd(entry) {
   return toDate(entry.date, '18:00')
 }
 
-function loggedSince(entries, time) {
-  return entries.some((entry) => entry.loggedAt && new Date(entry.loggedAt) >= time)
+function loggedSince(entries, start, end) {
+  return entries?.some((entry) => new Date(entry.loggedAt) >= start && new Date(entry.loggedAt) <= end)
 }
 
 function toDate(date, time) {
