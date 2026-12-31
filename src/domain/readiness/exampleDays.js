@@ -15,7 +15,7 @@ const knee = (days, side = 'left') => Array.from({ length: days }, (_, index) =>
 
 function day(name, event, checkIn = {}, extra = {}) {
   const now = new Date(`${today}T${extra.time ?? '12:00'}:00`)
-  return { name, expect: extra.expect, input: { event, now, checkIn: { ...good, ...checkIn }, checkouts: extra.checkouts ?? [yesterday], nutrition: extra.nutrition ?? fed, painReports: extra.painReports ?? [], naps: extra.naps ?? [] } }
+  return { name, expect: extra.expect, input: { event, now, checkIn: { ...good, ...checkIn }, checkouts: extra.checkouts ?? [yesterday], nutrition: extra.nutrition ?? fed, painReports: extra.painReports ?? [] } }
 }
 
 const hardDay = { energy: 3, fatigue: 2, soreness: 3 }
@@ -27,7 +27,7 @@ export const exampleDays = [
   day('6 hours of sleep, everything else good, match', match, { sleep: 6, sleepQuality: 3 }, { expect: 'Ready' }),
   day('Short sleep, bad food, headache, match in 5 hours', match, roughMorning, { expect: 'Not that ready', nutrition: { ...fed, entries: food(300), hydrationMl: 300 } }),
   day('Hard match 7 hours ago, club practice next', practice, hardDay, { expect: 'Mostly ready', checkouts: [morningMatch], nutrition: { ...fed, entries: food(800, 8) }, time: '16:00' }),
-  day('Same, but ate properly and napped', practice, hardDay, { expect: 'Mostly ready', checkouts: [morningMatch], nutrition: { ...fed, entries: food(2400, 13) }, time: '16:00', naps: [{ minutes: 40, endedAt: `${today}T15:00:00` }] }),
+  day('Same, but ate properly', practice, hardDay, { expect: 'Mostly ready', checkouts: [morningMatch], nutrition: { ...fed, entries: food(2400, 13) }, time: '16:00' }),
   day('Same tired body, easy bike ride', ride, hardDay, { expect: 'Mostly ready', checkouts: [morningMatch], time: '16:00' }),
   day('Sore knee for 9 of 14 days, match', match, { painMap: sore }, { expect: 'Ready', painReports: knee(9) }),
   day('Same knee, upper body lift', lift, { painMap: sore }, { expect: 'Ready', painReports: knee(9) }),

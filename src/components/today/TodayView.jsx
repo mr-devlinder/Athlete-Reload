@@ -105,7 +105,7 @@ export function TodayView({
       </DestinationSection>
 
       {safety && planCard}
-      {!plan?.override && <TimedPlan now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} onSave={onSaveWellness} />}
+      {!plan?.override && <TimedPlan now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} />}
       {!safety && planCard}
 
       <DestinationSection destinationId="today" id="day" label="Your day">

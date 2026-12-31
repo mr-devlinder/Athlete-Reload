@@ -56,7 +56,7 @@ export const muscles = { perSorenessPoint: 3, perHeavyPoint: 3 }
 export const fuel = { dayStartsAt: 7, dayEndsAt: 21, enough: 0.8, food: 12, water: 5, notRefueled: 3 }
 
 // These only give back what training, muscles and sleep took.
-export const recovery = { nap: 6, shortNap: 3, refuel: 5, waterOnly: 1, routine: 3 }
+export const recovery = { refuel: 5, waterOnly: 1, routine: 3 }
 
 // How much more (or less) the same tired body matters for this event.
 export const eventDemand = { game: 1.15, High: 1.05, Medium: 1, Low: 0.85, easy: 0.85 }

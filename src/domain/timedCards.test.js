@@ -31,11 +31,12 @@ describe('getTimedCards', () => {
     })
     const between = day('12:30', checkout)
     expect(between.current).toMatchObject({ window: 'Between sessions', detail: expect.stringContaining('high fatigue') })
-    expect(between.current.tasks).toContainEqual({ kind: 'nap', label: 'Log my nap' })
+    expect(between.current.detail).toContain('nap')
+    expect(between.current.tasks).toBeUndefined()
     expect(between.earlier).toContainEqual({ time: '10:15 AM', title: 'Morning match', detail: expect.stringContaining('75 minutes') })
     expect(day('13:30', checkout).current.id).toBe(between.current.id)
     expect(day('14:00', checkout).current.title).toBe('Fuel for Evening practice')
-    expect(day('16:00', checkout).current.tasks.map(({ kind }) => kind)).not.toContain('nap')
+    expect(day('16:00', checkout).current.detail).not.toContain('nap')
     expect(day('18:05', checkout).current.window).toBe('During')
     const both = { checkouts: [matchCheckout, { eventId: practice.id, participation: 'Full', actualMinutes: 60 }] }
     expect(day('18:10', both).current.title).toBe('Refuel after Evening practice')
@@ -47,7 +48,7 @@ describe('getTimedCards', () => {
     const result = day('10:20', { schedule: [match, next], checkouts: [matchCheckout], athleteProfile: { ...profile, age: 17, weightKg: 60 } })
     expect(result.current.detail).toContain('20–40 g protein')
     expect(result.current.detail).not.toContain('per hour')
-    expect(result.current.tasks.map(({ kind }) => kind)).not.toContain('nap')
+    expect(result.current.detail).not.toContain('nap')
   })
 
   it('uses an explicit end and offers rapid refueling only for a short hard adult turnaround', () => {
@@ -72,9 +73,9 @@ describe('getTimedCards', () => {
   })
 
   it('does not let a safety finding become another exercise or nap prompt', () => {
-    expect(day('06:30', { plan: { override: true } })).toMatchObject({ current: { title: 'Get help now', tasks: [] }, later: [] })
+    expect(day('06:30', { plan: { override: true } })).toMatchObject({ current: { title: 'Get help now' }, later: [] })
     expect(day('12:30', { checkouts: [{ ...matchCheckout, heatSymptoms: ['Chest pain'] }] })).toMatchObject({
-      current: { title: 'Get help now', tasks: [] }, later: [],
+      current: { title: 'Get help now' }, later: [],
     })
     expect(day('12:30', { plan: { headNote: 'Tell your trainer before you play.' } }).current.detail).toBe('Tell your trainer before you play.')
   })

@@ -40,7 +40,7 @@ export function buildDailyFuelingContext({ athleteProfile = {}, date, entries = 
 
   events.forEach((event, index) => {
     const eventEnd = Math.min(1439, event.startMinutes + event.durationMinutes)
-    moments.push(moment(formatMinutes(event.startMinutes), event.name, `${event.durationMinutes} min · ${event.load.toLowerCase()} expected demand. Follow the familiar plan you prepared and use fluids when access allows.`, 'event', event.startMinutes, eventEnd))
+    moments.push(moment(formatMinutes(event.startMinutes), event.name, `${event.durationMinutes} min. Follow the familiar plan you prepared and use fluids when access allows.`, 'event', event.startMinutes, eventEnd))
     const next = events[index + 1]
     const currentTargets = targetsFor(event, athleteProfile)
     if (next) {

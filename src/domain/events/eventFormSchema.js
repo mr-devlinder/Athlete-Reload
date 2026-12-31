@@ -1,3 +1,5 @@
+import { isCompetition } from '../../utils/events'
+
 const SUBTYPES = {
   competition: ['League', 'Tournament', 'Scrimmage', 'Qualifier', 'Final', 'Other'],
   gym: ['Full body', 'Upper body', 'Lower body', 'Power', 'Strength', 'Conditioning', 'Other'],
@@ -36,7 +38,7 @@ function classifyEvent(text) {
   if (/gym|strength|lift|weights/.test(text)) return 'gym'
   if (/swim|pool/.test(text)) return 'swimming'
   if (/run|jog|cross country|track/.test(text)) return 'run'
-  if (/game|match|meet|race|competition|tournament|bout/.test(text)) return 'competition'
+  if (isCompetition({ type: text })) return 'competition'
   if (/practice|training|session|skills|team/.test(text)) return 'training'
   return 'general'
 }

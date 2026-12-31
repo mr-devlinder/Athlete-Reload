@@ -7,25 +7,23 @@ const event = { id: 'practice', date, time: '18:00', type: 'Team practice', load
 const match = { id: 'match', date, time: '10:00', type: 'Game' }
 const food = { loggedAt: `${date}T12:10:00` }
 const water = { amountMl: 500, loggedAt: `${date}T12:00:00` }
-const nap = { kind: 'nap', minutes: 35, endedAt: `${date}T14:00:00` }
 
-function score({ food, water, ...cards } = {}, wellness = {}) {
+function score({ food, water } = {}, wellness = {}) {
   return scoreReadiness({
     ...getReadinessContext({
       athleteProfile: { weightKg: 72 }, todayIso: date, event, schedule: [match, event],
       checkouts: [{ eventId: match.id, date, actualMinutes: 90, difficulty: 9 }],
-      dailyWellness: { date, nutritionEntries: food ? [food] : [], mealTiming: { cards, waterEntries: water ? [water] : [] }, ...wellness },
+      dailyWellness: { date, nutritionEntries: food ? [food] : [], mealTiming: { waterEntries: water ? [water] : [] }, ...wellness },
     }),
     now: new Date(`${date}T15:00:00`),
   })
 }
 
-describe('Today intake logs and naps', () => {
-  it('credits water, food and actual nap minutes without stacking repeated refueling', () => {
+describe('Today intake logs', () => {
+  it('credits water and food without stacking repeated refueling', () => {
     const baseline = score({}).score
     expect(score({ water }).score).toBeGreaterThan(baseline)
     expect(score({ water, food }).score).toBeGreaterThan(score({ water }).score)
-    expect(score({ water, food, nap }).score).toBeGreaterThan(score({ water, food }).score)
     expect(score({ food, water }, { nutritionEntries: [food, food] }).score).toBe(score({ food }).score)
   })
 
@@ -37,10 +35,9 @@ describe('Today intake logs and naps', () => {
 
   it('does not count old, pre-match, or undone logs as refueling', () => {
     const baseline = score({}).score
-    expect(score({ food, nap }, { date: '2026-12-29' }).score).toBe(baseline)
+    expect(score({ food }, { date: '2026-12-29' }).score).toBe(baseline)
     expect(score({ food: { ...food, loggedAt: `${date}T07:00:00` } }).recovered).toBe(0)
     expect(score({ water: { ...water, loggedAt: `${date}T07:00:00` } }).recovered).toBe(0)
-    expect(score({ rest: { ...food, kind: 'rest' } }).score).toBe(baseline)
     expect(score(undefined).score).toBe(baseline)
   })
 })

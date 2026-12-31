@@ -22,7 +22,6 @@ export function CheckInView({
   onOpenCheckout,
   onUpdate,
   isFirstEventToday,
-  isQuickMode = false,
   restDayPlanned = false,
   unitSystem = 'imperial',
 }) {
@@ -80,7 +79,7 @@ export function CheckInView({
       <div className="checkin-layout">
         <main className="checkin-questionnaire">
           <section className="question-block" aria-labelledby="wellness-heading">
-            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Your pre-event snapshot</h2><p>Tap a number for each. Skip anything marked optional and it stays blank.</p></div></div>
+            <div className="question-block-heading"><span>NOW</span><div><h2 id="wellness-heading">Your pre-event snapshot</h2></div></div>
             <div className="wellness-slider-grid">
               <Slider label="Energy" min={0} max={5} lowLabel="0 · Empty" highLabel="5 · Powerful" unit=" / 5" value={answers.energy} onChange={(value) => onUpdate('energy', value)} />
               <Slider label="Fatigue" min={0} max={5} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={answers.fatigue} onChange={(value) => onUpdate('fatigue', value)} />
@@ -88,12 +87,12 @@ export function CheckInView({
               <Slider label="Stress" min={0} max={5} lowLabel="0 · Calm" highLabel="5 · Overloaded" unit=" / 5" value={answers.stress} onChange={(value) => onUpdate('stress', value)} />
               {isFirstEventToday && <Slider label="Sleep quality" optional min={0} max={5} lowLabel="0 · Poor" highLabel="5 · Excellent" unit=" / 5" value={answers.sleepQuality} onChange={(value) => onUpdate('sleepQuality', value)} />}
               {isFirstEventToday && <Slider label="Sleep duration" optional min={0} max={10} step={0.5} lowLabel="0 hours" highLabel="10+ hours" formatValue={(value) => `${value} hr`} value={answers.sleep} onChange={(value) => onUpdate('sleep', value)} />}
-              {asksLegHeaviness && <Slider description="Shown because this event or your current response is lower-body demanding." label="Leg heaviness" optional min={0} max={5} lowLabel="0 · Normal" highLabel="5 · Very heavy" unit=" / 5" value={answers.legHeaviness} onChange={(value) => onUpdate('legHeaviness', value)} />}
+              {asksLegHeaviness && <Slider label="Leg heaviness" optional min={0} max={5} lowLabel="0 · Normal" highLabel="5 · Very heavy" unit=" / 5" value={answers.legHeaviness} onChange={(value) => onUpdate('legHeaviness', value)} />}
             </div>
           </section>
 
           <section className="question-block safety-question">
-            <div className="question-block-heading"><span>CHECK</span><div><h2>Any pain or injury concern today?</h2><p>Answer no and you are done with this topic.</p></div></div>
+            <div className="question-block-heading"><span>CHECK</span><div><h2>Any pain or injury concern today?</h2></div></div>
             <BinaryChoice value={painConcern} onChange={(value) => { onUpdate('painConcern', value); if (!value) { onUpdate('painMap', Object.fromEntries(Object.keys(checkIn.painMap ?? {}).map((key) => [key, 0]))); onUpdate('pain', 0); onUpdate('painDetails', {}); onUpdate('location', null); onUpdate('injuryType', null); onUpdate('painType', null); onUpdate('painTrend', null); onUpdate('affectedMovement', null); onUpdate('hurtsWhen', null) } }} />
           </section>
           {painConcern && <div className="progressive-branch pain-branch"><BodyPainMap
@@ -109,16 +108,15 @@ export function CheckInView({
         /></div>}
 
           <section className="question-block safety-question">
-            <div className="question-block-heading"><span>CHECK</span><div><h2>Feeling sick or noticing anything unusual?</h2><p>Only report a change from what is normal for you.</p></div></div>
+            <div className="question-block-heading"><span>CHECK</span><div><h2>Feeling sick or noticing anything unusual?</h2></div></div>
             <BinaryChoice value={symptomConcern} onChange={(value) => { onUpdate('symptomConcern', value); onUpdate('illnessSymptoms', value ? null : 0) }} />
             {symptomConcern && <div className="symptom-impact"><Slider description="How much is this affecting you right now?" label="Symptom impact" min={1} max={5} lowLabel="1 · Barely" highLabel="5 · Strongly" value={checkIn.illnessSymptoms || null} formatValue={formatIllnessValue} onChange={(value) => onUpdate('illnessSymptoms', value)} /></div>}
           </section>
         </main>
 
         <aside className="checkin-context-rail">
-          <div className="checkin-event-context"><span>Event context</span><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.load ?? 'Open'} demand · {selectedEvent?.association ?? 'Personal'}</small></div>
+          <div className="checkin-event-context"><span>Event context</span><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.association ?? 'Personal'}</small></div>
           <DailyFuelContext dailyWellness={dailyWellness} eventPreparationContext={eventPreparationContext} unitSystem={unitSystem} />
-          {isQuickMode && <p className="checkin-mode-note">Quick mode keeps only the signals that can change today’s recommendation.</p>}
         </aside>
       </div>
 
@@ -128,7 +126,7 @@ export function CheckInView({
 }
 
 function BinaryChoice({ onChange, value }) {
-  return <div className="binary-choice"><button aria-pressed={value === false} onClick={() => onChange(false)} type="button"><strong>No</strong><span>Nothing to report</span></button><button aria-pressed={value === true} onClick={() => onChange(true)} type="button"><strong>Yes</strong><span>Add details</span></button></div>
+  return <div className="binary-choice"><button aria-pressed={value === false} onClick={() => onChange(false)} type="button"><strong>No</strong></button><button aria-pressed={value === true} onClick={() => onChange(true)} type="button"><strong>Yes</strong></button></div>
 }
 
 function FlowProgress({ current, label, total }) {
@@ -202,7 +200,6 @@ function DailyFuelContext({ dailyWellness, eventPreparationContext, unitSystem }
       <strong>Fuel: {statusLabel(fuel?.status)} · Hydration: {statusLabel(hydration?.status)}</strong>
       <small>{fuel?.message ?? `${meals.length} food items and ${formatHydration(hydrationMl, unitSystem)} logged before check-in.`}</small>
       {hydration?.message && <small>{hydration.message}</small>}
-      <small className="daily-fuel-context-note">Update hydration and meals in Nutrition.</small>
     </div>
   )
 }

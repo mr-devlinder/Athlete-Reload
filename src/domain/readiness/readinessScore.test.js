@@ -20,7 +20,7 @@ describe('readiness score', () => {
   it('depends on the event as well as the body', () => {
     expect(byName('Same knee, upper body lift').score).toBeGreaterThan(byName('Sore knee for 9 of 14 days, match').score)
     expect(byName('Same tired body, easy bike ride').score).toBeGreaterThan(byName('Hard match 7 hours ago, club practice next').score)
-    expect(byName('Same, but ate properly and napped').score).toBeGreaterThan(byName('Hard match 7 hours ago, club practice next').score)
+    expect(byName('Same, but ate properly').score).toBeGreaterThan(byName('Hard match 7 hours ago, club practice next').score)
   })
 
   it('says why, and what would help', () => {

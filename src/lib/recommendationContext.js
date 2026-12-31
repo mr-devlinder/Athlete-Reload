@@ -34,13 +34,13 @@ export function calculatePerformanceTargets({
     },
     fueling: {
       preEventCarbsG: weight ? range(carbBase * preCarbMultiplier * 0.8, carbBase * preCarbMultiplier * 1.2, 5) : null,
-      preEventProteinG: weight ? range(weight * 0.2, weight * 0.3, 5) : { low: 15, high: 25 },
+      preEventProteinG: weight ? range(weight * 0.2, weight * 0.3, 1) : { low: 15, high: 25 },
       mealType: timeWindowHours != null && timeWindowHours <= 1 ? 'small familiar snack' : 'meal or substantial snack',
       duringCarbsGPerHour: longOrHard ? (veryLong ? { low: 30, high: 60 } : { low: 20, high: 40 }) : null,
     },
     recovery: {
       carbsG: weight && longOrHard ? range(weight * 0.8, weight * 1.2, 5) : null,
-      proteinG: weight ? range(weight * 0.25, weight * 0.3, 5) : { low: 15, high: 25 },
+      proteinG: weight ? range(weight * 0.25, weight * 0.3, 1) : { low: 15, high: 25 },
       rehydrationMl: measuredSweatRate && duration
         ? range(measuredSweatRate * duration / 60 * 0.8, measuredSweatRate * duration / 60, 50)
         : null,

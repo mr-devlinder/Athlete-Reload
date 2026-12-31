@@ -5,9 +5,7 @@ export function getReadinessContext({ athleteProfile, checkouts = [], dailyWelln
   const times = new Map(schedule.map((item) => [item.id, item.time]))
   const loggedToday = dailyWellness?.date === todayIso ? dailyWellness : null
 
-  const actions = Object.values(loggedToday?.mealTiming?.cards ?? {})
   return {
-    naps: actions.filter((item) => item.kind === 'nap' && item.minutes > 0),
     checkouts: checkouts.map((entry) => ({ ...entry, eventTime: times.get(entry.eventId) })),
     event,
     history,

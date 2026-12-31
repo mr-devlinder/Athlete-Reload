@@ -202,8 +202,8 @@ export function useDerivedState(state) {
   )
 
   const trendInsights = useMemo(
-    () => getAthleteInsights({ history, checkouts, painReports, recoveryCompletions }),
-    [checkouts, history, painReports, recoveryCompletions],
+    () => getAthleteInsights({ history, checkouts, painReports, today: todayIso }),
+    [checkouts, history, painReports, todayIso],
   )
 
   return {
