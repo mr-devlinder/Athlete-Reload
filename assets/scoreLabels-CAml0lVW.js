@@ -1,1 +1,0 @@
-import{y as e}from"./index-B4qGHpy0.js";var t=t=>t?.recommendation?.readinessVersion!==e,n=e=>e.recommendation?.override?`!`:e.score;function r(e){return e.recommendation?.override?`Get help now`:`${e.score}/100 readiness${t(e)?` (old score)`:``}`}export{t as n,n as r,r as t};
