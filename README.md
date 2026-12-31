@@ -15,6 +15,8 @@ It is designed to support better conversations with coaches, parents, athletic t
 - Recovery routines with timers, reps, pain-aware substitutions, completion feedback, saved favorites, and replay
 - History, weekly reports, pattern detection, baseline context, and workload trends
 - Print-ready pain summaries with an explicit confirmation and sharing audit trail
+- A day-by-day pain trail for each body area, with one-tap logging and a printable report
+- Trends for readiness, training, pain, sleep and fuel, with a filterable history
 - Optional browser reminders for event check-ins, checkouts, and unsaved recovery plans while the app is open
 - Account-owned Supabase data with row-level security
 

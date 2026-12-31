@@ -28,3 +28,5 @@ export function calendarWeekStart(value, weekStartsOn = 1) {
 export function parseStoredDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '')) ? parseISO(value) : parseLocalCalendarDate(value)
 }
+
+export const formatShortDay = (day) => format(new Date(`${day}T12:00:00`), 'MMM d')

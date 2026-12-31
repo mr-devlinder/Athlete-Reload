@@ -40,6 +40,13 @@ describe('the chain', () => {
     expect(getEventChain({ ...only, painReports: [report, { ...report, severity: 0, date: '2026-03-15' }] }, after).get('tomorrow').plan).toBeUndefined()
   })
 
+  it('counts pain logged on the Body tab after the check-in', () => {
+    const report = { bodyPart: 'Left knee', side: 'left', severity: 6, date: today, sourceType: 'manual', createdAt: '2026-03-14T11:00:00' }
+    const before = getEventChain(data, after).get('practice').plan.score
+    expect(getEventChain({ ...data, painReports: [report] }, after).get('practice').plan.score).toBeLessThan(before)
+    expect(getEventChain({ ...data, painReports: [{ ...report, createdAt: '2026-03-14T07:00:00' }] }, after).get('practice').plan.score).toBe(before)
+  })
+
   it('shows nothing for an athlete it knows nothing about', () => {
     expect(getEventChain({ ...data, history: [] }, after).get('practice').plan).toBeUndefined()
   })

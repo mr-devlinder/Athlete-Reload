@@ -1,5 +1,7 @@
 /* Shared page frame: every tab has one title, then sections with the same spacing. */
 .page-title { margin: 0 0 20px; font-size: clamp(1.8rem, 3.4vw, 2.4rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.page-head .page-title { margin: 0; }
 .destination-canvas__sections { display: grid; gap: 32px; }
 .destination-section { min-width: 0; scroll-margin-top: calc(var(--app-header-height) + env(safe-area-inset-top, 0px) + 16px); }
 .destination-route { min-width: 0; }

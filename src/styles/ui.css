@@ -36,15 +36,10 @@
 :is(.primary-button, .secondary-button, .remove-button):is(button):disabled { opacity: .45; cursor: not-allowed; }
 .compact-action.compact-action { min-height: 44px; padding: 0 16px; font-size: .86rem; }
 
-.pain-issue-list { display: grid; gap: 4px; }
-.pain-issue-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; border-top: 1px solid var(--ui-line); padding: 16px 0 6px; }
-.pain-issue-row strong { font-size: 1.02rem; font-weight: 600; }
-.pain-issue-row p,
-.pain-issue-row small { margin: 3px 0 0; color: var(--ui-muted); font-size: .88rem; }
-.pain-issue-controls { display: flex; align-items: center; gap: 8px; }
-.pain-issue-controls select { min-height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 14px; background: none; }
-.pain-issue-row > .pain-issue-notes { grid-column: 1 / -1; }
-
-@media (max-width: 560px) { .pain-issue-row { grid-template-columns: minmax(0, 1fr); } }
-
 .app-icon { flex: none; }
+
+/* The body library paints untouched parts itself, so the theme has to override them. */
+:is(.body-figure, .body-model-face) path:is([fill="#3f3f3f"], [fill="#bebebe"]) { fill: var(--pain-0); }
+
+.body-figure { display: flex; align-items: center; }
+.body-figure > i { color: var(--ui-muted); font-size: .8rem; font-style: normal; font-weight: 600; }

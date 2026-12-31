@@ -3,7 +3,6 @@ import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
 import { readinessLine } from '../../app/helpers/chain'
 import { READINESS_VERSION } from '../../domain/readiness/weights'
-import { getRecoveryPriorities } from '../../domain/recovery/recoveryPlanPresentation'
 import { getCheckoutForEvent, hasEventStarted } from '../../utils/events'
 import { AppIcon } from '../ui/AppIcon'
 import { ActionRunway } from '../ui/layout/ActionRunway'
@@ -42,7 +41,6 @@ export function TodayView({
   onOpenCheckout,
   onOpenSchedule,
   onSaveWellness,
-  onViewRecovery,
 }) {
   const [now, setNow] = useState(() => new Date())
   const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
@@ -63,17 +61,13 @@ export function TodayView({
   // An event that hasn't started is scored live, so a checkout changes it at once.
   const live = primaryEvent && !dueCheckout ? eventChain.get(primaryEvent.id) : null
   const plan = live?.plan ?? todayCheckIn?.recommendation ?? null
-  const latestRecoveryPlan = recoveryCompletions[0]?.details?.plan
   const primaryAction = getPrimaryHomeAction({
     checkInReminder,
     dailyRecommendation: plan,
     dueCheckout,
-    latestRecoveryPlan,
     nextEvent,
     onGoCheckIn,
     onOpenCheckout,
-    onViewRecovery,
-    recoveryPriorities: getRecoveryPriorities(latestRecoveryPlan, 3),
     todayCheckIn,
   })
   const recovery = getRecoverySummary(getEntriesSince(history, 6), getEntriesBetween(history, 13, 7))

@@ -5,6 +5,7 @@ export {
   createPainIssue,
   createPainReports,
   deleteHistoryEntryComplete,
+  deletePainReport,
   saveCheckInWithPainReports,
   saveCheckoutWithPainReports,
   updatePainIssue,

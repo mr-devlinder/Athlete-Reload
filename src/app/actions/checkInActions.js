@@ -245,6 +245,7 @@ export function createCheckInActions(ctx) {
           triggerMovement: savedCheckIn.hurtsWhen,
         }, current.filter((report) => report.sourceId !== (currentEntry.id ?? currentEntry.eventId ?? currentEntry.date))).map((report) => ({
           ...report,
+          createdAt: new Date().toISOString(),
           id: `pain-${Date.now()}-${report.bodyPart}`,
         })),
         ...current.filter((report) =>

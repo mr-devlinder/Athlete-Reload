@@ -29,8 +29,8 @@ function CheckoutDialog({ app, event }) {
       preCheckIn={preCheckIn}
       preCheckInPainReports={app.painReports.filter((report) => report.sourceType === 'check_in' && report.sourceId === preCheckIn?.id)}
       onClose={() => app.setCheckoutEvent(null)}
-      onOpenRecovery={() => { app.setCheckoutEvent(null); app.setActiveView('Body') }}
       onSave={app.saveCheckout}
+      onSeeToday={() => { app.setCheckoutEvent(null); app.setActiveView('Today') }}
     />
   )
 }
@@ -38,7 +38,7 @@ function CheckoutDialog({ app, event }) {
 function SavedDialog({ app }) {
   const context = app.submittedRecommendationContext
   const close = () => app.setSubmittedRecommendation(null)
-  if (context.scoreLabel === 'recovery') return <CheckoutSavedModal context={context} onClose={close} onOpenRecovery={() => { close(); app.setActiveView('Body') }} />
+  if (context.scoreLabel === 'recovery') return <CheckoutSavedModal context={context} onClose={close} />
   return <EventPlanModal checkIn={context.checkIn} context={context} onClose={close} recommendation={app.submittedRecommendation} />
 }
 

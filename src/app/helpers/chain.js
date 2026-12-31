@@ -2,6 +2,7 @@
 // checkout changes everything that comes after it.
 import { addDays, format } from 'date-fns'
 import { createEmptyPainMap } from '../../data/bodyPainMap'
+import { areaIdForReport, compareReports } from '../../domain/painTrail'
 import { getTurnaround } from '../../domain/readiness/turnaround'
 import { chain as config, training } from '../../domain/readiness/weights'
 import { addWrittenGuidance } from '../../domain/recommendation/writtenGuidance'
@@ -68,6 +69,13 @@ function scoreEvent(event, data, always = false) {
     answers.painDetails = { ...answers.painDetails, ...after.painDetails }
   }
 
+  // Pain logged on the Body tab since then is newer still.
+  const answeredAt = Math.max(...[source, after].map((entry) => Date.parse(entry?.createdAt ?? '') || 0))
+  painReports
+    .filter((report) => report.sourceType === 'manual' && report.date === event.date && Date.parse(report.createdAt ?? '') > answeredAt)
+    .sort(compareReports)
+    .forEach((report) => { answers.painMap = { ...answers.painMap, [areaIdForReport(report)]: Number(report.severity) || 0 } })
+
   const trained = checkouts.some((entry) => {
     const age = start - new Date(`${entry.date}T12:00:00`)
     return age > -DAY && age < training.lookbackDays * DAY
@@ -97,12 +105,8 @@ function carriedPain(reports, date) {
       const age = end - new Date(`${report.date}T12:00:00`)
       return age >= 0 && age <= config.carryPainDays * DAY
     })
-    .sort((first, second) => String(first.date).localeCompare(String(second.date)))
-    .forEach((report) => {
-      const part = String(report.bodyPart ?? '').toLowerCase().replace(/^(left|right) /, '').replace(/ /g, '-')
-      const id = report.side === 'left' || report.side === 'right' ? `${report.side}-${part}` : part
-      latest.set(id, Number(report.severity) || 0)
-    })
+    .sort(compareReports)
+    .forEach((report) => latest.set(areaIdForReport(report), Number(report.severity) || 0))
   return Object.fromEntries([...latest].filter(([, severity]) => severity > 0))
 }
 

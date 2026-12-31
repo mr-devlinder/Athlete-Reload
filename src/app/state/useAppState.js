@@ -42,12 +42,8 @@ export function useAppState() {
   const [submittedRecommendation, setSubmittedRecommendation] = useState(null)
   const [guidanceNotice, setGuidanceNotice] = useState('')
   const [persistenceNotice, setPersistenceNotice] = useState('')
-  const [generatedRecoveryPlan, setGeneratedRecoveryPlan] = useState(null)
   const [generatedMobilityRoutine, setGeneratedMobilityRoutine] = useState(null)
-  const [recoveryPlanStatus, setRecoveryPlanStatus] = useState('idle')
   const [mobilityRoutineStatus, setMobilityRoutineStatus] = useState('idle')
-
-  const generatedRecoveryCheckoutIdsRef = useRef(new Set())
   const [submittedRecommendationContext, setSubmittedRecommendationContext] = useState({
     scoreLabel: 'readiness',
     session: '',
@@ -142,15 +138,10 @@ export function useAppState() {
     setGuidanceNotice,
     persistenceNotice,
     setPersistenceNotice,
-    generatedRecoveryPlan,
-    setGeneratedRecoveryPlan,
     generatedMobilityRoutine,
     setGeneratedMobilityRoutine,
-    recoveryPlanStatus,
-    setRecoveryPlanStatus,
     mobilityRoutineStatus,
     setMobilityRoutineStatus,
-    generatedRecoveryCheckoutIdsRef,
     submittedRecommendationContext,
     setSubmittedRecommendationContext,
     isSavingCheckIn,

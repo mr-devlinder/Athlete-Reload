@@ -21,7 +21,6 @@ export function createAccountActions(ctx) {
     setDailyWellness,
     setDataStatus,
     setEventTemplates,
-    setGeneratedRecoveryPlan,
     setHistory,
     setIsAppUnlocked,
     setIsAccountMenuOpen,
@@ -35,7 +34,6 @@ export function createAccountActions(ctx) {
     setPrivacyPreferences,
     setRecoveryCompletions,
     setRecoveryPlans,
-    setRecoveryPlanStatus,
     setSavedRoutines,
     setSchedule,
     setSession,
@@ -198,7 +196,6 @@ export function createAccountActions(ctx) {
     setSavedRoutines([])
     setRecoveryCompletions([])
     setRecoveryPlans([])
-    setGeneratedRecoveryPlan(null)
     setShareAuditLogs([])
     setTournaments([])
     setAthleteProfile(null)
@@ -225,11 +222,6 @@ export function createAccountActions(ctx) {
     setSavedRoutines(data.savedRoutines)
     setRecoveryCompletions(data.recoveryCompletions ?? [])
     setRecoveryPlans(data.recoveryPlans ?? [])
-    const latestLivingPlan = data.recoveryPlans?.[0]
-    if (latestLivingPlan?.plan) {
-      setGeneratedRecoveryPlan({ ...latestLivingPlan.plan, routine: undefined, generatedAt: latestLivingPlan.generatedAt ?? latestLivingPlan.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: latestLivingPlan.sourceCheckoutId ?? null })
-      setRecoveryPlanStatus('saved')
-    }
     setShareAuditLogs(data.shareAuditLogs)
     setTournaments(data.tournaments)
     setDailyWellness(data.wellness ?? { date: todayIso, hydrationMl: 0, nutritionEntries: [] })

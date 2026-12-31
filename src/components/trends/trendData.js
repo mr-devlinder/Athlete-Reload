@@ -1,219 +1,187 @@
-import { format, parseISO, startOfYear } from 'date-fns'
-import { createRecoveryHistoryRecords } from '../../domain/recovery/historyRecords'
-import { calendarWeekStart, localDateKey, parseLocalCalendarDate } from '../../utils/calendarDate'
+import { format } from 'date-fns'
+import { getEventSemanticType } from '../../domain/events/eventSemantics'
+import { daysBetween, getPainTrails, shiftDay, toDay } from '../../domain/painTrail'
+import { isOldScore } from '../../domain/readiness/scoreLabels'
+import { bands } from '../../domain/readiness/weights'
+import { calendarWeekStart, formatShortDay } from '../../utils/calendarDate'
 
-export function getQuestionChartData(history, checkouts, recovery, schedule) {
-  const importantDates = new Set(schedule.filter((event) => ['important', 'priority'].includes(event.importance)).map((event) => event.date))
-  const readiness = history.slice().sort(byDate).map((entry) => ({
-    label: shortDate(entry.date),
-    readiness: finiteOrNull(entry.score),
-    importantEvent: importantDates.has(entry.date) ? 'Priority event' : '',
-  })).filter((entry) => entry.readiness != null)
-  const load = checkouts.slice().sort(byDate).map((entry) => ({
-    label: shortDate(entry.sessionDate ?? entry.date),
-    sessionLoad: Number(entry.sessionLoad) || Number(entry.actualMinutes ?? 0) * Number(entry.difficulty ?? 0),
-  }))
-  const recoveryByDate = new Map()
-  for (const entry of history) {
-    const pain = Math.max(Number(entry.pain) || 0, ...Object.values(entry.painMap ?? {}).map(Number))
-    if (pain > 0) recoveryByDate.set(entry.date, { ...(recoveryByDate.get(entry.date) ?? {}), pain: pain * 10 })
-  }
-  for (const entry of recovery) {
-    const date = String(entry.finishedAt ?? entry.completedAt ?? '').slice(0, 10)
-    if (date) recoveryByDate.set(date, { ...(recoveryByDate.get(date) ?? {}), completion: finiteOrNull(entry.completionPercentage) })
-  }
-  const recoveryData = [...recoveryByDate.entries()].sort(([first], [second]) => first.localeCompare(second)).map(([date, values]) => ({ label: shortDate(date), ...values }))
-  return { readiness, load, recovery: recoveryData }
+export const periods = [['28', '4 weeks'], ['84', '12 weeks'], ['all', 'All']]
+
+const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length
+const known = (value) => value != null && value !== '' && Number.isFinite(Number(value))
+
+function quantile(values, share) {
+  const ordered = [...values].sort((first, second) => first - second)
+  const position = (ordered.length - 1) * share
+  const low = Math.floor(position)
+  return ordered[low] + (ordered[Math.ceil(position)] - ordered[low]) * (position - low)
 }
 
-function finiteOrNull(value) {
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
+// Everything the screen draws, worked out once.
+export function getTrends({ checkouts = [], history = [], nutritionHistory = [], painReports = [], period, schedule = [], today, weekStartsOn = 1 }) {
+  const events = new Map(schedule.map((event) => [event.id, event]))
+  const checkIns = history.filter((entry) => entry.date && entry.checkInType !== 'post_event')
+  const sessions = checkouts.filter((entry) => entry.date && Number(entry.actualMinutes) > 0)
+  const scores = checkIns
+    .filter((entry) => known(entry.score) && !entry.recommendation?.override)
+    .map((entry) => toScore(entry, events.get(entry.eventId)))
+    .sort((first, second) => first.at.localeCompare(second.at))
+  const nights = [...new Map(checkIns.filter((entry) => Number(entry.sleep) > 0).map((entry) => [entry.date, Number(entry.sleep)]))]
+  // Today isn't over, so its food isn't compared yet.
+  const carbs = nutritionHistory
+    .filter((entry) => entry.date < today && entry.nutritionEntries?.length)
+    .map((entry) => [entry.date, entry.nutritionEntries.reduce((sum, item) => sum + (Number(item.carbohydrates) || 0), 0)])
+    .filter(([, grams]) => grams > 0)
 
-function byDate(first, second) {
-  return String(first.date ?? first.sessionDate ?? first.completedAt ?? '').localeCompare(String(second.date ?? second.sessionDate ?? second.completedAt ?? ''))
-}
+  const firstDay = [...checkIns, ...sessions, ...painReports].map((entry) => entry.date).concat(carbs.map(([day]) => day)).filter(Boolean).sort()[0] ?? today
+  const start = period === 'all' ? [firstDay, shiftDay(today, -27)].sort()[0] : shiftDay(today, 1 - Number(period))
+  const recentDays = period === '28' ? 7 : 28
+  const recentStart = shiftDay(today, 1 - recentDays)
+  const recentName = period === '28' ? 'last week' : 'in the last 4 weeks'
+  const span = { bins: getBins(start, today, period === '28', weekStartsOn), recentName, recentStart, start, today }
 
-function shortDate(value) {
-  if (!value) return ''
-  try { return format(parseISO(String(value).slice(0, 10)), 'MMM d') } catch { return String(value) }
-}
-
-export function getHistoryWindowLabel(windowValue, customRange) {
-  if (windowValue === '7') return 'Past 7 days'
-  if (windowValue === '28') return 'Past 28 days'
-  if (windowValue === '84') return 'Past 12 weeks'
-  if (windowValue === 'all') return 'All time'
-  if (customRange.start && customRange.end) return `${shortDate(customRange.start)} to ${shortDate(customRange.end)}`
-  if (customRange.start) return `Since ${shortDate(customRange.start)}`
-  if (customRange.end) return `Through ${shortDate(customRange.end)}`
-  return 'Custom range'
-}
-
-export function filterByWindow(entries, windowValue, customRange) {
-  if (windowValue === 'all') return entries
-  const today = new Date()
-  const cutoff = windowValue === 'custom'
-    ? (customRange.start ? new Date(`${customRange.start}T00:00:00`) : null)
-    : startOfLocalDayOffset(today, -(Number(windowValue) - 1))
-  const end = windowValue === 'custom' && customRange.end
-    ? new Date(`${customRange.end}T23:59:59.999`)
-    : endOfLocalDay(today)
-  return entries.filter((entry) => {
-    const value = entry.date ?? entry.sessionDate ?? entry.completedAt ?? entry.generatedAt ?? entry.refreshedAt ?? entry.createdAt
-    if (!value) return false
-    const parsed = new Date(String(value).includes('T') ? value : `${value}T12:00:00`)
-    return !Number.isNaN(parsed.getTime()) && (!cutoff || parsed >= cutoff) && parsed <= end
-  })
-}
-
-function startOfLocalDayOffset(date, dayOffset) {
-  const value = new Date(date)
-  value.setDate(value.getDate() + dayOffset)
-  value.setHours(0, 0, 0, 0)
-  return value
-}
-
-function endOfLocalDay(date) {
-  const value = new Date(date)
-  value.setHours(23, 59, 59, 999)
-  return value
-}
-
-export function getInsightIcon(id = '') {
-  if (id.includes('sleep')) return 'sleep'
-  if (id.includes('pain') || id.includes('soreness')) return 'pain'
-  if (id.includes('recovery')) return 'recovery'
-  if (id.includes('effort') || id.includes('duration')) return 'workload'
-  return 'trend'
-}
-
-export function getHistoryAnalytics(history, checkouts, recovery) {
-  const finite = (items) => items.map(Number).filter(Number.isFinite)
-  const averageDisplay = (items, suffix = '') => items.length ? `${average(items)}${suffix}` : 'Not enough data'
-  const performanceValues = checkouts.map((entry) => entry.performanceRating).filter(Boolean)
-  const favorable = performanceValues.filter((value) => ['Better', 'Much better', 'Normal', 'A little better'].includes(value)).length
-  const painEntries = history.filter((entry) => Number(entry.pain) > 0 || Object.values(entry.painMap ?? {}).some((value) => Number(value) > 0))
-  const painAreas = new Set(painEntries.flatMap((entry) => Object.entries(entry.painMap ?? {}).filter(([, value]) => Number(value) > 0).map(([key]) => key)))
-  const sessionMinutes = checkouts.reduce((sum, entry) => sum + Number(entry.actualMinutes ?? 0), 0)
-  const completedRecovery = recovery.filter((entry) => entry.entry?.completedAt || entry.completedAt)
-  const firstHalfPain = painEntries.slice(Math.floor(painEntries.length / 2)).length
-  const recentPain = painEntries.slice(0, Math.max(1, Math.floor(painEntries.length / 2))).length
   return {
-    averageRpe: averageDisplay(finite(checkouts.map((entry) => entry.difficulty)), '/10'),
-    fatigue: averageDisplay(finite(history.map((entry) => entry.fatigue)), '/5'),
-    highIntensity: checkouts.filter((entry) => Number(entry.difficulty) >= 8).length,
-    painAreas: painAreas.size || 'None recorded',
-    painDirection: painEntries.length < 2 ? 'Not enough data' : recentPain < firstHalfPain ? 'Less frequent' : recentPain > firstHalfPain ? 'More frequent' : 'Stable',
-    painReports: painEntries.length,
-    performance: performanceValues.length ? `${favorable} of ${performanceValues.length} normal or better` : 'Not enough data',
-    readinessDetail: history.length >= 4 ? 'Compared across saved check-ins' : 'More check-ins needed for a stable baseline',
-    recoveryRate: recovery.length ? Math.round((completedRecovery.length / recovery.length) * 100) : null,
-    sessionMinutes,
-    sleep: averageDisplay(finite(history.map((entry) => entry.sleep)), 'h'),
-    soreness: averageDisplay(finite(history.map((entry) => entry.soreness)), '/5'),
-    weeklyLoad: Math.round(checkouts.reduce((sum, entry) => sum + (Number(entry.sessionLoad) || Number(entry.actualMinutes ?? 0) * Number(entry.difficulty ?? 0)), 0) / Math.max(1, Math.ceil(28 / 7))),
+    body: getBodyTrend({ checkouts, history, painReports, span }),
+    carbs: getAmountTrend(carbs, span),
+    readiness: getReadinessTrend(scores, span),
+    sleep: getAmountTrend(nights, span),
+    span,
+    summary: getSummary({ nights, scores, sessions, span }),
+    training: getTrainingTrend({ events, sessions, span, weekStartsOn }),
   }
 }
 
-export function getWindowSummary(history, checkouts) {
-  const scores = history.map((entry) => entry.score).filter((score) => score != null && Number.isFinite(Number(score))).map(Number)
-  const readiness = scores.length ? average(scores) : null
-  const load = Math.round(checkouts.reduce((sum, entry) => sum + (Number(entry.sessionLoad) || (Number(entry.actualMinutes) || 0) * (Number(entry.difficulty) || 0)), 0))
-  const soreness = history.map((entry) => Number(entry.soreness)).filter(Number.isFinite)
-  const midpoint = Math.floor(soreness.length / 2)
-  const recent = midpoint ? average(soreness.slice(0, midpoint)) : null
-  const earlier = midpoint ? average(soreness.slice(midpoint)) : null
+function toScore(entry, event) {
+  const score = Math.round(Number(entry.score))
   return {
-    checkInCount: history.length,
-    checkoutCount: checkouts.length,
-    load,
-    readiness,
-    sorenessChange: recent == null || earlier == null ? null : Math.round((recent - earlier) * 10) / 10,
+    at: `${entry.date}T${/^\d\d:\d\d/.test(entry.eventTime ?? '') ? entry.eventTime : '12:00'}`,
+    day: entry.date,
+    id: entry.id ?? entry.createdAt ?? `${entry.date}-${entry.eventId}`,
+    isMatch: getEventSemanticType(event ?? { title: entry.eventTitle }) === 'competition',
+    isOld: isOldScore(entry),
+    reasons: (entry.recommendation?.reasons ?? []).map((reason) => (typeof reason === 'string' ? reason : reason.label)).filter(Boolean).slice(0, 3),
+    score,
+    title: entry.eventTitle ?? entry.session ?? 'Check-in',
+    words: bands.find((band) => score >= band.min)?.words ?? '',
   }
 }
 
-export function getHistoryArchive(history, checkouts, recoveryCompletions = [], recoveryPlans = [], weekStartsOn = 1) {
-  const years = new Map()
-  const items = [
-    ...history.map((entry) => ({ date: entry.date, entry, kind: 'check-in' })),
-    ...checkouts.map((entry) => ({ date: entry.date, entry, kind: 'checkout' })),
-    ...createRecoveryHistoryRecords(recoveryPlans, recoveryCompletions, localDateKey),
-  ].filter((item) => item.date)
+// Days for four weeks, then weeks, then months once there are more than half a year of them.
+function getBins(start, today, daily, weekStartsOn) {
+  if (daily) return Array.from({ length: daysBetween(start, today) + 1 }, (_, index) => ({ from: shiftDay(start, index), to: shiftDay(start, index) }))
+  return getWeeksOrMonths(start, today, weekStartsOn)
+}
 
-  items.forEach((item) => {
-    const itemDate = parseLocalCalendarDate(item.date)
-    if (!itemDate) return
-    const yearStart = startOfYear(itemDate)
-    const weekStart = calendarWeekStart(itemDate, weekStartsOn)
-    const yearKey = format(yearStart, 'yyyy')
-    const weekKey = format(weekStart, 'yyyy-MM-dd')
-    const year = years.get(yearKey) ?? {
-      itemCount: 0,
-      key: yearKey,
-      label: format(yearStart, 'yyyy'),
-      weeks: new Map(),
+function getWeeksOrMonths(start, today, weekStartsOn) {
+  const bins = []
+  if (daysBetween(start, today) > 182) {
+    for (let from = `${start.slice(0, 7)}-01`; from <= today;) {
+      const next = `${shiftDay(from, 32).slice(0, 7)}-01`
+      bins.push({ from, label: format(new Date(`${from}T12:00:00`), 'MMM'), to: shiftDay(next, -1) })
+      from = next
     }
-    const week = year.weeks.get(weekKey) ?? {
-      items: [],
-      key: weekKey,
-      label: format(weekStart, 'MMM d'),
-    }
+    return bins
+  }
+  for (let from = toDay(calendarWeekStart(start, weekStartsOn)); from <= today; from = shiftDay(from, 7)) bins.push({ from, label: formatShortDay(from), to: shiftDay(from, 6) })
+  return bins
+}
 
-    week.items.push(item)
-    year.weeks.set(weekKey, week)
-    year.itemCount += 1
-    years.set(yearKey, year)
+const inBin = (bin, day) => day >= bin.from && day <= bin.to
+const inSpan = (span, day) => day >= span.start && day <= span.today
+
+function getReadinessTrend(scores, span) {
+  const current = scores.filter((item) => !item.isOld)
+  const usual = current.length >= 7 ? current : []
+  return {
+    normal: usual.length ? { high: Math.round(quantile(usual.map((item) => item.score), .75)), low: Math.round(quantile(usual.map((item) => item.score), .25)) } : null,
+    points: scores.filter((item) => inSpan(span, item.day)),
+  }
+}
+
+// Bars are split by team, or by kind of training when there is only one team.
+function getTrainingTrend({ events, sessions, span, weekStartsOn }) {
+  // Whole weeks, so the first bar isn't cut short.
+  const bins = getWeeksOrMonths(span.start, span.today, weekStartsOn)
+  const shown = sessions.filter((entry) => entry.date >= bins[0].from && entry.date <= span.today)
+  const teamOf = (entry) => events.get(entry.eventId)?.association ?? 'Personal'
+  const typeOf = (entry) => entry.plannedType ?? events.get(entry.eventId)?.type ?? 'Training'
+  const groupOf = new Set(sessions.map(teamOf)).size > 1 ? teamOf : typeOf
+  const minutes = new Map()
+  // Ranked over everything, so a team keeps its color when the period changes.
+  sessions.forEach((entry) => minutes.set(groupOf(entry), (minutes.get(groupOf(entry)) ?? 0) + Number(entry.actualMinutes)))
+  const ranked = [...minutes].sort((first, second) => second[1] - first[1]).map(([name]) => name).filter((name) => shown.some((entry) => groupOf(entry) === name))
+  const groups = ranked.length > 4 ? [...ranked.slice(0, 3), 'Other'] : ranked
+  const bars = bins.map((bin) => {
+    const parts = groups.map(() => 0)
+    shown.filter((entry) => inBin(bin, entry.date)).forEach((entry) => {
+      const index = groups.indexOf(groupOf(entry))
+      parts[index < 0 ? groups.length - 1 : index] += Number(entry.actualMinutes) / 60
+    })
+    return { ...bin, parts, total: parts.reduce((sum, value) => sum + value, 0) }
   })
-
-  return [...years.values()]
-    .map((year) => ({
-      ...year,
-      weeks: [...year.weeks.values()]
-        .map((week) => ({
-          ...week,
-          items: week.items.sort((first, second) => getHistoryItemSortValue(second) - getHistoryItemSortValue(first)),
-        }))
-        .sort((first, second) => second.key.localeCompare(first.key)),
-    }))
-    .sort((first, second) => second.key.localeCompare(first.key))
+  return { bars, groups, unit: daysBetween(span.start, span.today) > 182 ? 'Hours a month' : 'Hours a week' }
 }
 
-function getHistoryItemSortValue(item) {
-  const time = item.entry.eventTime ?? item.entry.time ?? '12:00'
-  const calendarTime = new Date(`${item.date}T${time}`).getTime()
-  const exactTime = new Date(item.entry.completedAt ?? item.entry.createdAt ?? '').getTime()
-  return calendarTime + (Number.isFinite(exactTime) ? exactTime % 86_400_000 : 0)
+function getBodyTrend({ checkouts, history, painReports, span }) {
+  return getPainTrails({ checkouts, history, painReports, today: span.today }).map((trail) => {
+    const days = Array.from({ length: daysBetween(span.start, span.today) + 1 }, (_, index) => shiftDay(span.start, index))
+    const cells = span.bins.map((bin) => {
+      const logged = days.filter((day) => inBin(bin, day)).map(trail.severityOn).filter((severity) => severity != null)
+      return { ...bin, severity: logged.length ? Math.max(...logged) : null }
+    })
+    return { cells, hurtDays: days.filter((day) => trail.severityOn(day) > 0).length, id: trail.id, label: trail.label }
+  }).filter((area) => area.hurtDays > 0).sort((first, second) => second.hurtDays - first.hurtDays)
 }
 
-export function getCurrentWeekKey(weekStartsOn = 1) {
-  return format(calendarWeekStart(new Date(), weekStartsOn), 'yyyy-MM-dd')
+function getAmountTrend(entries, span) {
+  const values = entries.map(([, value]) => value)
+  const recent = entries.filter(([day]) => day >= span.recentStart && day <= span.today).map(([, value]) => value)
+  const bars = span.bins.map((bin) => {
+    const inside = entries.filter(([day]) => inBin(bin, day) && inSpan(span, day)).map(([, value]) => value)
+    return { ...bin, value: inside.length ? average(inside) : null }
+  })
+  return { bars, count: bars.filter((bar) => bar.value != null).length, normal: values.length >= 7 ? quantile(values, .5) : null, recent: recent.length ? average(recent) : null }
 }
 
-export function getCurrentYearKey() {
-  return format(startOfYear(new Date()), 'yyyy')
-}
+// The latest part of the period against the rest of it.
+function getSummary({ nights, scores, sessions, span }) {
+  const earlier = (day) => day >= span.start && day < span.recentStart
+  const recent = (day) => day >= span.recentStart && day <= span.today
+  const compare = (entries, dayOf, valueOf) => {
+    const before = entries.filter((entry) => earlier(dayOf(entry))).map(valueOf)
+    const now = entries.filter((entry) => recent(dayOf(entry))).map(valueOf)
+    return before.length >= 3 && now.length >= 2 ? average(now) - average(before) : null
+  }
 
-export function average(values, digits = 0) {
-  const validValues = values.filter((value) => Number.isFinite(value))
+  const said = []
+  const steady = []
+  const first = sessions.map((entry) => entry.date).filter(earlier).sort()[0]
+  if (first) {
+    const total = (test) => sessions.filter((entry) => test(entry.date)).reduce((sum, entry) => sum + Number(entry.actualMinutes), 0)
+    const recentDays = daysBetween(span.recentStart, span.today) + 1
+    const usual = total(earlier) / Math.max(1, daysBetween(first, span.recentStart) / recentDays)
+    const change = total(recent) / usual
+    if (change >= 1.15) said.push('trained more')
+    else if (change <= .85) said.push('trained less')
+    else steady.push('training')
+  }
+  const sleep = compare(nights, ([day]) => day, ([, hours]) => hours)
+  if (sleep >= .4) said.push('slept more')
+  else if (sleep != null && sleep <= -.4) said.push('slept less')
+  else if (sleep != null) steady.push('sleep')
 
-  if (validValues.length === 0) return 0
+  const readiness = compare(scores.filter((item) => !item.isOld), (item) => item.day, (item) => item.score)
+  let ending = ''
+  if (readiness >= 5) ending = 'readiness went up'
+  else if (readiness != null && readiness <= -5) ending = 'readiness dipped'
+  else if (readiness != null) { if (said.length) ending = 'readiness held steady'; else steady.push('readiness') }
 
-  const result = validValues.reduce((total, value) => total + value, 0) / validValues.length
-
-  return digits > 0 ? result.toFixed(digits) : Math.round(result)
-}
-
-export function getCutoffDate(days) {
-  if (days === null) return null
-
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-')
+  const when = span.recentName
+  if (said.length) return `You ${said.join(' and ')} ${when}${ending ? `, and ${ending}` : ''}.`
+  if (ending) return `${ending.charAt(0).toUpperCase()}${ending.slice(1)} ${when}.`
+  if (steady.length) {
+    const list = steady.length > 1 ? `${steady.slice(0, -1).join(', ')} and ${steady.at(-1)}` : steady[0]
+    return `${list.charAt(0).toUpperCase()}${list.slice(1)} stayed close to your usual ${when}.`
+  }
+  return 'Keep checking in and out. After a couple of weeks, this will say what’s changing.'
 }

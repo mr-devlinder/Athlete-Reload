@@ -1,6 +1,7 @@
 // How ready the athlete is for one event, at the time it starts. Pure: everything it
 // knows comes in as arguments. A missing answer never moves the score, it only lowers
 // how sure the result is.
+import { areaIdForReport } from '../painTrail'
 import * as weights from './weights'
 
 const HOUR = 3_600_000
@@ -245,7 +246,7 @@ function currentPain({ checkIn, date, painReports }) {
   }
   return painReports
     .filter((report) => report.date === date && Number(report.severity) > 0)
-    .map((report) => ({ id: areaId(report), severity: Number(report.severity), trend: report.trend }))
+    .map((report) => ({ id: areaIdForReport(report), severity: Number(report.severity), trend: report.trend }))
 }
 
 function painDays({ date, painReports }, id) {
@@ -258,12 +259,7 @@ function painDays({ date, painReports }, id) {
   return days
 }
 
-function areaId({ bodyPart, side }) {
-  const part = String(bodyPart ?? '').toLowerCase().replace(/^(left|right) /, '').replace(/ /g, '-')
-  return side === 'left' || side === 'right' ? `${side}-${part}` : part
-}
-
-const sameArea = (report, id) => areaId(report) === id
+const sameArea = (report, id) => areaIdForReport(report) === id
 
 function areaName(id) {
   const words = id.replace(/-/g, ' ')

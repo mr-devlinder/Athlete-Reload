@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { areaLabel } from '../../../domain/painTrail'
 import { replaySavedMobilityRoutine } from '../../../domain/recovery/routineBuilder'
 import { AppIcon } from '../../ui/AppIcon'
 import { formatCompletionRecency } from './recoveryRecords'
@@ -48,20 +49,27 @@ export function MobilityRoutines({
   onStartRoutine,
   recentCompletion,
   savedRoutines = [],
+  skippedAreas = [],
 }) {
   const [routineType, setRoutineType] = useState('session_recovery')
   const [minutes, setMinutes] = useState(10)
   const [customMinutes, setCustomMinutes] = useState('')
   const [equipment, setEquipment] = useState([])
   const [targets, setTargets] = useState([])
+  const [isBuilding, setIsBuilding] = useState(false)
   const [builderStep, setBuilderStep] = useState(readBuilderStep)
   const [savedOpen, setSavedOpen] = useState(false)
   const [selectedSavedId, setSelectedSavedId] = useState(null)
   const [activeRoutine, setActiveRoutine] = useState(null)
   const [activeRoutineRecordId, setActiveRoutineRecordId] = useState(null)
   const [routineOrigin, setRoutineOrigin] = useState('generated')
+  // A routine built on an earlier visit doesn't reopen by itself.
+  const seenRoutine = useRef(generatedRoutine)
+  const top = useRef(null)
+
   useEffect(() => {
-    if (!generatedRoutine) return
+    if (!generatedRoutine || generatedRoutine === seenRoutine.current) return
+    seenRoutine.current = generatedRoutine
     setActiveRoutine(extractRoutine(generatedRoutine))
     setActiveRoutineRecordId(null)
     setRoutineOrigin('generated')
@@ -70,6 +78,10 @@ export function MobilityRoutines({
   useEffect(() => {
     try { globalThis.sessionStorage?.setItem('athlete-reload:recovery-builder-step', String(builderStep)) } catch { /* storage can be unavailable in private contexts */ }
   }, [builderStep])
+
+  useEffect(() => {
+    if (activeRoutine) top.current?.scrollIntoView({ block: 'start' })
+  }, [activeRoutine])
 
   const selectedMinutes = customMinutes ? Math.max(5, Math.min(30, Number(customMinutes) || minutes)) : minutes
   const selectedSaved = savedRoutines.find((routine) => routine.id === selectedSavedId)
@@ -88,6 +100,11 @@ export function MobilityRoutines({
     })
   }
 
+  function startQuickRoutine() {
+    setSelectedSavedId(null)
+    onGenerateMobilityRoutine?.({ equipmentAvailable: [], routineType: 'light_recovery', timeAvailableMinutes: 10 })
+  }
+
   function startSavedRoutine() {
     const routine = replaySavedMobilityRoutine(selectedSaved)
     if (!routine) return
@@ -98,11 +115,25 @@ export function MobilityRoutines({
   }
 
   return (
-    <div className="recovery-view">
+    <div className="recovery-view" ref={top}>
       {!activeRoutine && (
+        <div className="card mobility-quick">
+          <div>
+            <h2 className="section-title">Comfort and mobility</h2>
+            <p>10 easy minutes{skippedAreas.length ? `, skips your ${joinAreas(skippedAreas)}` : ''}</p>
+          </div>
+          <div>
+            <button className="text-button" aria-expanded={isBuilding} onClick={() => setIsBuilding((value) => !value)} type="button">{isBuilding ? 'Close' : 'Choose another'}</button>
+            <button className="secondary-button" onClick={startQuickRoutine} type="button">Start</button>
+          </div>
+          {!isBuilding && mobilityGenerationStatus === 'error' && <p className="recovery-error">No routine fits around what hurts today.</p>}
+        </div>
+      )}
+
+      {!activeRoutine && isBuilding && (
         <section className="mobility-builder glass-panel" role="tabpanel">
           <header className="mobility-builder-header">
-            <h2 className="section-title">Mobility</h2>
+            <h3 className="section-title">Build a routine</h3>
             <button className="secondary-button" onClick={() => setSavedOpen((value) => !value)} type="button"><AppIcon name="folder" size={18} />Saved</button>
           </header>
 
@@ -158,4 +189,9 @@ export function MobilityRoutines({
       )}
     </div>
   )
+}
+
+function joinAreas(ids) {
+  const names = ids.map((id) => areaLabel(id).toLowerCase())
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
 }
