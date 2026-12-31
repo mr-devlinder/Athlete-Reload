@@ -16,7 +16,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { getSportEventTypes, getSportSurfaces } from '../../data/sportProfiles'
 import { compareEventsChronologically, getEventColorStyle, getEventSemanticType } from '../../domain/events/eventSemantics'
 import { isTournamentSummaryVisible } from '../../domain/events/tournamentVisibility'
-import { getCheckoutForEvent, getEventDisplayName, isAllDayEvent, isOtherActivityEvent } from '../../utils/events'
+import { getCheckoutForEvent, getDefaultLoad, getEventDisplayName, isAllDayEvent, isOtherActivityEvent } from '../../utils/events'
 import { AppIcon } from '../ui/AppIcon'
 import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
 import { Dialog, Menu, Sheet } from '../ui/overlays/OverlayPrimitives'
@@ -31,7 +31,6 @@ import {
   getActivityKindForType,
   getCalendarDays,
   getCheckInForEvent,
-  getDefaultLoadForEvent,
   importanceFromAvailability,
   intensityFromLoad,
   isTournamentDate,
@@ -115,6 +114,8 @@ export function ScheduleView({
       date,
       id: `event-${Date.now()}`,
       environment: getEnvironmentForSurface(surface),
+      expectedIntensity: intensityFromLoad(getDefaultLoad(type)),
+      load: getDefaultLoad(type),
       surface,
       title: type,
       type,
@@ -168,8 +169,8 @@ export function ScheduleView({
           activityKind: getActivityKindForType(value),
           customActivityName: isOtherActivity ? current.customActivityName ?? '' : '',
           expectedDuration: isAllDay ? null : current.expectedDuration ?? 60,
-          expectedIntensity: isAllDay ? 'low' : current.expectedIntensity ?? intensityFromLoad(getDefaultLoadForEvent(value)),
-          load: getDefaultLoadForEvent(value),
+          expectedIntensity: isAllDay ? 'low' : intensityFromLoad(getDefaultLoad(value)),
+          load: getDefaultLoad(value),
           time: isAllDay ? '' : current.time,
           title: value,
           type: value,
@@ -199,7 +200,7 @@ export function ScheduleView({
       expectedDuration: isAllDay ? null : Number(draftEvent.expectedDuration ?? 60),
       expectedIntensity: isAllDay ? 'low' : draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load),
       importance: isAllDay ? 'normal' : draftEvent.importance ?? importanceFromAvailability(draftEvent.availability),
-      load: draftEvent.load ?? getDefaultLoadForEvent(draftEvent.type),
+      load: draftEvent.load ?? getDefaultLoad(draftEvent.type),
       plannedMinutes: isAllDay ? undefined : Number(draftEvent.expectedDuration ?? 60),
       time: isAllDay ? '' : draftEvent.time,
       title: displayName,
@@ -262,20 +263,19 @@ export function ScheduleView({
           </div>}
           <div className="schedule-actions">
             <Menu className="schedule-action-menu" label="Schedule actions" onOpenChange={setIsActionsMenuOpen} open={isActionsMenuOpen} placement="bottom-end" trigger={<button aria-haspopup="menu" aria-label="More schedule actions" className="secondary-button schedule-more-button" type="button"><AppIcon name="more" size={22} /></button>}>
-              <p className="overlay-menu-label">Schedule tools</p>
               <button onClick={() => runScheduleAction(() => setIsAssociationsOpen(true))} role="menuitem" type="button">
                 <span className="overlay-menu-icon"><AppIcon name="sessions" size={18} /></span>
-                <span><strong>Associations</strong><small>Manage teams and programs</small></span>
+                <span><strong>Associations</strong></span>
                 <AppIcon name="arrow" size={16} />
               </button>
               <button onClick={() => runScheduleAction(openCreateTournament)} role="menuitem" type="button">
                 <span className="overlay-menu-icon"><AppIcon name="calendar" size={18} /></span>
-                <span><strong>New tournament</strong><small>Build a multi-event block</small></span>
+                <span><strong>New tournament</strong></span>
                 <AppIcon name="arrow" size={16} />
               </button>
               <button onClick={() => runScheduleAction(exportCalendar)} role="menuitem" type="button">
                 <span className="overlay-menu-icon"><AppIcon name="report" size={18} /></span>
-                <span><strong>Export calendar</strong><small>Download the current schedule</small></span>
+                <span><strong>Export calendar</strong></span>
                 <AppIcon name="arrow" size={16} />
               </button>
             </Menu>
@@ -284,9 +284,9 @@ export function ScheduleView({
         </div>
       </div>
 
-      {activeDisplayMode !== 'agenda' && <section className="schedule-runway" aria-label="Training runway">
-        <header><h2>{upcomingRunway.length ? 'Upcoming events' : 'Your runway is open'}</h2></header>
-        {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard readiness={eventChain.get(event.id)} checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong><small>Practice, competition, recovery, or rest day</small></span><AppIcon name="arrow" size={18} /></button>}
+      {activeDisplayMode !== 'agenda' && <section className="schedule-runway" aria-label="Upcoming events">
+        <header><h2>{upcomingRunway.length ? 'Upcoming events' : 'Nothing coming up'}</h2></header>
+        {upcomingRunway.length ? <div className="schedule-runway-list">{upcomingRunway.slice(0, 3).map((event, index) => <ScheduleRunwayCard readiness={eventChain.get(event.id)} checkIn={getCheckInForEvent(checkIns, event.id)} checkout={getCheckoutForEvent(checkouts, event.id)} event={event} index={index} key={event.id} onOpen={openEditModal} />)}</div> : <button className="schedule-runway-empty" onClick={() => openCreateModal()} type="button"><AppIcon name="plus" size={20} /><span><strong>Add your next event</strong></span><AppIcon name="arrow" size={18} /></button>}
       </section>}
 
       {activeTournamentSummaries.length > 0 && (
@@ -295,7 +295,6 @@ export function ScheduleView({
             const games = schedule.filter((event) => event.tournamentId === tournament.id)
             const completed = games.map((game) => getCheckoutForEvent(checkouts, game.id)).filter(Boolean)
             const minutes = completed.reduce((total, checkout) => total + Number(checkout.actualMinutes ?? 0), 0)
-            const load = completed.reduce((total, checkout) => total + Number(checkout.actualMinutes ?? 0) * Number(checkout.difficulty ?? 0), 0)
             const nextGame = games
               .filter((game) => new Date(`${game.date}T${game.time || '23:59'}`).getTime() > Date.now())
               .sort(compareEventsChronologically)[0]
@@ -310,7 +309,6 @@ export function ScheduleView({
                 </div>
                 <div className="tournament-summary-metrics">
                   <span><b>{minutes}</b> min played</span>
-                  <span><b>{load}</b> load logged</span>
                 </div>
                 <button className="remove-button compact-action" onClick={() => onRemoveTournament?.(tournament.id)} type="button">Remove</button>
               </article>
@@ -407,7 +405,7 @@ export function ScheduleView({
 
           {selectedEvents.length === 0 && selectedTournaments.length === 0 ? (
             <div className="empty-day">
-              <p>No training events yet.</p>
+              <p>Nothing planned.</p>
               <button
                 className="secondary-button"
                 onClick={() => openCreateModal(selectedDate)}
@@ -477,14 +475,14 @@ export function ScheduleView({
                 const events = schedule.filter((event) => event.date === iso).slice().sort(compareEventsChronologically)
                 return <article className={selectedDate === iso ? 'selected' : ''} key={iso}>
                   <button className="schedule-week-date" onClick={() => setSelectedDate(iso)} type="button"><span>{format(day,'EEE')}</span><strong>{format(day,'d')}</strong></button>
-                  <div className="schedule-week-events">{events.length ? events.map((event) => <button className={`semantic-${getEventSemanticType(event)}`} key={event.id} onClick={() => { setSelectedDate(iso); openEditModal(event) }} style={getEventColorStyle(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'TBA'}</span><strong>{getEventDisplayName(event)}</strong><small>{event.association || 'Personal'}</small><EventReadiness readiness={eventChain.get(event.id)} /></button>) : <button className="schedule-week-empty" onClick={() => openCreateModal(iso)} type="button">Open day · Add event</button>}</div>
+                  <div className="schedule-week-events">{events.length ? events.map((event) => <button className={`semantic-${getEventSemanticType(event)}`} key={event.id} onClick={() => { setSelectedDate(iso); openEditModal(event) }} style={getEventColorStyle(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'TBA'}</span><strong>{getEventDisplayName(event)}</strong><small>{event.association || 'Personal'}</small><EventReadiness readiness={eventChain.get(event.id)} /></button>) : <button className="schedule-week-empty" onClick={() => openCreateModal(iso)} type="button">Add event</button>}</div>
                   <button aria-label={`Add event on ${format(day,'MMMM d')}`} className="schedule-week-add" onClick={() => openCreateModal(iso)} type="button"><AppIcon name="plus" size={17} /></button>
                 </article>
               })}
             </div>
             <aside className="schedule-week-detail">
-              <span>{formatDisplayDate(selectedDate)}</span><h3>{selectedEvents.length ? getEventDisplayName(selectedEvents[0]) : 'Open training day'}</h3>
-              {selectedEvents.length ? selectedEvents.map((event) => <button className="schedule-week-detail__event" key={event.id} onClick={() => openEditModal(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</span><strong>{event.association || 'Personal'}</strong><p>{event.note || event.venue || `${event.load || 'Medium'} demand`}</p><EventReadiness readiness={eventChain.get(event.id)} /><AppIcon name="arrow" size={18} /></button>) : <p>No event is planned yet. Keep it open or add a session when the plan is ready.</p>}
+              <span>{formatDisplayDate(selectedDate)}</span><h3>{selectedEvents.length ? getEventDisplayName(selectedEvents[0]) : 'Nothing planned'}</h3>
+              {selectedEvents.length ? selectedEvents.map((event) => <button className="schedule-week-detail__event" key={event.id} onClick={() => openEditModal(event)} type="button"><span>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</span><strong>{event.association || 'Personal'}</strong>{(event.note || event.venue) && <p>{event.note || event.venue}</p>}<EventReadiness readiness={eventChain.get(event.id)} /><AppIcon name="arrow" size={18} /></button>) : null}
               <button className="primary-button" onClick={() => openCreateModal(selectedDate)} type="button">Add event</button>
             </aside>
           </div>
@@ -563,7 +561,7 @@ function ScheduleRunwayCard({ checkIn, checkout, event, index, onOpen, readiness
   return <button className={`schedule-runway-card semantic-${getEventSemanticType(event)}`} onClick={() => onOpen(event)} style={getEventColorStyle(event)} type="button">
     <span className="schedule-runway-index">{String(index + 1).padStart(2, '0')}</span>
     <time dateTime={`${event.date}${event.time ? `T${event.time}` : ''}`}><strong>{format(parseISO(event.date), 'EEE')}</strong><b>{format(parseISO(event.date), 'd')}</b><small>{event.allDay ? 'All day' : event.time ? formatTimeLabel(event.time) : 'Time TBA'}</small></time>
-    <span className="schedule-runway-event"><small>{event.association || 'Personal'} · {event.load || 'Medium'} demand</small><strong>{getEventDisplayName(event)}</strong><em>{event.venue || event.location || event.note || 'Event details ready to edit'}</em><EventReadiness readiness={readiness} /></span>
+    <span className="schedule-runway-event"><small>{event.association || 'Personal'}</small><strong>{getEventDisplayName(event)}</strong>{(event.venue || event.location || event.note) && <em>{event.venue || event.location || event.note}</em>}<EventReadiness readiness={readiness} /></span>
     <span className={`schedule-runway-status ${status.toLowerCase().replace(' ', '-')}`}><i />{status}</span>
     <AppIcon name="arrow" size={18} />
   </button>
@@ -589,14 +587,13 @@ function EventActions({ event, onEdit, onRemove }) {
   return (
     <div className="event-actions">
       <Menu className="event-action-menu" label={`Actions for ${getEventDisplayName(event)}`} onOpenChange={setIsOpen} open={isOpen} placement="bottom-end" trigger={<button aria-label={`Actions for ${getEventDisplayName(event)}`} className="event-actions__trigger app-icon-button" type="button"><AppIcon name="more" size={19} /></button>}>
-        <p className="overlay-menu-label">Event options</p>
         <button onClick={() => run(() => onEdit(event))} role="menuitem" type="button">
           <span className="overlay-menu-icon"><AppIcon name="calendar" size={18} /></span>
-          <span><strong>Edit event</strong><small>Update timing and demand</small></span>
+          <span><strong>Edit event</strong></span>
         </button>
         <button className="overlay-menu-danger" onClick={() => run(() => onRemove(event.id))} role="menuitem" type="button">
           <span className="overlay-menu-icon"><AppIcon name="close" size={18} /></span>
-          <span><strong>Remove event</strong><small>Delete it from this schedule</small></span>
+          <span><strong>Remove event</strong></span>
         </button>
       </Menu>
     </div>

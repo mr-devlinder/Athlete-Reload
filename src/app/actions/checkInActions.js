@@ -1,5 +1,5 @@
 import { getPainReportsWithResolutions, normalizePainMapScale } from '../../data/bodyPainMap'
-import { addWrittenGuidance } from '../../domain/recommendation/writtenGuidance'
+import { eventTitle } from '../../domain/voice/words'
 import { getSleepAlreadyLogged } from '../../domain/wellness/progressiveFlow'
 import { createRecommendationRecord, saveCheckInWithPainReports, upsertAthleteBaselines } from '../../repositories'
 import { getPersonalBaseline, getRollingBaselineRecords } from '../../utils/baselines'
@@ -25,7 +25,6 @@ export function createCheckInActions(ctx) {
     currentEntry,
     currentTodayCheckInEvent,
     dailyWellness,
-    eventPreparationContext,
     history,
     isEditingToday,
     isSavingCheckIn,
@@ -131,10 +130,7 @@ export function createCheckInActions(ctx) {
       setActiveView('Today')
       setSubmittedRecommendation(previousEntry.recommendation)
       setSubmittedRecommendationContext({
-        checkIn: previousEntry,
-        scoreLabel: 'readiness',
-        session: scheduleDrivenCheckIn.session,
-        title: `Your plan for ${scheduleDrivenCheckIn.session}`,
+        title: selectedCheckInEvent ? eventTitle(selectedCheckInEvent) : 'Today',
       })
       setIsSavingCheckIn(false)
       return
@@ -150,15 +146,11 @@ export function createCheckInActions(ctx) {
       painMap: normalizePainMapScale(rawSavedCheckIn.painMap, rawSavedCheckIn.pain),
     }
     const baseline = getPersonalBaseline(history, selectedCheckInEvent)
-    const finalRecommendation = addWrittenGuidance(getRecommendation({
+    const finalRecommendation = getRecommendation({
       ...savedCheckIn,
       baseline,
       baselineSampleSize: baseline.sampleSize,
-    }, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso })), {
-      fuelStatus: eventPreparationContext?.fuel?.status,
-      hydrationStatus: eventPreparationContext?.hydration?.status,
-      requestType: 'check_in',
-    })
+    }, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso }))
 
     if (isSupabaseSession) {
       let savedEntry = null
@@ -213,7 +205,7 @@ export function createCheckInActions(ctx) {
       } catch (error) {
         console.error(error)
         setDataStatus('error')
-        setPersistenceNotice('We couldn’t save your check-in right now. Your answers are still here, so check your connection and try again.')
+        setPersistenceNotice('Your answers are still here. Check your connection and try again.')
         setIsSavingCheckIn(false)
         return
       }
@@ -260,10 +252,7 @@ export function createCheckInActions(ctx) {
     setActiveView('Today')
     setSubmittedRecommendation(finalRecommendation)
     setSubmittedRecommendationContext({
-      checkIn: savedCheckIn,
-      scoreLabel: 'readiness',
-      session: scheduleDrivenCheckIn.session,
-      title: `Your plan for ${scheduleDrivenCheckIn.session}`,
+      title: selectedCheckInEvent ? eventTitle(selectedCheckInEvent) : 'Today',
     })
     setIsSavingCheckIn(false)
   }

@@ -11,9 +11,8 @@ import {
   updateAssociation,
   updateScheduleEvent,
 } from '../../repositories'
-import { getEventDisplayName } from '../../utils/events'
+import { getDefaultLoad, getEventDisplayName } from '../../utils/events'
 import { getFreshCheckInDefaults } from '../helpers/checkIn'
-import { getDefaultLoadForEvent } from '../helpers/schedule'
 
 export function createScheduleActions(ctx) {
   const {
@@ -50,7 +49,7 @@ export function createScheduleActions(ctx) {
       activityKey: event.activityKey ?? athleteProfile?.sport ?? 'Other',
       athleteId: athleteProfile?.athleteId ?? null,
       demandSnapshot: getActivityDemandProfile({ sport: athleteProfile?.sport ?? 'Other', event }),
-      load: event.type === 'Other activity' ? event.load ?? 'Medium' : getDefaultLoadForEvent(event.type),
+      load: event.load ?? getDefaultLoad(event.type),
       title: getEventDisplayName(event),
     }
 
@@ -175,9 +174,6 @@ export function createScheduleActions(ctx) {
         games.map((game) => ({
           ...game,
           tournamentId: null,
-          load: getDefaultLoadForEvent('Game'),
-          title: 'Game',
-          type: 'Game',
         })),
       )
       setTournaments((current) => [...current, saved.tournament])
@@ -195,7 +191,7 @@ export function createScheduleActions(ctx) {
     if (!isSupabaseSession) {
       setSchedule((current) => [
         ...current.filter((event) => event.tournamentId !== tournamentDraft.id),
-        ...games.map((game) => ({ ...game, tournamentId: tournamentDraft.id, load: 'High', title: 'Game', type: 'Game' })),
+        ...games.map((game) => ({ ...game, tournamentId: tournamentDraft.id })),
       ])
       setTournaments((current) => current.map((item) => item.id === updatedTournament.id ? updatedTournament : item))
       return true
@@ -205,9 +201,6 @@ export function createScheduleActions(ctx) {
       const saved = await saveTournamentWithGames(updatedTournament, games.map((game) => ({
         ...game,
         tournamentId: tournamentDraft.id,
-        load: 'High',
-        title: 'Game',
-        type: 'Game',
       })))
       setSchedule((current) => [
         ...current.filter((event) => event.tournamentId !== tournamentDraft.id),

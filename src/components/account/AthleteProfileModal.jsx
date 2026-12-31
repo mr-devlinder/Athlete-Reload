@@ -151,11 +151,11 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
           <label className="select-field">
             Date of birth
             <input max={new Date().toISOString().slice(0, 10)} required type="date" value={draft.dateOfBirth ?? ''} onChange={(event) => setDraft((current) => ({ ...current, dateOfBirth: event.target.value }))} />
-            <small className="field-description">Used to enforce the 16+ requirement and calculate age-dependent estimates.</small>
+            <small className="field-description">You need to be 16 or older. It also sets your food goals.</small>
           </label>
           <fieldset className="profile-choice-field">
             <legend>Goals</legend>
-            <p>Select every goal that matters right now. Set the one that matters most to primary.</p>
+            <p>Pick what matters now, and make the biggest one primary.</p>
             <div className="profile-choice-grid">
               {goalOptions.map((goal) => {
                 const selected = (draft.goals ?? []).find((item) => (item.name ?? item) === goal)

@@ -46,7 +46,6 @@ export function StartupLoader({ isReady, motion = 'full', onComplete }) {
       <div className="startup-loader-copy">
         <p>ATHLETE</p>
         <h1>RELOAD</h1>
-        <span>Preparing your performance hub</span>
       </div>
       <div className="startup-loader-meter" aria-hidden="true">
         <i /><i /><i /><i /><i /><i /><i />

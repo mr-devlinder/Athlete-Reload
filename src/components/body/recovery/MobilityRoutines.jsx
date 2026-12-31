@@ -7,14 +7,14 @@ import { MobilityRoutinePlayer } from './RoutinePlayer'
 import { extractRoutine, formatSavedRoutineMeta } from './routineSession'
 
 const ROUTINE_TYPES = [
-  { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Gentle mobility shaped by your latest checkout.' },
-  { id: 'full_body', icon: 'readiness', label: 'Full Body Mobility', description: 'Balanced ankles, hips, trunk, and shoulders.' },
-  { id: 'lower_body', icon: 'performance', label: 'Lower Body Mobility', description: 'Ankles, calves, hips, hamstrings, quads, and groin.' },
-  { id: 'upper_body', icon: 'warmup', label: 'Upper Body Mobility', description: 'Upper back, shoulders, scapulae, wrists, and neck.' },
-  { id: 'flexibility', icon: 'trend', label: 'Flexibility', description: 'Longer controlled holds without forced end range.' },
-  { id: 'warm_up', icon: 'warmup', label: 'Warm-Up', description: 'Active mobility and progressive, low-fatigue preparation.' },
-  { id: 'light_recovery', icon: 'sleep', label: 'Light Recovery', description: 'Very low-demand movement for an easier day.' },
-  { id: 'custom_mobility', icon: 'spark', label: 'Custom Mobility', description: 'Focus the routine on body areas you choose.' },
+  { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Loosen up what you just used.' },
+  { id: 'full_body', icon: 'readiness', label: 'Full Body Mobility', description: 'A bit of everything, ankles to shoulders.' },
+  { id: 'lower_body', icon: 'performance', label: 'Lower Body Mobility', description: 'Hips, hamstrings, quads, calves and ankles.' },
+  { id: 'upper_body', icon: 'warmup', label: 'Upper Body Mobility', description: 'Upper back, shoulders, neck and wrists.' },
+  { id: 'flexibility', icon: 'trend', label: 'Flexibility', description: 'Longer holds, for when you want to get looser.' },
+  { id: 'warm_up', icon: 'warmup', label: 'Warm-Up', description: 'Get moving before you train or play.' },
+  { id: 'light_recovery', icon: 'sleep', label: 'Light Recovery', description: 'Easy movement for a day off.' },
+  { id: 'custom_mobility', icon: 'spark', label: 'Custom Mobility', description: 'Pick the areas you want to work on.' },
 ]
 
 const TIME_OPTIONS = [5, 8, 10, 15, 20]
@@ -143,7 +143,7 @@ export function MobilityRoutines({
               {savedRoutines.length ? savedRoutines.map((saved) => {
                 const routine = extractRoutine(saved.routine)
                 return <button aria-pressed={selectedSavedId === saved.id} className={selectedSavedId === saved.id ? 'selected' : ''} key={saved.id} onClick={() => setSelectedSavedId(saved.id)} type="button"><span><b>{saved.title ?? routine?.routineName ?? 'Mobility routine'}</b><small>{formatSavedRoutineMeta(routine)}</small></span><em>Select</em></button>
-              }) : <p>No saved routines yet. Generate one and save its exact plan here.</p>}
+              }) : <p>No saved routines yet.</p>}
               {selectedSaved && <button className="primary-button saved-routine-start" onClick={startSavedRoutine} type="button">Start Routine</button>}
             </div>
           )}
@@ -158,9 +158,9 @@ export function MobilityRoutines({
               {routineType === 'custom_mobility' && <fieldset className="mobility-step mobility-target-step"><legend>Choose at least one target area</legend><div className="mobility-choice-row">{TARGET_OPTIONS.map((target) => <button aria-pressed={targets.includes(target)} className={targets.includes(target) ? 'selected' : ''} key={target} onClick={() => setTargets((current) => current.includes(target) ? current.filter((item) => item !== target) : [...current, target])} type="button">{target}</button>)}</div></fieldset>}
             </div>}
 
-            {builderStep === 2 && <div className="mobility-step-panel" key="time"><fieldset className="mobility-step"><legend>How much time do you actually have?</legend><p className="mobility-step-intro">A shorter routine you can finish is more useful than an ambitious one you skip.</p><div className="mobility-choice-row">{TIME_OPTIONS.map((value) => <button aria-pressed={!customMinutes && minutes === value} className={!customMinutes && minutes === value ? 'selected' : ''} key={value} onClick={() => { setMinutes(value); setCustomMinutes('') }} type="button">{value} min</button>)}<label className={customMinutes ? 'selected' : ''}>Custom<input aria-label="Custom minutes" inputMode="numeric" max="30" min="5" onChange={(event) => setCustomMinutes(event.target.value)} placeholder="min" type="number" value={customMinutes} /></label></div></fieldset></div>}
+            {builderStep === 2 && <div className="mobility-step-panel" key="time"><fieldset className="mobility-step"><legend>How much time do you have?</legend><div className="mobility-choice-row">{TIME_OPTIONS.map((value) => <button aria-pressed={!customMinutes && minutes === value} className={!customMinutes && minutes === value ? 'selected' : ''} key={value} onClick={() => { setMinutes(value); setCustomMinutes('') }} type="button">{value} min</button>)}<label className={customMinutes ? 'selected' : ''}>Custom<input aria-label="Custom minutes" inputMode="numeric" max="30" min="5" onChange={(event) => setCustomMinutes(event.target.value)} placeholder="min" type="number" value={customMinutes} /></label></div></fieldset></div>}
 
-            {builderStep === 3 && <div className="mobility-step-panel" key="setup"><fieldset className="mobility-step"><legend>What equipment is within reach?</legend><p className="mobility-step-intro">Leave everything unselected for a bodyweight-only sequence.</p><div className="mobility-choice-row"><button aria-pressed={equipment.length === 0} className={equipment.length === 0 ? 'selected' : ''} onClick={() => setEquipment([])} type="button">Nothing</button>{EQUIPMENT_OPTIONS.map((option) => <button aria-pressed={equipment.includes(option.id)} className={equipment.includes(option.id) ? 'selected' : ''} key={option.id} onClick={() => toggleEquipment(option.id)} type="button">{option.label}</button>)}</div></fieldset><div className="mobility-build-summary"><span><AppIcon name="warmup" size={18} /><b>{ROUTINE_TYPES.find((option) => option.id === routineType)?.label}</b></span><span><AppIcon name="fatigue" size={18} /><b>{selectedMinutes} minutes</b></span><span><AppIcon name="folder" size={18} /><b>{equipment.length ? `${equipment.length} item${equipment.length === 1 ? '' : 's'}` : 'No equipment'}</b></span></div></div>}
+            {builderStep === 3 && <div className="mobility-step-panel" key="setup"><fieldset className="mobility-step"><legend>What equipment is within reach?</legend><div className="mobility-choice-row"><button aria-pressed={equipment.length === 0} className={equipment.length === 0 ? 'selected' : ''} onClick={() => setEquipment([])} type="button">Nothing</button>{EQUIPMENT_OPTIONS.map((option) => <button aria-pressed={equipment.includes(option.id)} className={equipment.includes(option.id) ? 'selected' : ''} key={option.id} onClick={() => toggleEquipment(option.id)} type="button">{option.label}</button>)}</div></fieldset><div className="mobility-build-summary"><span><AppIcon name="warmup" size={18} /><b>{ROUTINE_TYPES.find((option) => option.id === routineType)?.label}</b></span><span><AppIcon name="fatigue" size={18} /><b>{selectedMinutes} minutes</b></span><span><AppIcon name="folder" size={18} /><b>{equipment.length ? `${equipment.length} item${equipment.length === 1 ? '' : 's'}` : 'No equipment'}</b></span></div></div>}
 
             <div className="mobility-builder-actions">
               {builderStep > 1 ? <button className="secondary-button" onClick={() => setBuilderStep((step) => step - 1)} type="button"><AppIcon name="arrow" size={16} />Back</button> : <span />}

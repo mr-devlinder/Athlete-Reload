@@ -1,11 +1,5 @@
 import { bodyPainAreas } from '../../../data/bodyPainMap'
 
-export function getReadinessBand(score) {
-  if (Number(score) >= 75) return 'readiness-green'
-  if (Number(score) >= 50) return 'readiness-yellow'
-  return 'readiness-red'
-}
-
 export function findSavedRecoveryRoutine(savedRoutines, plan, sourceCheckoutId) {
   if (sourceCheckoutId) return savedRoutines.find((routine) => routine.sourceCheckoutId === sourceCheckoutId)
   const signature = getRecoveryRoutineSignature(plan)
@@ -42,23 +36,20 @@ function valueWithUnit(value, unit) {
 }
 
 export function getCheckoutDetailSections(entry) {
-  const sessionLoad = entry.sessionLoad ?? Number(entry.actualMinutes ?? 0) * Number(entry.difficulty ?? 0)
-
   return [
     {
-      title: 'Session completed',
+      title: 'What you did',
       items: presentItems([
         ['Event', entry.title],
         ['Date', formatCheckoutDate(entry)],
         ['Participation', entry.participation ?? entry.completionLevel],
         ['Actual duration', valueWithUnit(entry.actualMinutes, ' min')],
         ['Session effort', valueWithUnit(entry.difficulty, '/10')],
-        ['Session load', `${sessionLoad} units`],
         ['Session content', entry.sessionContent?.length ? entry.sessionContent.join(', ') : undefined],
       ]),
     },
     {
-      title: 'Physical response',
+      title: 'How you felt after',
       items: presentItems([
         ['Fatigue after event', valueWithUnit(entry.postFatigue, '/5')],
         ['Soreness after event', valueWithUnit(entry.postSoreness, '/5')],
@@ -70,9 +61,9 @@ export function getCheckoutDetailSections(entry) {
       ]),
     },
     {
-      title: 'Performance and focus',
+      title: 'How you played',
       items: presentItems([
-        ['Performance compared with normal', entry.performanceRating],
+        ['Compared with normal', entry.performanceRating],
         ['Mental focus', valueWithUnit(entry.mentalFocus, '/5')],
         ['Motivation', valueWithUnit(entry.motivation, '/5')],
         ['Fatigue affected decisions or technique', yesNo(entry.fatigueAffectedTechnique)],

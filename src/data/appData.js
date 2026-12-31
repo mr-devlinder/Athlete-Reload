@@ -91,16 +91,3 @@ export const schedule = [
 ]
 
 export const associations = []
-
-export const avoidRules = {
-  Hamstring: ['No max sprints', 'Reduced acceleration reps', 'Technical only'],
-  Quad: ['No heavy squats', 'Limit explosive jumping', 'Longer warm-up'],
-  Calf: ['No repeated sprint starts', 'Limit plyometrics', 'Build pace gradually'],
-  Hip: ['No hard cutting', 'No deep loaded ranges', 'Mobility first'],
-  Knee: ['No jumping', 'No cutting drills', 'Keep work linear'],
-  Ankle: ['No sharp turns', 'Limit uneven surfaces', 'Balance rehab first'],
-  Shoulder: ['No contact', 'No overhead lifting', 'Passing only'],
-  Back: ['No heavy loading', 'No twisting volume', 'Mobility first'],
-  Neck: ['No headers', 'No contact', 'Avoid sudden twisting'],
-  Head: ['Do not train', 'Tell an adult or trainer immediately'],
-}

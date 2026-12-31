@@ -1,53 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getSportEventTypes, getSportSurfaces, getSportWorkloadFields } from '../../data/sportProfiles'
 import { getEventFormSchema } from '../../domain/events/eventFormSchema'
-import { searchLocations } from '../../lib/weather'
 import { isAllDayEvent, isOtherActivityEvent, isRestDayEvent } from '../../utils/events'
 import { getWorkloadFieldDisplay, workloadInputToCanonical } from '../../utils/units'
 import { Select } from '../ui/FormControls'
-import { ComboboxPopover } from '../ui/overlays/OverlayPrimitives'
+import { LocationField } from './LocationField'
 import { importanceFromAvailability, intensityFromLoad, loadFromIntensity, repeatOptions } from './scheduleHelpers'
 import { TimePicker } from './TimePicker'
 
 export function EventModal({ associations, athleteProfile, draftEvent, error, isOnboardingEventCreation, isSaving, mode, onDelete, onDuplicate, onSave, onUpdate }) {
-  const [cityQuery, setCityQuery] = useState(draftEvent.location ?? '')
-  const [cityResults, setCityResults] = useState([])
-  const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
-  const [citySearchError, setCitySearchError] = useState('')
-  const [isCitySearching, setIsCitySearching] = useState(false)
   const [positionOverride, setPositionOverride] = useState(() => Boolean(draftEvent.positionOrEvent && draftEvent.positionOrEvent !== athleteProfile?.position))
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = cityQuery.trim()
-
-    if (!query || query === draftEvent.location) {
-      setCityResults([])
-      setIsCitySearching(false)
-      return () => controller.abort()
-    }
-
-    setIsCitySearching(true)
-    async function runSearch() {
-      try {
-        const results = await searchLocations(query, { signal: controller.signal })
-        setCityResults(results)
-        setCitySearchError(results.length === 0 ? 'No matching locations found.' : '')
-      } catch (error) {
-        if (error.name === 'AbortError') return
-        setCityResults([])
-        console.error(error)
-        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
-      } finally {
-        if (!controller.signal.aborted) setIsCitySearching(false)
-      }
-    }
-    void runSearch()
-
-    return () => controller.abort()
-  }, [cityQuery, draftEvent.location])
-
-  const cityIsValid = !cityQuery.trim() || cityQuery === draftEvent.location
   const eventTypes = getSportEventTypes(athleteProfile?.sport)
   const surfaces = getSportSurfaces(athleteProfile?.sport)
   const workloadFields = getSportWorkloadFields(athleteProfile?.sport, {
@@ -61,21 +24,6 @@ export function EventModal({ associations, athleteProfile, draftEvent, error, is
   const formSchema = getEventFormSchema(draftEvent, athleteProfile)
   const activitySurfaces = ['Trail', 'Road', 'Grass', 'Court', 'Water', 'Indoor', 'Outdoor', 'Other']
   const visibleSurfaces = isOtherActivity ? activitySurfaces : surfaces
-
-  function updateCity(value) {
-    setCityQuery(value)
-    setCitySearchError('')
-    setIsCityMenuOpen(true)
-    onUpdate('location', '')
-  }
-
-  function chooseCity(city) {
-    setCityQuery(city.label)
-    setCityResults([])
-    setCitySearchError('')
-    setIsCityMenuOpen(false)
-    onUpdate('location', city.label)
-  }
 
   return (
     <div className={`event-modal event-form-modal${isOnboardingEventCreation ? ' onboarding-event-form' : ''}`}>
@@ -128,7 +76,7 @@ export function EventModal({ associations, athleteProfile, draftEvent, error, is
             </select>
           </label>
           {!isAllDay && <Select label="Event importance" value={draftEvent.importance ?? importanceFromAvailability(draftEvent.availability)} options={[{ label: 'Normal', value: 'normal' }, { label: 'Important', value: 'important' }, { label: 'Priority', value: 'priority' }]} onChange={(value) => onUpdate('importance', value)} />}
-          {!isAllDay && formSchema.kind !== 'competition' && <Select label="Expected intensity" value={draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load)} options={[{ label: 'Low', value: 'low' }, { label: 'Moderate', value: 'moderate' }, { label: 'High', value: 'high' }, { label: 'Maximal', value: 'maximal' }]} onChange={(value) => { onUpdate('expectedIntensity', value); onUpdate('load', loadFromIntensity(value)) }} />}
+          {!isAllDay && formSchema.kind !== 'competition' && <Select label="How hard you expect it to be" value={draftEvent.expectedIntensity ?? intensityFromLoad(draftEvent.load)} options={[{ label: 'Easy', value: 'low' }, { label: 'Moderate', value: 'moderate' }, { label: 'Hard', value: 'high' }, { label: 'All out', value: 'maximal' }]} onChange={(value) => { onUpdate('expectedIntensity', value); onUpdate('load', loadFromIntensity(value)) }} />}
           {formSchema.showOpponent && (
             <>
               {formSchema.showVenue && <label className="compact-field">
@@ -161,21 +109,7 @@ export function EventModal({ associations, athleteProfile, draftEvent, error, is
               onChange={(value) => onUpdate('sportWorkload', { ...(draftEvent.sportWorkload ?? {}), [field.key]: value })}
             />
           ))}
-          {!isAllDay && <div className="compact-field city-autocomplete">
-            <span>City or location</span>
-            <ComboboxPopover label="Location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-event-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => updateCity(event.target.value)} onFocus={() => setIsCityMenuOpen(true)} />}>
-              <div className="city-suggestions" role="listbox">
-                {cityResults.map((city) => (
-                  <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCity(city)} role="option" type="button">
-                    {city.label}
-                  </button>
-                ))}
-              </div>
-            </ComboboxPopover>
-            {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
-            {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
-            {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
-          </div>}
+          {!isAllDay && <LocationField onChange={(value) => onUpdate('location', value)} parentId="schedule-event-sheet" value={draftEvent.location} />}
           {mode === 'create' && (
             <>
               <Select
@@ -214,7 +148,7 @@ export function EventModal({ associations, athleteProfile, draftEvent, error, is
       <footer className="event-modal-actions">
         {mode === 'edit' && <button className="remove-button" disabled={isSaving} onClick={onDelete} type="button">Delete event</button>}
         {mode === 'edit' && <button className="secondary-button" disabled={isSaving} onClick={onDuplicate} type="button">Duplicate event</button>}
-        <button className="primary-button" disabled={isSaving || (!isAllDay && (!cityIsValid || !draftEvent.time)) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
+        <button className="primary-button" disabled={isSaving || (!isAllDay && !draftEvent.time) || (isOtherActivity && !draftEvent.customActivityName?.trim())} onClick={onSave} type="button">
           {isSaving ? 'Saving...' : mode === 'edit' ? 'Save changes' : 'Create event'}
         </button>
       </footer>

@@ -48,7 +48,6 @@
   }
   .overlay-popover button:hover { background: color-mix(in srgb, var(--ui-ink) 6.5%, transparent); }
   .overlay-popover button:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-accent) 82%, transparent); outline-offset: -2px; background: color-mix(in srgb, var(--ui-ink) 6.5%, transparent); }
-  .overlay-menu-label { margin: 0; padding: 8px 11px 6px; color: var(--ui-faint); font-size: .62rem; font-weight: 720; letter-spacing: .12em; text-transform: uppercase; }
   .overlay-popover button > span:not(.overlay-menu-icon) { display: grid; flex: 1; gap: 2px; min-width: 0; }
   .overlay-popover button strong { color: var(--ui-ink); font-size: .78rem; font-weight: 630; line-height: 1.2; }
   .overlay-popover button small { overflow: hidden; color: var(--ui-muted); font-size: .65rem; font-weight: 450; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }

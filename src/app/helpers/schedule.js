@@ -16,6 +16,7 @@ export function normalizeScheduleItem(item, index) {
   const customActivityName = isOtherActivity ? item.customActivityName ?? (item.title !== item.type ? item.title : '') : ''
 
   return {
+    ...item,
     allDay: isAllDay,
     id: item.id ?? `event-${Date.now()}-${index}`,
     date: /^\d{4}-\d{2}-\d{2}$/.test(item.date ?? '') ? item.date : fallbackDate,
@@ -60,13 +61,6 @@ export function getSessionFromEvent(event) {
 
 export function getCheckInEventOptions(schedule) {
   return sortScheduleEvents(schedule.filter((event) => isEventActionable(event) || isAllDayEvent(event)))
-}
-
-export function getDefaultLoadForEvent(type) {
-  if (['Game', 'Tournament', 'Conditioning'].includes(type)) return 'High'
-  if (['Recovery', 'Rest Day', 'Rest day'].includes(type)) return 'Low'
-
-  return 'Medium'
 }
 
 export function getYesterdayLoadFromSchedule(schedule) {

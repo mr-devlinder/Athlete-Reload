@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { supabase } from './supabaseClient'
-import { estimatePlannedMinutes, isAllDayEvent, isOtherActivityEvent } from '../utils/events'
+import { estimatePlannedMinutes, isAllDayEvent, isCompetition, isOtherActivityEvent } from '../utils/events'
 import { normalizePainMapScale } from '../data/bodyPainMap'
 import { fluidOuncesToMilliliters, inchesToCentimeters, milesToMeters, poundsToKilograms, yardsToMeters } from '../utils/units'
 import { normalizeDisplayPreferences } from './displayPreferences'
@@ -968,7 +968,7 @@ export async function recordRoutinePainEvent(event) {
 
 function inferActivityKind(value) {
   const text = String(value ?? '').toLowerCase()
-  if (/game|match|meet|race|competition|tournament|bout/.test(text)) return 'competition'
+  if (isCompetition({ type: text })) return 'competition'
   if (/gym|strength|lift|weight/.test(text)) return 'strength'
   if (/conditioning|interval|tempo|hills/.test(text)) return 'conditioning'
   if (/rest|recovery|mobility|flexibility/.test(text)) return 'recovery'

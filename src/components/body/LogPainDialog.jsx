@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { bodyPainAreas } from '../../data/bodyPainMap'
 import { hurtsWhenOptions, movementEffectOptions, onsetOptions, painTrendOptions } from '../../data/painOptions'
-import { GET_HELP_MESSAGE, HEAD_MESSAGE } from '../../domain/readiness/readinessScore'
+import { GET_HELP, HEAD_NOTE } from '../../domain/voice/safety'
 import { DialogShell } from '../ui/DialogShell'
 
 const questions = [
@@ -17,7 +17,7 @@ export function LogPainDialog({ areaId, onClose, onSave, severity: startSeverity
   const [details, setDetails] = useState({})
   const [notes, setNotes] = useState('')
   const [isSaving, setIsSaving] = useState(false)
-  const warning = !(severity > 0) ? '' : area === 'chest' || details.hurtsWhen === 'Breathing' ? GET_HELP_MESSAGE : area === 'head' ? HEAD_MESSAGE : ''
+  const warning = !(severity > 0) ? '' : area === 'chest' || details.hurtsWhen === 'Breathing' ? `${GET_HELP.title}. ${GET_HELP.detail}` : area === 'head' ? HEAD_NOTE : ''
 
   async function save(event) {
     event.preventDefault()

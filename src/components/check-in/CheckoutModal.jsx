@@ -1,12 +1,14 @@
+import { format } from 'date-fns'
 import { AppIcon } from '../ui/AppIcon'
 import { useEffect, useMemo, useState } from 'react'
 import { Slider } from '../ui/FormControls'
 import { bodyPainAreas, createEmptyPainMap } from '../../data/bodyPainMap'
-import { estimatePlannedMinutes } from '../../utils/events'
+import { estimatePlannedMinutes, parseEventDateTime } from '../../utils/events'
 import { DialogShell } from '../ui/DialogShell'
 import { clearDraft, loadDraft, saveDraft as saveScopedDraft } from '../../utils/draftStorage'
 import { BodyPainMap } from '../body/BodyPainMap'
 import { getCheckoutFlowState } from '../../domain/wellness/progressiveFlow'
+import { eventTitle, theEvent } from '../../domain/voice/words'
 import { getCheckoutQuestionSchema } from '../../domain/events/checkoutQuestionSchema'
 
 const painChanges = ['Improved', 'Unchanged', 'Slightly worse', 'Much worse']
@@ -76,7 +78,7 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
     <DialogShell backdropClassName="checkout-backdrop" className="event-modal checkout-modal glass-panel" onClose={onClose} showClose={false}>
         <div className="checkout-modal-surface">
           <div className="checkout-dialog-header schedule-header">
-            <div id="checkout-dialog-title"><span className="checkout-kicker">{checkout && !isEditing ? 'Planned vs actual' : 'Post-event checkout'}</span><h1>{event.title || event.type}</h1><p>{questionSchema.contextLabel} · {event.date}{event.time ? ` at ${event.time}` : ''} · about 45 seconds</p>{isEditing && <div className="checkout-flow-progress" role="status"><span><b>{flowProgress.label}</b><small>{flowProgress.current} of 4 sections complete</small></span><i aria-hidden="true"><b style={{ width: `${flowProgress.percent}%` }} /></i></div>}</div>
+            <div id="checkout-dialog-title"><span className="checkout-kicker">Check out</span><h1>{eventTitle(event)}</h1><p>{describeDay(event)}</p>{isEditing && <div className="checkout-flow-progress" role="status"><span><b>{flowProgress.label}</b><small>{flowProgress.current} of 4 done</small></span><i aria-hidden="true"><b style={{ width: `${flowProgress.percent}%` }} /></i></div>}</div>
             <button className="ghost-close" onClick={onClose} type="button">
               Close
             </button>
@@ -88,19 +90,18 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
             <div className="checkout-questionnaire modal-form">
             {saveError && <p className="form-error" role="alert">{saveError}</p>}
             <section className="checkout-step checkout-first-step">
-              <div className="checkout-step-heading"><span>START</span><div><h2>How did the event go?</h2><p>Choose the closest match. The next questions adapt to it.</p></div></div>
+              <div className="checkout-step-heading"><span>START</span><div><h2>How did {theEvent(event)} go?</h2></div></div>
               <ChoiceGrid options={participationLevels} value={draft.participation} onChange={(value) => { updateDraft('participation', value); if (value === 'Did not participate') updateDraft('actualMinutes', 0) }} />
               {draft.participation && draft.participation !== 'Did not participate' && <div className="progressive-branch checkout-effort-branch">
                 <Slider label={questionSchema.durationLabel} min={0} max={durationMax} step={5} lowLabel="0 min" highLabel={`${durationMax}+ min`} formatValue={(value) => `${value} min`} value={draft.actualMinutes} onChange={(value) => updateDraft('actualMinutes', value)} />
                 {questionSchema.showRpe && <Slider label="How hard did it feel?" min={0} max={10} lowLabel="0 · Rest" highLabel="10 · Max effort" formatValue={(value) => `${value} · ${getRpeDescription(value)}`} value={draft.difficulty} onChange={(value) => updateDraft('difficulty', value)} />}
-                {draft.actualMinutes != null && draft.difficulty != null && <div className="inline-load-result"><span>Session load</span><strong>{getSessionLoad(draft)}</strong><small>{Number(draft.actualMinutes) || 0} min × {draft.difficulty} effort</small></div>}
               </div>}
               {['Partial', 'Modified', 'Stopped early', 'Did not participate'].includes(draft.participation) && <div className="progressive-branch checkout-change-branch"><strong>What changed?</strong><ChoiceGrid compact options={completionReasons.map((value) => ({ label: value, value }))} value={draft.completionReason} onChange={(value) => updateDraft('completionReason', value)} /></div>}
             </section>
 
-            {draft.participation && draft.actualMinutes != null && <section className="checkout-step progressive-step"><div className="checkout-step-heading"><span>NOW</span><div><h2>How do you feel now?</h2><p>This becomes the starting point for your recovery plan.</p></div></div><div className="checkout-response-grid"><Slider label="Current fatigue" max={5} min={0} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={draft.postFatigue} onChange={(value) => updateDraft('postFatigue', value)} /><Slider label="Overall soreness" max={5} min={0} lowLabel="0 · None" highLabel="5 · Severe" unit=" / 5" value={draft.postSoreness} onChange={(value) => updateDraft('postSoreness', value)} /></div><div className="performance-choice" role="group" aria-label={questionSchema.performanceLabel}><span>{questionSchema.performanceLabel}</span>{questionSchema.performanceOptions.map((option) => <button aria-pressed={draft.performanceRating === option} key={option} onClick={() => updateDraft('performanceRating', option)} type="button">{option}</button>)}</div></section>}
+            {draft.participation && draft.actualMinutes != null && <section className="checkout-step progressive-step"><div className="checkout-step-heading"><span>NOW</span><div><h2>How do you feel now?</h2></div></div><div className="checkout-response-grid"><Slider label="Current fatigue" max={5} min={0} lowLabel="0 · Fresh" highLabel="5 · Exhausted" unit=" / 5" value={draft.postFatigue} onChange={(value) => updateDraft('postFatigue', value)} /><Slider label="Overall soreness" max={5} min={0} lowLabel="0 · None" highLabel="5 · Severe" unit=" / 5" value={draft.postSoreness} onChange={(value) => updateDraft('postSoreness', value)} /></div><div className="performance-choice" role="group" aria-label={questionSchema.performanceLabel}><span>{questionSchema.performanceLabel}</span>{questionSchema.performanceOptions.map((option) => <button aria-pressed={draft.performanceRating === option} key={option} onClick={() => updateDraft('performanceRating', option)} type="button">{option}</button>)}</div></section>}
 
-            {draft.performanceRating && <section className="checkout-step checkout-safety-step progressive-step"><div className="checkout-step-heading"><span>CHECK</span><div><h2>Any new or worse pain?</h2><p>Answer no and you are done with this topic.</p></div></div>
+            {draft.performanceRating && <section className="checkout-step checkout-safety-step progressive-step"><div className="checkout-step-heading"><span>CHECK</span><div><h2>Any new or worse pain?</h2></div></div>
               <div className="binary-choice"><button aria-pressed={draft.painConcern === false} onClick={() => { updateDraft('painConcern', false); updateDraft('newPain', false); updateDraft('painChange', 'Unchanged'); updateDraft('painMap', createEmptyPainMap()) }} type="button">No</button><button aria-pressed={draft.painConcern === true} onClick={() => updateDraft('painConcern', true)} type="button">Yes</button></div>
               {draft.painConcern && <div className="progressive-branch"><BodyPainMap details={draft.painDetails} value={draft.painMap} onDetailsChange={(value) => updateDraft('painDetails', value)} onChange={(value) => updateDraft('painMap', value)} />
               <div className="select-row">
@@ -117,11 +118,11 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
               </div></div>}
             </section>}
 
-            {draft.painConcern !== null && draft.painConcern !== undefined && <section className="checkout-step checkout-safety-step progressive-step"><div className="checkout-step-heading"><span>CHECK</span><div><h2>Anything unusual after the event?</h2><p>Dizziness, nausea, headache, chest pain, fainting, or unusual shortness of breath.</p></div></div><div className="binary-choice"><button aria-pressed={draft.symptomConcern === false} onClick={() => { updateDraft('symptomConcern', false); updateDraft('heatSymptoms', []) }} type="button">No</button><button aria-pressed={draft.symptomConcern === true} onClick={() => updateDraft('symptomConcern', true)} type="button">Yes</button></div>{draft.symptomConcern && <fieldset className="checkout-symptoms progressive-branch"><legend>What did you notice?</legend><CheckboxGroup options={symptomOptions} value={draft.heatSymptoms} onChange={(value) => updateDraft('heatSymptoms', value)} /></fieldset>}</section>}
+            {draft.painConcern !== null && draft.painConcern !== undefined && <section className="checkout-step checkout-safety-step progressive-step"><div className="checkout-step-heading"><span>CHECK</span><div><h2>Did you notice any of these?</h2><p>Dizziness, nausea, headache, chest pain, fainting, or unusual shortness of breath.</p></div></div><div className="binary-choice"><button aria-pressed={draft.symptomConcern === false} onClick={() => { updateDraft('symptomConcern', false); updateDraft('heatSymptoms', []) }} type="button">No</button><button aria-pressed={draft.symptomConcern === true} onClick={() => updateDraft('symptomConcern', true)} type="button">Yes</button></div>{draft.symptomConcern && <fieldset className="checkout-symptoms progressive-branch"><legend>What did you notice?</legend><CheckboxGroup options={symptomOptions} value={draft.heatSymptoms} onChange={(value) => updateDraft('heatSymptoms', value)} /></fieldset>}</section>}
 
-            {draft.symptomConcern !== null && draft.symptomConcern !== undefined && (questionSchema.showSessionContent || questionSchema.showHydration || questionSchema.showFuel) && <section className="checkout-step checkout-event-context progressive-step"><div className="checkout-step-heading"><span>{questionSchema.contextLabel.toUpperCase()}</span><div><h2>The details that matter for this event</h2><p>These appear because of the event type and planned duration.</p></div></div>{questionSchema.showSessionContent && draft.participation !== 'Did not participate' && <div className="checkout-section"><strong>What did the session include?</strong><CheckboxGroup options={relevantSessionContentOptions} value={draft.sessionContent.filter((item) => relevantSessionContentOptions.includes(item))} onChange={(value) => updateDraft('sessionContent', value)} /></div>}<div className="checkout-context-choices">{questionSchema.showHydration && <div><strong>Fluids during</strong><ChoiceGrid compact options={['None', 'Some', 'Regular access', 'Not tracked'].map((value) => ({ label: value, value }))} value={draft.hydrationDuring} onChange={(value) => updateDraft('hydrationDuring', value)} /></div>}{questionSchema.showFuel && <div><strong>Fuel during</strong><ChoiceGrid compact options={['None', 'Snack or gel', 'Meal between efforts', 'Not tracked'].map((value) => ({ label: value, value }))} value={draft.fuelDuring} onChange={(value) => updateDraft('fuelDuring', value)} /></div>}</div></section>}
+            {draft.symptomConcern !== null && draft.symptomConcern !== undefined && (questionSchema.showSessionContent || questionSchema.showHydration || questionSchema.showFuel) && <section className="checkout-step checkout-event-context progressive-step"><div className="checkout-step-heading"><div><h2>A few details</h2></div></div>{questionSchema.showSessionContent && draft.participation !== 'Did not participate' && <div className="checkout-section"><strong>What did the session include?</strong><CheckboxGroup options={relevantSessionContentOptions} value={draft.sessionContent.filter((item) => relevantSessionContentOptions.includes(item))} onChange={(value) => updateDraft('sessionContent', value)} /></div>}<div className="checkout-context-choices">{questionSchema.showHydration && <div><strong>Fluids during</strong><ChoiceGrid compact options={['None', 'Some', 'Regular access', 'Not tracked'].map((value) => ({ label: value, value }))} value={draft.hydrationDuring} onChange={(value) => updateDraft('hydrationDuring', value)} /></div>}{questionSchema.showFuel && <div><strong>Fuel during</strong><ChoiceGrid compact options={['None', 'Snack or gel', 'Meal between efforts', 'Not tracked'].map((value) => ({ label: value, value }))} value={draft.fuelDuring} onChange={(value) => updateDraft('fuelDuring', value)} /></div>}</div></section>}
 
-            <footer className="checkout-submit"><div><strong>{flowState.complete ? 'Ready for your recovery plan' : (flowState.nextPrompt ?? `${flowState.missing.length} answers remaining`)}</strong><span>{flowState.complete ? 'Your plan will use the event, check-in, workload, pain, symptoms, fuel, and hydration context.' : 'Answer the next question above to continue.'}</span></div><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={saveDraft} type="button">{isSaving ? 'Building plan…' : 'Build recovery plan'}</button></footer>
+            <footer className="checkout-submit"><div><strong>{flowState.complete ? 'All done' : `${flowState.missing.length} left`}</strong></div><button className="primary-button" disabled={isSaving || !flowState.complete} onClick={saveDraft} type="button">{isSaving ? 'Saving…' : 'Save checkout'}</button></footer>
             </div>
           )}
         </div>
@@ -129,8 +130,13 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
   )
 }
 
+function describeDay(event) {
+  const start = parseEventDateTime(event)
+  return start ? format(start, 'EEEE, MMM d, h:mm a') : event.date
+}
+
 function getCheckoutSaveError() {
-  return 'We could not save this checkout right now. Check your connection and try again.'
+  return 'That didn’t save. Check your connection and try again.'
 }
 
 function getCheckoutProgress(draft, flowState, schema) {
@@ -140,14 +146,14 @@ function getCheckoutProgress(draft, flowState, schema) {
   const contextFields = ['sessionContent', 'hydrationDuring', 'fuelDuring']
   const contextComplete = !flowState.missing.some((field) => contextFields.includes(field)) && safetyComplete
   const current = [eventComplete, responseComplete, safetyComplete, contextComplete].filter(Boolean).length
-  const label = current === 4 ? 'Ready to review' : current === 0 ? 'Event response' : current < 3 ? 'Continue your response' : 'Final event details'
+  const label = current === 4 ? 'All done' : current === 0 ? 'Not started' : current < 3 ? 'Keep going' : 'Nearly done'
   return { current, label, percent: Math.round((current / 4) * 100) }
 }
 
 function CheckoutComparison({ checkout, event, onEdit, onSeeToday }) {
   return <div className="checkout-complete-summary">
     <div className="checkout-complete-mark"><AppIcon name="check" size={22} /></div>
-    <div><span>Checkout complete</span><h2>{event.title || event.type} is closed out.</h2><p>{checkout.actualMinutes ?? 0} minutes · {checkout.participation === 'Full' ? 'Completed normally' : checkout.participation} · {checkout.difficulty ?? 0}/10 effort</p></div>
+    <div><h2>{eventTitle(event)}</h2><p>{checkout.actualMinutes ?? 0} minutes · {checkout.participation === 'Full' ? 'Completed normally' : checkout.participation} · {checkout.difficulty ?? 0}/10 effort</p></div>
     <div className="checkout-complete-actions"><button className="primary-button" onClick={onSeeToday} type="button">See what’s next</button><button className="secondary-button" onClick={onEdit} type="button">Edit checkout</button></div>
   </div>
 }
@@ -244,10 +250,6 @@ function getSessionContentOptions(event) {
   if (/game|match|meet|tournament|bout|round/.test(eventName)) return ['Technical work', 'Tactical work', 'Scrimmage', 'Sprinting', 'Endurance', 'Plyometrics']
   if (/practice|training|workout|session/.test(eventName)) return ['Technical work', 'Tactical work', 'Scrimmage', 'Sprinting', 'Endurance', 'Strength', 'Plyometrics', 'Recovery']
   return sessionContentOptions
-}
-
-function getSessionLoad(draft) {
-  return Math.round((Number(draft.actualMinutes) || 0) * (Number(draft.difficulty) || 0))
 }
 
 function getRpeDescription(value) {

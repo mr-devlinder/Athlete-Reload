@@ -44,10 +44,11 @@
 .trend-patterns li { border-top: 1px solid var(--ui-line); padding: 14px 0; font-weight: 550; line-height: 1.45; }
 .trend-patterns li:last-child { padding-bottom: 0; }
 .trend-patterns ul { margin-top: 14px; }
-.trend-patterns small { display: block; }
+.trend-patterns small, .trend-patterns li b { display: block; }
+.trend-patterns li b { color: var(--ui-accent); font-size: .78rem; font-weight: 600; }
 
 .history-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
-.history-filter { position: relative; flex: 1 1 84px; }
+.history-filter { position: relative; flex: 1 1 120px; }
 .history-filter select { width: 100%; min-height: 44px; overflow: hidden; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 28px 0 12px; appearance: none; background: none; font-size: .88rem; font-weight: 550; text-overflow: ellipsis; cursor: pointer; }
 .history-filter.active select { border-color: var(--ui-ink); }
 .history-filter .app-icon { position: absolute; top: 14px; right: 12px; pointer-events: none; }
@@ -62,7 +63,6 @@
 
 @media (max-width: 900px) { .trend-cards { grid-template-columns: minmax(0, 1fr); } }
 
-.recovery-plan-record-modal,
 .recovery-history-modal {
   width: min(860px, calc(100vw - 32px));
   max-height: min(88vh, 900px);
@@ -74,23 +74,10 @@
   background: var(--ui-surface);
 }
 
-.history-recovery-plan-sections {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.history-recovery-plan-sections .history-detail-section {
-  margin: 0;
-}
-
 @media (max-width: 700px) {
 
-  .history-recovery-plan-sections {
-    grid-template-columns: 1fr;
-  }
+  
 
-  .recovery-plan-record-modal,
   .recovery-history-modal {
     width: min(100% - 16px, 860px);
     max-height: calc(100dvh - 16px);

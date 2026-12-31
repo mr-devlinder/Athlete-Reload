@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { getAthleteInsights } from '../../domain/insights'
 import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
-import { getCheckInPreparationContext } from '../../utils/eventFuelContext'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn, normalizeCheckInScales } from '../helpers/checkIn'
 import { getReadinessContext } from '../helpers/readiness'
@@ -24,7 +23,6 @@ export function useDerivedState(state) {
     dailyWellness,
     history,
     isEditingToday,
-    nutritionHistory,
     painIssues,
     painReports,
     recoveryCompletions,
@@ -112,16 +110,6 @@ export function useDerivedState(state) {
     }
   }, [athleteProfile, dailyWellness?.hydrationMl, dailyWellness?.nutritionEntries, schedule, todayIso])
 
-  const eventPreparationContext = useMemo(() => getCheckInPreparationContext({
-    checkInTime: new Date(),
-    checkouts,
-    dailyWellness,
-    event: selectedCheckInEvent,
-    nutritionContext,
-    nutritionHistory,
-    schedule,
-  }), [checkouts, dailyWellness, nutritionContext, nutritionHistory, schedule, selectedCheckInEvent])
-
   const localRecommendation = useMemo(
     () => getRecommendation(scheduleDrivenCheckIn, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso })),
     [athleteProfile, checkouts, dailyWellness, history, painIssues, painReports, recoveryCompletions, schedule, scheduleDrivenCheckIn, selectedCheckInEvent, todayIso],
@@ -202,8 +190,8 @@ export function useDerivedState(state) {
   )
 
   const trendInsights = useMemo(
-    () => getAthleteInsights({ history, checkouts, painReports, recoveryCompletions }),
-    [checkouts, history, painReports, recoveryCompletions],
+    () => getAthleteInsights({ history, checkouts, painReports, today: todayIso }),
+    [checkouts, history, painReports, todayIso],
   )
 
   return {
@@ -216,7 +204,6 @@ export function useDerivedState(state) {
     selectedCheckInEvent,
     scheduleDrivenCheckIn,
     nutritionContext,
-    eventPreparationContext,
     localRecommendation,
     recommendation,
     currentEntry,

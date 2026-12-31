@@ -301,14 +301,14 @@ function formatRoutineName(type, targetSeconds) {
 
 function formatRoutineGoal(type) {
   const goals = {
-    session_recovery: 'Reduce post-session stiffness with gentle movement for the areas used today.',
-    full_body: 'Move comfortably through the ankles, hips, trunk, and shoulders.',
-    lower_body: 'Improve comfortable ankle, hip, and lower-body range of motion.',
-    upper_body: 'Improve comfortable upper-back, shoulder, and arm movement.',
-    flexibility: 'Use controlled holds to maintain comfortable range without forcing end positions.',
-    warm_up: 'Build from active mobility into coordinated, sport-ready movement without fatigue.',
-    light_recovery: 'Use very low-demand movement to reduce stiffness without turning recovery into a workout.',
-    custom_mobility: 'Build a focused mobility sequence around the selected body areas.',
+    session_recovery: 'Loosen up what you used today.',
+    full_body: 'Get your ankles, hips, back and shoulders moving.',
+    lower_body: 'Move better through your hips, knees and ankles.',
+    upper_body: 'Move better through your upper back and shoulders.',
+    flexibility: 'Hold each stretch long enough to get looser.',
+    warm_up: 'Get warm and ready to go without tiring yourself out.',
+    light_recovery: 'Easy movement to shake off stiffness.',
+    custom_mobility: 'Work on the areas you picked.',
   }
   return goals[type] ?? goals.full_body
 }

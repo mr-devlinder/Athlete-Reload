@@ -1,4 +1,5 @@
-import { isEventActionable, parseEventDateTime } from '../../utils/events'
+import { isCompetition, isEventActionable, parseEventDateTime } from '../../utils/events'
+import { theEvent } from '../voice/words'
 import { turnaround as config } from './weights'
 
 const HOUR = 3_600_000
@@ -20,9 +21,9 @@ export function getTurnaround(event, schedule = [], checkouts = []) {
   if (!previous) return ''
 
   const hours = Math.max(0, (start - previous.end) / HOUR)
-  const hard = previous.item.type === 'Game' || previous.item.load === 'High' || Number(previous.checkout?.difficulty) >= config.hardEffort
+  const hard = isCompetition(previous.item) || previous.item.load === 'High' || Number(previous.checkout?.difficulty) >= config.hardEffort
   if (hours >= (hard ? config.afterHardHours : config.shortHours)) return ''
 
-  const gap = hours < 1 ? 'right after' : `${Math.round(hours)} ${Math.round(hours) === 1 ? 'hour' : 'hours'} after`
-  return `Short turnaround: ${gap} ${previous.item.title || previous.item.type}`
+  const rounded = Math.round(hours)
+  return hours < 1 ? `Right after ${theEvent(previous.item)}` : `Only ${rounded} ${rounded === 1 ? 'hour' : 'hours'} after ${theEvent(previous.item)}`
 }

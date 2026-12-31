@@ -19,8 +19,8 @@ describe('the chain', () => {
     expect(before.plan.label).toBe('Ready')
     expect(evening.plan.score).toBeLessThan(before.plan.score - 20)
     expect(evening.plan.label).not.toBe('Ready')
-    expect(evening.change).toBe(`League match took this from ${before.plan.score} to ${evening.plan.score}`)
-    expect(evening.turnaround).toBe('Short turnaround: 7 hours after League match')
+    expect(evening.change).toBe(`This morning’s game took ${before.plan.score - evening.plan.score} points off`)
+    expect(evening.turnaround).toBe('Only 7 hours after your game')
     expect(readinessLine(evening)).toMatch(/so far$/)
     expect(changed.has('match')).toBe(false)
     expect(changed.get('tomorrow').plan.score).toBeLessThan(100)
@@ -36,7 +36,7 @@ describe('the chain', () => {
   it('carries recent pain to the next day until it clears', () => {
     const report = { bodyPart: 'Knee', side: 'left', severity: 5, date: today }
     const only = { ...data, history: [], painReports: [report] }
-    expect(getEventChain(only, after).get('tomorrow').plan.reasons.map((reason) => reason.label)).toContain('left knee pain')
+    expect(getEventChain(only, after).get('tomorrow').plan.reasons.map((reason) => reason.label)).toContain('Left knee pain')
     expect(getEventChain({ ...only, painReports: [report, { ...report, severity: 0, date: '2026-03-15' }] }, after).get('tomorrow').plan).toBeUndefined()
   })
 

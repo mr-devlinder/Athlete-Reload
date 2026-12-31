@@ -11,7 +11,7 @@ export function TrendsView({ checkouts = [], history = [], nutritionHistory = []
     () => getTrends({ checkouts, history, nutritionHistory, painReports, period, schedule, today: todayIso, weekStartsOn }),
     [checkouts, history, nutritionHistory, painReports, period, schedule, todayIso, weekStartsOn],
   )
-  const patterns = useMemo(() => getAthleteInsights({ checkouts, history, painReports, recoveryCompletions }), [checkouts, history, painReports, recoveryCompletions])
+  const patterns = useMemo(() => getAthleteInsights({ checkouts, history, painReports, today: todayIso }), [checkouts, history, painReports, todayIso])
 
   return (
     <DestinationCanvas
@@ -29,8 +29,8 @@ export function TrendsView({ checkouts = [], history = [], nutritionHistory = []
           <section aria-labelledby="trend-patterns" className="card trend-patterns">
             <h2 id="trend-patterns">Patterns</h2>
             {patterns.length === 0
-              ? <p className="empty-note">None yet. These need a few weeks of check-ins and checkouts.</p>
-              : <ul>{patterns.map((pattern) => <li key={pattern.id}>{pattern.headline}<small>{pattern.basis}</small></li>)}</ul>}
+              ? <p className="empty-note">Nothing has kept coming up in the last 4 weeks.</p>
+              : <ul>{patterns.map((pattern) => <li key={pattern.id}><b>{pattern.kind}</b>{pattern.headline}<small>{pattern.basis}</small></li>)}</ul>}
           </section>
           <TrendHistory checkouts={checkouts} history={history} onClear={onClear} onDeleteEntry={onDeleteEntry} recoveryCompletions={recoveryCompletions} recoveryPlans={recoveryPlans} savedRoutines={savedRoutines} schedule={schedule} today={todayIso} />
         </div>
