@@ -21,7 +21,7 @@ const sessionContentOptions = ['Technical work', 'Tactical work', 'Scrimmage', '
 const symptomOptions = ['Dizziness', 'Nausea', 'Headache', 'Unusual shortness of breath', 'Chest pain', 'Fainted']
 const completionReasons = ['Pain or symptoms', 'Fatigue', 'Coach decision', 'Schedule or time', 'Equipment or environment', 'Other']
 
-export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, preCheckInPainReports, onClose, onOpenRecovery, onSave }) {
+export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, preCheckInPainReports, onClose, onSave, onSeeToday }) {
   const draftIdentity = useMemo(() => ({ accountId: 'active-session', feature: 'checkout', scope: event.id }), [event.id])
   const [isEditing, setIsEditing] = useState(!checkout)
   const [isSaving, setIsSaving] = useState(false)
@@ -83,7 +83,7 @@ export function CheckoutModal({ athleteProfile, checkout, event, preCheckIn, pre
           </div>
 
           {checkout && !isEditing ? (
-            <CheckoutComparison checkout={checkout} event={event} onEdit={() => setIsEditing(true)} onOpenRecovery={onOpenRecovery} />
+            <CheckoutComparison checkout={checkout} event={event} onEdit={() => setIsEditing(true)} onSeeToday={onSeeToday} />
           ) : (
             <div className="checkout-questionnaire modal-form">
             {saveError && <p className="form-error" role="alert">{saveError}</p>}
@@ -144,11 +144,11 @@ function getCheckoutProgress(draft, flowState, schema) {
   return { current, label, percent: Math.round((current / 4) * 100) }
 }
 
-function CheckoutComparison({ checkout, event, onEdit, onOpenRecovery }) {
+function CheckoutComparison({ checkout, event, onEdit, onSeeToday }) {
   return <div className="checkout-complete-summary">
     <div className="checkout-complete-mark"><AppIcon name="check" size={22} /></div>
     <div><span>Checkout complete</span><h2>{event.title || event.type} is closed out.</h2><p>{checkout.actualMinutes ?? 0} minutes · {checkout.participation === 'Full' ? 'Completed normally' : checkout.participation} · {checkout.difficulty ?? 0}/10 effort</p></div>
-    <div className="checkout-complete-actions"><button className="primary-button" onClick={onOpenRecovery} type="button">Open Recovery</button><button className="secondary-button" onClick={onEdit} type="button">Edit checkout</button></div>
+    <div className="checkout-complete-actions"><button className="primary-button" onClick={onSeeToday} type="button">See what’s next</button><button className="secondary-button" onClick={onEdit} type="button">Edit checkout</button></div>
   </div>
 }
 

@@ -1,11 +1,14 @@
+import { bodyPainAreas, getPainReportsFromMap } from '../../data/bodyPainMap'
 import { transitionPainIssue } from '../../domain/painLifecycle'
 import {
   clearCheckIns,
   clearPainReports,
   clearTrainingCheckouts,
   createPainIssue,
+  createPainReports,
   createShareAuditLog,
   deleteHistoryEntryComplete,
+  deletePainReport,
   deleteRecoveryPlan,
   deleteRecoveryRoutineCompletion,
   deleteShareAuditLog,
@@ -28,6 +31,7 @@ export function createHealthActions(ctx) {
     setNutritionHistory,
     setPainIssues,
     setPainReports,
+    setPersistenceNotice,
     setRecoveryCompletions,
     setRecoveryPlans,
     setSavedRoutines,
@@ -57,6 +61,46 @@ export function createHealthActions(ctx) {
       setDataStatus('synced')
     } catch (error) {
       console.error(error)
+      setDataStatus('error')
+    }
+  }
+
+  // Pain logged on the Body tab. A severity of 0 means it is gone today.
+  async function logPain({ areaId, details = {}, notes = '', severity }) {
+    const area = bodyPainAreas.find((item) => item.id === areaId)
+    if (!area) return false
+    const source = { date: todayIso, notes, painDetails: { [areaId]: details }, sourceId: null, sourceType: 'manual' }
+    const [report] = Number(severity) > 0
+      ? getPainReportsFromMap({ [areaId]: Number(severity) }, source)
+      : [{ ...source, bodyPart: area.label, severity: 0, side: area.side }]
+
+    if (!isSupabaseSession) {
+      setPainReports((current) => [{ ...report, createdAt: new Date().toISOString(), id: `pain-log-${Date.now()}` }, ...current])
+      return true
+    }
+    try {
+      const [saved] = await createPainReports([report])
+      setPainReports((current) => [saved, ...current])
+      setDataStatus('synced')
+      return true
+    } catch (error) {
+      console.error(error)
+      setDataStatus('error')
+      setPersistenceNotice('We couldn’t save that. Check your connection and try again.')
+      return false
+    }
+  }
+
+  async function removePainLog(id) {
+    const removed = painReports.find((report) => report.id === id && report.sourceType === 'manual')
+    if (!removed) return
+    setPainReports((current) => current.filter((report) => report.id !== id))
+    if (!isSupabaseSession) return
+    try {
+      await deletePainReport(id)
+    } catch (error) {
+      console.error(error)
+      setPainReports((current) => [removed, ...current])
       setDataStatus('error')
     }
   }
@@ -277,6 +321,8 @@ export function createHealthActions(ctx) {
 
   return {
     saveDailyWellness,
+    logPain,
+    removePainLog,
     savePainIssue,
     recordPainIssueShare,
     removeShareAuditLog,

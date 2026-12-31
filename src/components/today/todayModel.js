@@ -167,7 +167,7 @@ export function getRelevantCheckIn(history, event, now) {
   return history.filter((entry) => entry.date === todayIso && entry.checkInType !== 'post_event').sort((first, second) => String(second.createdAt ?? '').localeCompare(String(first.createdAt ?? '')))[0] ?? null
 }
 
-export function getPrimaryHomeAction({ dailyRecommendation, dueCheckout, checkInReminder, latestRecoveryPlan, nextEvent, onGoCheckIn, onOpenCheckout, onViewRecovery, recoveryPriorities, todayCheckIn }) {
+export function getPrimaryHomeAction({ dailyRecommendation, dueCheckout, checkInReminder, nextEvent, onGoCheckIn, onOpenCheckout, todayCheckIn }) {
   if (dueCheckout) return { label: 'Complete checkout', detail: `Capture how ${getEventName(dueCheckout)} actually felt so Recovery responds to the completed session.`, onClick: () => onOpenCheckout(dueCheckout) }
   if (checkInReminder) return { label: 'Complete check-in', detail: `Build a current plan for ${getEventName(checkInReminder)} from sleep, fatigue, soreness, stress, illness, and pain.`, onClick: () => onGoCheckIn(checkInReminder) }
   if (todayCheckIn && dailyRecommendation) {
@@ -178,7 +178,6 @@ export function getPrimaryHomeAction({ dailyRecommendation, dueCheckout, checkIn
       onClick: undefined,
     }
   }
-  if (latestRecoveryPlan) return { label: latestRecoveryPlan.label ?? 'Continue recovery plan', detail: normalizeRecommendationItem(recoveryPriorities[0]) ?? latestRecoveryPlan.action ?? latestRecoveryPlan.summary, onClick: onViewRecovery }
   if (nextEvent) return { label: `Prepare for ${getEventName(nextEvent)}`, detail: 'Check-in opens closer to the event so guidance reflects your current state.', onClick: undefined }
   return { label: 'Plan what comes next', detail: 'Add the next event to connect preparation, checkout, recovery, nutrition, and trends.', onClick: undefined }
 }

@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
-import Body from 'react-muscle-highlighter'
 import { bodyPainAreas, createEmptyPainMap } from '../../data/bodyPainMap'
-
-// Same hue, stronger as pain rises.
-const severityColors = ['35%', '65%', '100%'].map((amount) => `color-mix(in srgb, var(--ui-danger) ${amount}, var(--ui-surface-soft))`)
+import { affectedMovementOptions, hurtsWhenOptions, injuryTypeOptions, movementEffectOptions, onsetOptions, painTrendOptions, painTypeOptions } from '../../data/painOptions'
+import { BodyFigure } from './BodyFigure'
 
 export function BodyPainMap({
   affectedMovement,
@@ -45,38 +43,8 @@ export function BodyPainMap({
     setActiveIndex((current) => Math.max(0, current - 1))
   }
 
-  function getBodyData(view) {
-    return bodyPainAreas
-      .filter((area) => area.view === view)
-      .map((area) => {
-        const severity = Number(painMap[area.id] ?? 0)
-        const isActive = area.id === activeArea.id
-
-        if (!isActive && severity <= 0) return null
-
-        return {
-          slug: area.slug,
-          side: area.side === 'center' ? undefined : area.side,
-          styles: {
-            fill: isActive ? 'var(--ui-accent)' : getSeverityColor(severity),
-            stroke: isActive ? 'var(--ui-ink)' : 'var(--ui-danger)',
-            strokeWidth: isActive ? 2 : 1,
-          },
-        }
-      })
-      .filter(Boolean)
-  }
-
-  function selectBodyPart(part, side, view) {
-    const nextIndex = bodyPainAreas.findIndex((area) =>
-      area.view === view &&
-      area.slug === part.slug &&
-      (area.side === 'center' || area.side === side),
-    )
-
-    if (nextIndex >= 0) {
-      setActiveIndex(nextIndex)
-    }
+  function selectArea(id) {
+    setActiveIndex(bodyPainAreas.findIndex((area) => area.id === id))
   }
 
   return (
@@ -92,36 +60,12 @@ export function BodyPainMap({
       <div className="body-map-layout">
         <div className={`body-turn-stage ${activeArea.view}`}>
           <div className="body-turner">
-            <div className="body-model-face body-model-front" aria-hidden={activeArea.view !== 'front'}>
-              <span>Front</span>
-              <Body
-                border="var(--ui-line-strong)"
-                colors={severityColors}
-                data={getBodyData('front')}
-                defaultFill="var(--ui-surface-soft)"
-                defaultStroke="var(--ui-line-strong)"
-                defaultStrokeWidth={1}
-                gender="male"
-                onBodyPartPress={(part, side) => selectBodyPart(part, side, 'front')}
-                scale={1.16}
-                side="front"
-              />
-            </div>
-            <div className="body-model-face body-model-back" aria-hidden={activeArea.view !== 'back'}>
-              <span>Back</span>
-              <Body
-                border="var(--ui-line-strong)"
-                colors={severityColors}
-                data={getBodyData('back')}
-                defaultFill="var(--ui-surface-soft)"
-                defaultStroke="var(--ui-line-strong)"
-                defaultStrokeWidth={1}
-                gender="male"
-                onBodyPartPress={(part, side) => selectBodyPart(part, side, 'back')}
-                scale={1.16}
-                side="back"
-              />
-            </div>
+            {['front', 'back'].map((view) => (
+              <div className={`body-model-face body-model-${view}`} aria-hidden={activeArea.view !== view} key={view}>
+                <span>{view === 'front' ? 'Front' : 'Back'}</span>
+                <BodyFigure activeId={activeArea.id} onSelect={selectArea} scale={1.16} severities={painMap} view={view} />
+              </div>
+            ))}
           </div>
         </div>
 
@@ -219,88 +163,4 @@ function PainDetailSelect({ label, onChange, options, value }) {
       )}
     </label>
   )
-}
-
-const injuryTypeOptions = [
-  'Muscle strain',
-  'Ligament sprain',
-  'Tendon irritation',
-  'Joint irritation',
-  'Impact bruise',
-  'Overuse soreness',
-  'Cramp',
-  'Bone stress',
-  'Cut / scrape',
-  'Blister',
-  'Swelling',
-  'Concussion concern',
-  'Unknown',
-]
-
-const painTypeOptions = [
-  'Tight / pulling',
-  'Dull ache',
-  'Sharp / stabbing',
-  'Burning',
-  'Throbbing',
-  'Pinching',
-  'Pressure',
-  'Cramping',
-  'Shooting',
-  'Tingling',
-  'Swelling',
-  'Instability',
-  'Numbness',
-  'Headache / dizziness',
-]
-
-const hurtsWhenOptions = [
-  'At rest',
-  'Walking',
-  'Jogging',
-  'Sprinting',
-  'Acceleration',
-  'Deceleration',
-  'Cutting',
-  'Jumping',
-  'Landing',
-  'Kicking',
-  'Throwing',
-  'Lifting',
-  'Squatting',
-  'Twisting',
-  'Contact',
-  'Headers',
-  'Stretching',
-  'Bending',
-  'Breathing',
-  'After activity',
-]
-
-const painTrendOptions = ['New', 'Improving', 'Unchanged', 'Worsening']
-
-const onsetOptions = ['Today', 'In the past few days', 'Ongoing']
-
-const movementEffectOptions = [
-  'No effect',
-  'Noticeable, but I can move',
-  'Limits how I move',
-  'I cannot perform the movement',
-]
-
-const affectedMovementOptions = [
-  'None',
-  'Running',
-  'Jumping',
-  'Cutting',
-  'Kicking',
-  'Throwing',
-  'Other sport movement',
-]
-
-function getSeverityColor(severity) {
-  if (severity >= 7) return severityColors[2]
-  if (severity >= 4) return severityColors[1]
-
-  return severityColors[0]
 }

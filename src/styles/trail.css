@@ -1,0 +1,20 @@
+/* The pain trail, drawn the same on Body and Trends. */
+.trail-strip { display: flex; gap: 3px; }
+.trail-strip .trail-day { height: 22px; flex: 1 1 0; }
+.trail-day { box-sizing: border-box; border: 1px solid transparent; border-radius: 5px; background: var(--pain-0); }
+.trail-day[data-level='1'] { background: var(--pain-1); }
+.trail-day[data-level='2'] { background: var(--pain-2); }
+.trail-day[data-level='3'] { background: var(--pain-3); }
+.trail-day[data-level='4'] { background: var(--pain-4); }
+.trail-day.unlogged { border-color: var(--ui-line-strong); background: none; }
+.trail-day.today { border-color: var(--ui-ink); }
+
+.chart-key { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ui-muted); font-size: .8rem; }
+.chart-key span { display: inline-flex; align-items: center; gap: 5px; }
+.chart-key i { width: 11px; height: 11px; border-radius: 3px; }
+.chart-key .match-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-accent); }
+
+.segmented { display: flex; border-radius: 999px; padding: 3px; background: var(--ui-surface-soft); }
+.segmented button { min-height: 44px; flex: 1 1 auto; border: 0; border-radius: 999px; padding: 0 14px; background: none; color: var(--ui-ink-soft); font-size: .86rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--ui-surface-raised); color: var(--ui-ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--ui-shadow-color) 16%, transparent); }
+@media (max-width: 420px) { .segmented button { padding: 0 11px; } }

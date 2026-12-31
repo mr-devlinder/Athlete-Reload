@@ -53,16 +53,16 @@ export function DecisionHeader({ context, onClose }) {
   </header>
 }
 
-export function CheckoutSavedModal({ context, onClose, onOpenRecovery }) {
+export function CheckoutSavedModal({ context, onClose }) {
   const eventName = formatTitle(context.session || 'Completed event')
   return <Dialog className="checkout-ai-overlay" label="Checkout saved" onClose={onClose} open showClose={false}>
     <section className="checkout-ai-modal">
       <button aria-label="Close checkout result" className="checkout-ai-close" onClick={onClose} type="button">Close</button>
       <div className="checkout-ai-mark"><AppIcon name="recovery" size={24} /></div>
       <span>Checkout saved</span>
-      <h2 id="checkout-ai-title">Your recovery plan is ready.</h2>
-      <p>{eventName} has been saved to History. Open Recovery to see your complete plan and next actions.</p>
-      <button className="primary-button checkout-ai-recovery-button" onClick={onOpenRecovery} type="button"><AppIcon name="recovery" size={18} />Go to Recovery</button>
+      <h2 id="checkout-ai-title">Your day is updated.</h2>
+      <p>{eventName} is saved. Today now shows what to do next.</p>
+      <button className="primary-button checkout-ai-recovery-button" onClick={onClose} type="button">See what’s next</button>
     </section>
   </Dialog>
 }

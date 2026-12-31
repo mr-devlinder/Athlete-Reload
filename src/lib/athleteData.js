@@ -1609,6 +1609,11 @@ export async function createPainReports(reports) {
   return data.map(fromPainReportRow)
 }
 
+export async function deletePainReport(id) {
+  const { error } = await supabase.from('pain_reports').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function deletePainReportsForSource(sourceType, sourceId) {
   if (!sourceId) return
 

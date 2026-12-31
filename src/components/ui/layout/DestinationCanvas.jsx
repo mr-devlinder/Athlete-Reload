@@ -4,7 +4,7 @@ import { motionPresets, motionTiming } from '../../../lib/motionPresets'
 
 const storagePrefix = 'athlete-reload:destination:'
 
-export function DestinationCanvas({ children, id, title }) {
+export function DestinationCanvas({ action, children, id, title }) {
   const scrollSaveTimer = useRef(null)
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function DestinationCanvas({ children, id, title }) {
 
   return (
     <div className={`destination-canvas destination-canvas--${id}`} data-destination={id}>
-      <h1 className="page-title">{title}</h1>
+      <div className="page-head"><h1 className="page-title">{title}</h1>{action}</div>
       <div className="destination-canvas__sections">{children}</div>
     </div>
   )

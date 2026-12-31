@@ -35,7 +35,6 @@ function TodayScreen({ app }) {
       onOpenCheckout={app.openCheckout}
       onOpenSchedule={() => app.setActiveView('Schedule')}
       onSaveWellness={app.saveDailyWellness}
-      onViewRecovery={() => app.setActiveView('Body')}
     />
   )
 }
@@ -76,19 +75,20 @@ function BodyScreen({ app }) {
   return (
     <BodyView
       checkouts={app.checkouts}
-      generatedPlan={app.generatedRecoveryPlan}
       generatedRoutine={app.generatedMobilityRoutine}
-      generationStatus={app.recoveryPlanStatus}
+      history={app.history}
       mobilityGenerationStatus={app.mobilityRoutineStatus}
       painIssues={app.painIssues}
       painReports={app.painReports}
       recentCompletion={app.completedMobilityRoutines[0] ?? null}
-      recoveryPlans={app.recoveryPlans}
       savedRoutines={app.savedRoutines}
       schedule={app.schedule}
+      todayIso={app.todayIso}
+      weekStartsOn={app.displayPreferences.weekStartsOn}
       onCompleteRoutine={app.completeMobilityRoutine}
       onGenerateMobilityRoutine={app.generateMobilityRoutine}
-      onGenerateRecoveryPlan={app.generateRecoveryPlan}
+      onLogPain={app.logPain}
+      onRemovePainLog={app.removePainLog}
       onReportRoutinePain={app.reportRoutinePain}
       onSavePainIssue={app.savePainIssue}
       onSaveRoutine={app.saveMobilityRoutine}
@@ -103,11 +103,13 @@ function TrendsScreen({ app }) {
     <TrendsView
       checkouts={app.checkouts}
       history={app.history}
+      nutritionHistory={app.nutritionHistory}
       painReports={app.painReports}
       recoveryCompletions={app.completedMobilityRoutines}
       recoveryPlans={app.recoveryPlans}
       savedRoutines={app.savedRoutines}
       schedule={app.schedule}
+      todayIso={app.todayIso}
       weekStartsOn={app.displayPreferences.weekStartsOn}
       onClear={app.clearHistory}
       onDeleteEntry={app.deleteHistoryEntry}
