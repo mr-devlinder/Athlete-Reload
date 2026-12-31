@@ -143,8 +143,8 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
   const hydrationMoments = Number(dailyWellness?.hydrationMl) > 0 && dailyWellness?.date === todayIso ? [{
     id: 'home-hydration',
     kind: 'hydration',
-    sortValue: 8 * 60 + 1,
-    timeLabel: 'Today',
+    sortValue: latestTimeValue((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 8 * 60 + 1),
+    timeLabel: getLatestTimeLabel((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 'Today'),
     title: `${formatHydration(dailyWellness.hydrationMl, unitSystem)} hydration logged`,
     status: '',
   }] : []

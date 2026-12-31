@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
+import { changeWaterLog } from '../../domain/nutrition/waterLog'
 import { buildDailyFuelingContext } from '../../domain/nutrition/dailyFuelingContext'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters, formatHydration } from '../../utils/units'
@@ -46,7 +47,7 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
 
   function changeWater(amount) {
     const amountMl = unitSystem === 'metric' ? amount : fluidOuncesToMilliliters(amount)
-    save({ hydrationMl: Math.max(0, Number(wellness.hydrationMl ?? 0) + amountMl) })
+    save(changeWaterLog(wellness, amountMl, selectedDate === today ? new Date().toISOString() : null))
   }
 
   function removeFood(id) {
@@ -89,6 +90,12 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
               {quickWaterAmounts.map((amount) => <button aria-label={`Add ${amount} ${waterUnit}`} key={amount} onClick={() => changeWater(amount)} type="button">+{amount} {waterUnit}</button>)}
               <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button"><AppIcon name="plus" size={17} /></button>
             </div>
+            {!!wellness.mealTiming?.waterEntries?.length && <details className="food-timing">
+              <summary>Water log<AppIcon name="chevron" size={18} /></summary>
+              <ol>{wellness.mealTiming.waterEntries.map(({ amountMl, loggedAt }, index) =>
+                <li key={index}><time>{loggedAt ? format(new Date(loggedAt), 'h:mm a') : 'Untimed'}</time>{formatHydration(amountMl, unitSystem)}</li>
+              )}</ol>
+            </details>}
           </section>
 
           <details className="card food-timing" open={fuelingContext.eventCount > 0 || undefined}>
