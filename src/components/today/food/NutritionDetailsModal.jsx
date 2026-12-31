@@ -1,5 +1,5 @@
 import { formatHydration } from '../../../utils/units'
-import { FuelingTimeline } from '../../charts/AthleteDataArt'
+import { FuelingTimeline } from './FuelingTimeline'
 import { SectionHeading } from '../../ui/SectionHeading'
 
 export function NutritionDetailsModal({ entries, hydrationMl, onClose, targets, totals, unitSystem }) {

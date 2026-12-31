@@ -1,6 +1,5 @@
-import { bodyPainAreas, normalizePainMapScale } from '../../data/bodyPainMap'
-import { getCheckoutRecommendation } from '../../domain/checkoutRecommendation'
-import { addWrittenGuidance } from '../../domain/recommendation/writtenGuidance'
+import { bodyPainAreas } from '../../data/bodyPainMap'
+import { getPainTrails, getSoreAreaIds } from '../../domain/painTrail'
 import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from '../../domain/recovery/recoveryPlanIdentity'
 import { buildDeterministicMobilityRoutine, normalizeRoutineType } from '../../domain/recovery/routineBuilder'
 import {
@@ -12,30 +11,25 @@ import {
 } from '../../repositories'
 import { normalizePainAreaName } from '../helpers/checkIn'
 import { getLatestRecord, hasRecoveryPlan, withoutNotes } from '../helpers/records'
-import { getNextScheduledEvent } from '../helpers/schedule'
 
 export function createRecoveryActions(ctx) {
   const {
     checkouts,
     completedMobilityRoutines,
     dailyWellness,
-    generatedRecoveryCheckoutIdsRef,
     history,
     isSupabaseSession,
-    nextEvent,
     nutritionContext,
+    painReports,
     recoveryPlans,
     savedRoutines,
-    schedule,
     setDataStatus,
     setGeneratedMobilityRoutine,
-    setGeneratedRecoveryPlan,
     setGuidanceNotice,
     setMobilityRoutineStatus,
     setPainReports,
     setRecoveryCompletions,
     setRecoveryPlans,
-    setRecoveryPlanStatus,
     setSavedRoutines,
     todayIso,
   } = ctx
@@ -78,45 +72,20 @@ export function createRecoveryActions(ctx) {
     return saved
   }
 
+  // Saved with the checkout and kept in History.
   async function ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent) {
     if (!recommendation || !checkout?.id) return null
-    generatedRecoveryCheckoutIdsRef.current.add(checkout.id)
     const existing = findRecoveryPlanForCheckout(recoveryPlans, checkout.id)
-    if (hasRecoveryPlan(existing?.plan)) {
-      setGeneratedRecoveryPlan({ ...existing.plan, generatedAt: existing.generatedAt ?? existing.refreshedAt, recordType: 'recovery_plan', sourceCheckoutId: checkout.id })
-      setRecoveryPlanStatus('saved')
-      return existing
-    }
-
-    const recoveryPlan = createCheckoutRecoveryPlan(recommendation, checkout)
-    setGeneratedRecoveryPlan(recoveryPlan)
-    setRecoveryPlanStatus('ready')
+    if (hasRecoveryPlan(existing?.plan)) return existing
     try {
-      return await ctx.persistLivingRecoveryPlan(recoveryPlan, checkout, completedEvent, upcomingEvent, {
+      return await ctx.persistLivingRecoveryPlan(createCheckoutRecoveryPlan(recommendation, checkout), checkout, completedEvent, upcomingEvent, {
         fueling: 'pending', hydration: 'pending', sleep: 'pending',
       })
     } catch (error) {
-      console.warn('Unable to persist the checkout recovery plan.', error)
-      setGeneratedRecoveryPlan(null)
-      setRecoveryPlanStatus('error')
-      setGuidanceNotice('Your checkout is saved, but the recovery plan could not be saved right now. Please try building it again in a moment.')
+      console.warn('Unable to save the recovery plan for this checkout.', error)
+      setGuidanceNotice('Your checkout is saved, but its recovery plan could not be added to your history.')
       return null
     }
-  }
-
-  async function generateRecoveryPlan() {
-    const checkout = getLatestRecord(checkouts)
-    if (!checkout) {
-      setRecoveryPlanStatus('error')
-      return null
-    }
-    const completedEvent = schedule.find((event) => event.id === checkout.eventId) ?? null
-    const upcomingEvent = completedEvent ? getNextScheduledEvent(schedule, completedEvent) : nextEvent
-    const recommendation = addWrittenGuidance(
-      getCheckoutRecommendation(checkout, completedEvent ?? {}, upcomingEvent),
-      { requestType: 'recovery_plan' },
-    )
-    return ctx.ensureCheckoutRecoveryPlan(recommendation, checkout, completedEvent, upcomingEvent)
   }
 
   function generateMobilityRoutine({ equipmentAvailable = [], routineType = 'session_recovery', targetBodyParts = [], timeAvailableMinutes = 10 } = {}) {
@@ -127,9 +96,7 @@ export function createRecoveryActions(ctx) {
       return
     }
 
-    const latestReport = getLatestRecord([...checkouts, ...history])
-    const painMap = normalizePainMapScale(latestReport?.painMap ?? {}, latestReport?.pain)
-    const painRegions = Object.keys(painMap).filter((area) => Number(painMap[area]) > 0)
+    const painRegions = getSoreAreaIds(getPainTrails({ checkouts, history, painReports, today: todayIso }), todayIso)
     const previousMovementIds = [
       ...savedRoutines.map((item) => item?.routine?.routine?.exercises ?? item?.routine?.exercises ?? []),
       ...completedMobilityRoutines.map((item) => item?.details?.routineSnapshot?.exercises ?? []),
@@ -247,7 +214,6 @@ export function createRecoveryActions(ctx) {
   return {
     persistLivingRecoveryPlan,
     ensureCheckoutRecoveryPlan,
-    generateRecoveryPlan,
     generateMobilityRoutine,
     startMobilityRoutine,
     completeMobilityRoutine,

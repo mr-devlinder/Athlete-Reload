@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 const steps = {
   schedule: { title: 'Add your first event', body: 'A practice, game, lift or run. Everything else builds around it.' },
   today: { title: 'Today', body: 'What to do now. Check in before each event, check out after, and log food and water.' },
-  body: { title: 'Body', body: 'What hurts and how it is going, plus recovery and mobility.' },
+  body: { title: 'Body', body: 'What hurts and how it is going, plus mobility routines.' },
   trends: { title: 'Trends', body: 'How your readiness, training and pain change over time.' },
 }
 

@@ -141,6 +141,7 @@ export function createCheckoutActions(ctx) {
         triggerMovement: checkout.painChange,
       }).map((report) => ({
         ...report,
+        createdAt: new Date().toISOString(),
         id: `pain-${Date.now()}-${report.bodyPart}`,
       })),
       ...current.filter((report) => report.sourceId !== savedCheckout.id),

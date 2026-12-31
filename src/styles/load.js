@@ -4,10 +4,10 @@ const styleLoaders = {
   auth: () => Promise.all([import('./auth.css'), import('./landing.css')]),
   account: () => Promise.all([import('./account.css'), import('./integrations.css')]),
   checkIn: () => import('./check-in.css'),
-  today: () => Promise.all([import('./today.css'), import('./fuel.css'), import('./athlete-data.css')]),
-  body: () => import('./recovery.css'),
+  today: () => Promise.all([import('./today.css'), import('./fuel.css')]),
+  body: () => Promise.all([import('./recovery.css'), import('./trail.css'), import('./body.css')]),
   schedule: () => import('./schedule.css'),
-  trends: () => Promise.all([import('./progress.css'), import('./athlete-data.css')]),
+  trends: () => Promise.all([import('./trail.css'), import('./trends.css')]),
 }
 
 const stylePromises = new Map()
