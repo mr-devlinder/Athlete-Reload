@@ -1,15 +1,12 @@
 import { format } from 'date-fns'
-import { isEventActionable, parseEventDateTime, getEventDisplayName, estimatePlannedMinutes } from '../utils/events'
+import { isCompetition, isEventActionable, parseEventDateTime, getEventDisplayName, estimatePlannedMinutes } from '../utils/events'
 import { calculateAge } from './age'
 import { GET_HELP_MESSAGE } from './readiness/readinessScore'
 import { evaluateSafety } from './safety'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-const REST = 'rest'
 const PARTICIPATION_NONE = 'Did not participate'
-
-const task = (kind, label) => ({ kind, label })
 
 const stamp = (value) => value == null || value === '' ? NaN : new Date(value).getTime()
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null
@@ -17,7 +14,7 @@ const timeLabel = (at) => format(at, 'h:mm a')
 const plannedDuration = (event) => (positive(event.plannedMinutes ?? event.expectedDuration) ?? estimatePlannedMinutes(event.load)) * MINUTE
 const isHard = (event = {}, checkout = {}) => Number(checkout.difficulty) >= 7
   || /high/i.test(checkout.plannedLoad ?? event.load ?? '')
-  || /game|match|tournament|race/i.test(event.type ?? checkout.plannedType ?? '')
+  || isCompetition({ type: event.type ?? checkout.plannedType })
 
 function athleteAge(profile, now) {
   return calculateAge(profile.dateOfBirth, now) ?? positive(profile.age)
@@ -61,19 +58,16 @@ function prepCard(event, key, profile) {
     return {
       window: '1 hr before', title: `Get ready for ${name}`,
       detail: `If you need a top-up, stick to a small, familiar snack like ${snack}. ${focus}`,
-      tasks: [],
     }
   }
   if (key === 'pre-3h') return {
     window: '3 hrs before', title: `Fuel for ${name}`,
     detail: `Have a familiar meal with carbs and some protein, such as ${meal}. Drink water and give yourself time to digest.`,
-    tasks: [],
   }
   const dayStart = key === 'day-start'
   return {
     window: dayStart ? 'This morning' : '8 hrs before', title: `Plan ahead for ${name}`,
     detail: `Keep your usual meals and water breaks. Pack a familiar snack and a water bottle${isHard(event) ? ' for this harder session' : ''}.`,
-    tasks: [task('prep', 'Pack a snack')],
   }
 }
 
@@ -133,7 +127,6 @@ function postCard(session, next, profile, now, between = false) {
       fatigue && 'You logged high fatigue or soreness, so keep this break easy.',
       nap && `If you feel sleepy, try an optional 30-minute nap ${now < napStart ? `from ${timeLabel(napStart)} ` : ''}and finish by ${timeLabel(napEndsBy)}.`,
     ].filter(Boolean).join(' '),
-    tasks: nap ? [task('nap', 'Log my nap')] : [],
   }
 }
 
@@ -176,11 +169,9 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
 
   if (!pending.length && !done.length) add('rest-day', null, midnight, evening, {
     window: 'Rest day', title: 'Keep a steady rhythm', detail: 'Keep your usual meals, water and rest. There’s no training to fuel for today.',
-    tasks: [],
   })
   add('tonight', null, tonightStart, tomorrow, {
     window: 'Tonight', title: 'Set up a good night’s sleep', detail: 'Have your usual evening meal, drink water and give yourself time to wind down.',
-    tasks: [task(REST, 'Start winding down')],
   })
 
   for (const [index, session] of sessions.entries()) {
@@ -198,10 +189,10 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
     if (checkout) continue
     const plannedEnd = start + plannedDuration(event)
     add('in-session', event, start, Math.min(plannedEnd, next?.start ?? tomorrow), {
-      window: 'During', title: getEventDisplayName(event), detail: 'Your session is scheduled now. Check out when you finish.', tasks: [],
+      window: 'During', title: getEventDisplayName(event), detail: 'Your session is scheduled now. Check out when you finish.',
     })
     add('checkout', event, plannedEnd, Math.min(next ? next.start - HOUR : tomorrow, Math.max(plannedEnd + HOUR, evening)), {
-      window: 'After session', title: `Check out of ${getEventDisplayName(event)}`, detail: 'Log how it went to update your recovery guidance.', tasks: [],
+      window: 'After session', title: `Check out of ${getEventDisplayName(event)}`, detail: 'Log how it went to update your recovery guidance.',
     })
   }
 
@@ -215,18 +206,18 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
     if (next) add('between', next.event, after, next.start - 3 * HOUR, postCard(session, next, athleteProfile, clock, true))
     else add('recovery', event, after, Math.min(nextDone, tonightStart), {
       window: 'Later today', title: `Recover after ${getEventDisplayName(event)}`,
-      detail: 'Keep your next meal and water break, and give yourself some downtime.', tasks: [],
+      detail: 'Keep your next meal and water break, and give yourself some downtime.',
     })
   }
 
-  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Between activities', detail: 'Keep up with regular meals, water and rest.', tasks: [] }
+  const fallback = { id: `${day}:day:rest`, window: 'Today', title: 'Between activities', detail: 'Keep up with regular meals, water and rest.' }
   phases.sort((a, b) => a.from - b.from)
   const active = phases.filter(({ from, to }) => from <= at && at < to).at(-1)
   // Safety takes precedence over fueling, nap and prep guidance, including later previews.
   const safety = getSafety(plan, occurred.map(({ checkout }) => checkout))
   if (safety) {
     const eventId = (pending.find(({ start }) => start >= at) ?? done.at(-1))?.event.id ?? 'day'
-    return { current: { id: `${day}:${eventId}:safety`, window: 'Safety', ...safety, tasks: [] }, later: [], earlier: [] }
+    return { current: { id: `${day}:${eventId}:safety`, window: 'Safety', ...safety }, later: [], earlier: [] }
   }
   const row = ({ from, card }) => ({ time: card.window === 'Rest day' ? 'All day' : timeLabel(from), title: card.title, detail: card.detail })
   return {

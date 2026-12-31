@@ -656,12 +656,6 @@ textarea {
   outline: none;
 }
 
-.city-validation {
-  color: var(--ui-accent);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .checkout-section {
   display: grid;
   gap: 13px;
@@ -974,10 +968,6 @@ button.event-status:hover {
   line-height: 1.35;
 }
 
-.daily-fuel-context .daily-fuel-context-note {
-  margin-top: 4px;
-  color: var(--ui-accent);
-}
 
 .tournament-summary-list { display: grid; gap: 10px; margin: 0 0 18px; }
 .tournament-summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 18px; padding: 15px 16px; border: 1px solid color-mix(in srgb, var(--ui-warning) 20%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--ui-surface) 70%, transparent); }

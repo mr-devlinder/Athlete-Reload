@@ -5,6 +5,17 @@ export function estimatePlannedMinutes(load = 'Medium') {
   return 60
 }
 
+// Whole words, so golf's "Short game practice" is practice and its "Round" is not.
+export function isCompetition(event) {
+  const text = `${event?.type ?? ''} ${event?.title ?? ''}`
+  return /\b(game|match|meet|race|round|bout|competition|tournament)\b/i.test(text) && !/\bshort game\b/i.test(text)
+}
+
+export function getDefaultLoad(type) {
+  if (isCompetition({ type }) || type === 'Conditioning') return 'High'
+  return /^(recovery|recovery day|rest day)$/i.test(type) ? 'Low' : 'Medium'
+}
+
 export function isRestDayEvent(event) {
   return ['rest day', 'rest'].includes(String(event?.type ?? '').trim().toLowerCase())
 }

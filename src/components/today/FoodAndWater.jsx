@@ -28,7 +28,7 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
   const [detailsOpen, setDetailsOpen] = useState(false)
   const wellness = nutritionHistory.find((entry) => entry.date === selectedDate) ?? { date: selectedDate, hydrationMl: 0, nutritionEntries: [] }
   const entries = wellness.nutritionEntries ?? []
-  const hasHydrationLogs = Number(wellness.hydrationMl) > 0
+  const hasHydrationLogs = Number(wellness.hydrationMl) >= 1
   const totals = getNutritionTotals(entries)
   const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate), [athleteProfile, schedule, selectedDate])
   const visibleTargets = showTargets ? targets : {}
@@ -86,16 +86,12 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
             <div className="food-total"><p><strong>{hasHydrationLogs ? formatHydration(wellness.hydrationMl, unitSystem) : 'No water yet'}</strong> of about {formatHydration(hydrationGoalMl, unitSystem)}</p></div>
             <Bar label="Water logged" percent={hydrationProgress} />
             <div className="water-buttons">
-              <button aria-label={`Remove ${waterNudge} ${waterUnit}`} onClick={() => changeWater(-waterNudge)} type="button"><AppIcon name="minus" size={17} /></button>
               {quickWaterAmounts.map((amount) => <button aria-label={`Add ${amount} ${waterUnit}`} key={amount} onClick={() => changeWater(amount)} type="button">+{amount} {waterUnit}</button>)}
-              <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button"><AppIcon name="plus" size={17} /></button>
             </div>
-            {!!wellness.mealTiming?.waterEntries?.length && <details className="food-timing">
-              <summary>Water log<AppIcon name="chevron" size={18} /></summary>
-              <ol>{wellness.mealTiming.waterEntries.map(({ amountMl, loggedAt }, index) =>
-                <li key={index}><time>{loggedAt ? format(new Date(loggedAt), 'h:mm a') : 'Untimed'}</time>{formatHydration(amountMl, unitSystem)}</li>
-              )}</ol>
-            </details>}
+            <div className="water-buttons">
+              <button aria-label={`Remove ${waterNudge} ${waterUnit}`} disabled={!hasHydrationLogs} onClick={() => changeWater(-waterNudge)} type="button">−{waterNudge} {waterUnit}</button>
+              <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button">+{waterNudge} {waterUnit}</button>
+            </div>
           </section>
 
           <details className="card food-timing" open={fuelingContext.eventCount > 0 || undefined}>

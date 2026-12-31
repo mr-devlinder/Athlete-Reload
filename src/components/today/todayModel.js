@@ -118,17 +118,17 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
       const eventStarted = hasEventStarted(event)
       const isActiveEvent = event.id === activeEvent?.id
 
-      if (hasPost) return { ...event, action: null, kind: 'event complete', status: 'Checkout saved · recovery context updated', statusTone: 'complete' }
+      if (hasPost) return { ...event, action: null, kind: 'event complete', status: 'Done', statusTone: 'complete' }
       if (isActiveEvent && eventStarted && hasPre) {
-        return { ...event, action: 'post', kind: 'event checkout-due', status: 'Event started · checkout is due', statusTone: 'warning' }
+        return { ...event, action: 'post', kind: 'event checkout-due', status: 'Ready to check out', statusTone: 'warning' }
       }
-      if (hasPre || !isActiveEvent) return { ...event, action: null, kind: 'event', status: hasPre ? 'Check-in saved · event plan ready' : `${getEventDemandLabel(event)} planned`, statusTone: 'ready' }
+      if (hasPre || !isActiveEvent) return { ...event, action: null, kind: 'event', status: hasPre ? 'Checked in' : event.plannedMinutes ? `${event.plannedMinutes} min` : '', statusTone: 'ready' }
 
       const eventTime = parseEventDateTime(event)
       if (eventTime && eventTime - now > CHECK_IN_WINDOW_MS) {
         return { ...event, action: null, kind: 'event', status: `Check-in opens at ${format(new Date(eventTime - CHECK_IN_WINDOW_MS), 'h:mm a')}`, statusTone: 'ready' }
       }
-      return { ...event, action: 'pre', kind: 'event checkin-due', status: 'Check-in open · get your event plan', statusTone: 'pending' }
+      return { ...event, action: 'pre', kind: 'event checkin-due', status: 'Check-in is open', statusTone: 'pending' }
     })
 
   const nutritionEntries = dailyWellness?.date === todayIso ? (dailyWellness.nutritionEntries ?? []) : []
@@ -140,12 +140,12 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
     title: `${nutritionEntries.length} fueling item${nutritionEntries.length === 1 ? '' : 's'} logged`,
     status: summarizeLoggedMeals(nutritionEntries),
   }] : []
-  const hydrationMoments = Number(dailyWellness?.hydrationMl) > 0 && dailyWellness?.date === todayIso ? [{
+  const hydrationMoments = Number(dailyWellness?.hydrationMl) >= 1 && dailyWellness?.date === todayIso ? [{
     id: 'home-hydration',
     kind: 'hydration',
     sortValue: latestTimeValue((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 8 * 60 + 1),
     timeLabel: getLatestTimeLabel((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 'Today'),
-    title: `${formatHydration(dailyWellness.hydrationMl, unitSystem)} hydration logged`,
+    title: `${formatHydration(dailyWellness.hydrationMl, unitSystem)} of water`,
     status: '',
   }] : []
   const recoveryMoments = (recoveryCompletions ?? []).filter((entry) => String(entry.completedAt ?? '').slice(0, 10) === todayIso).slice(0, 1).map((entry) => ({
@@ -154,7 +154,7 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
     sortValue: latestTimeValue([entry.completedAt], 22 * 60),
     timeLabel: getLatestTimeLabel([entry.completedAt], 'Today'),
     title: 'Recovery routine completed',
-    status: `${entry.details?.plan?.routine?.title ?? 'Guided movement'} added to the living plan`,
+    status: entry.details?.plan?.routine?.title ?? '',
   }))
 
   return [...fuelingMoments, ...hydrationMoments, ...eventMoments.map((event) => ({ ...event, sortValue: getEventMinute(event) })), ...recoveryMoments]
@@ -197,12 +197,6 @@ export function getRecommendationNextMoves(recommendation, primaryDetail) {
     const key = normalizeComparableText(item)
     return key !== primaryKey && items.findIndex((candidate) => normalizeComparableText(candidate) === key) === index
   }).slice(0, 2)
-}
-
-export function getEventDemandLabel(event) {
-  const minutes = Number(event?.plannedMinutes ?? event?.expectedDuration ?? 0)
-  const load = String(event?.load ?? event?.intensity ?? '').trim()
-  return [minutes ? `${minutes} min` : '', load ? `${load.toLowerCase()} demand` : ''].filter(Boolean).join(' · ') || 'Event details'
 }
 
 export function normalizeRecommendationItem(item) {

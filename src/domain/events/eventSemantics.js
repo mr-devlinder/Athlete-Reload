@@ -1,4 +1,4 @@
-import { isAllDayEvent, parseEventDateTime } from '../../utils/events'
+import { isAllDayEvent, isCompetition, parseEventDateTime } from '../../utils/events'
 
 export const EVENT_SEMANTICS = Object.freeze({
   competition: { background: '#7f1d1d', foreground: '#ffffff', border: '#ef4444' },
@@ -11,7 +11,7 @@ export const EVENT_SEMANTICS = Object.freeze({
 
 export function getEventSemanticType(event = {}) {
   const value = `${event.type ?? ''} ${event.title ?? ''}`.toLowerCase()
-  if (/game|match|meet|race|competition|tournament|bout/.test(value)) return 'competition'
+  if (isCompetition(event)) return 'competition'
   if (/rest day|\brest\b/.test(value)) return 'rest'
   if (/recovery|mobility|flexibility/.test(value)) return 'recovery'
   if (/team|practice|training/.test(value)) return 'team_training'

@@ -84,7 +84,6 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 .question-block,
 .progressive-branch,
 .daily-fuel-context,
-.checkin-mode-note,
 .checkin-result-fallback {
   padding: 26px 28px;
   border: 1px solid var(--ui-line);
@@ -126,11 +125,9 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 .symptom-impact { grid-column: 1 / -1; margin-top: 18px; animation: progressive-reveal .24s cubic-bezier(.2, .75, .3, 1) both; }
 
 .daily-fuel-context,
-.checkin-mode-note { display: grid; gap: 7px; padding: 20px; border-radius: 14px; }
 .daily-fuel-context > span { color: var(--ui-muted); font-size: .7rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .daily-fuel-context strong { color: var(--ui-ink); font-size: 1rem; line-height: 1.25; }
 .daily-fuel-context small { margin: 0; color: var(--ui-muted); line-height: 1.4; }
-.daily-fuel-context-note { padding-top: 7px; border-top: 1px solid var(--ui-line); }
 
 .wellness-slider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
@@ -190,7 +187,6 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 @media (max-width: 900px) {
   .checkin-layout { grid-template-columns: 1fr; }
   .checkin-context-rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .checkin-mode-note { grid-column: 1 / -1; }
 }
 
 @media (max-width: 680px) {
@@ -221,7 +217,7 @@ html[data-theme='light'] .saved-checkin-header > div > p {
 /* Reference composition: editorial prompt, four signal cards, event context rail. */
 .checkin-experience{max-width:1218px;gap:22px;margin-top:8px}.checkin-context-header{align-items:flex-start;padding:18px 0 12px;border:0;border-radius:0;background:transparent;color:var(--ui-ink)}
 .checkin-context-header>div{max-width:840px}.checkin-context-header h1{max-width:12ch;margin:16px 0 12px;color:var(--ui-ink)!important;font-size: clamp(1.5rem, 2.6vw, 2rem);font-weight: 600;letter-spacing: -.02em;line-height: 1.15}.checkin-context-header p{color:var(--ui-muted)!important}.checkin-context-header .checkin-progress-status{margin-top:10px;border:0;background:transparent}
-.checkin-layout{grid-template-columns:minmax(0,1fr) 300px;gap:18px}.checkin-context-rail{top:102px}.checkin-event-context,.daily-fuel-context,.checkin-mode-note{display:grid;gap:7px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:var(--ui-shadow-subtle)}.checkin-event-context>span{color:var(--ui-accent);font-size:.65rem;font-weight:780;letter-spacing:.09em;text-transform:uppercase}.checkin-event-context>strong{font-size:1.55rem;font-weight: 600;line-height: 1.15}.checkin-event-context>small{color:var(--ui-muted);font-size:.72rem}
+.checkin-layout{grid-template-columns:minmax(0,1fr) 300px;gap:18px}.checkin-context-rail{top:102px}.checkin-event-context,.daily-fuel-context{display:grid;gap:7px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:var(--ui-shadow-subtle)}.checkin-event-context>span{color:var(--ui-accent);font-size:.65rem;font-weight:780;letter-spacing:.09em;text-transform:uppercase}.checkin-event-context>strong{font-size:1.55rem;font-weight: 600;line-height: 1.15}.checkin-event-context>small{color:var(--ui-muted);font-size:.72rem}
 .checkin-questionnaire>.question-block:first-child{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}.checkin-questionnaire>.question-block:first-child .question-block-heading{margin-bottom:14px}.checkin-questionnaire>.question-block:first-child .question-block-heading>span{display:none}.checkin-questionnaire>.question-block:first-child .question-block-heading h2{font-size:2rem;font-weight: 600}.wellness-slider-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wellness-slider-grid>.slider-field{display:grid;align-content:start;min-width:0;padding:18px;border:1px solid var(--ui-line);border-radius:12px;background:linear-gradient(145deg,var(--ui-surface),color-mix(in srgb,var(--ui-canvas) 84%,var(--ui-surface)));box-shadow:var(--ui-shadow-subtle)}.wellness-slider-grid input[type='range']{align-self:end}.wellness-slider-grid .slider-scale{display:flex;justify-content:space-between;gap:6px}
 .checkin-questionnaire>.safety-question{border-radius:12px;box-shadow:none}.questionnaire-submit-actions{display:flex;align-items:center;gap:8px}.questionnaire-submit-actions .primary-button{min-width:180px}.questionnaire-submit-actions .secondary-button{min-height:44px}
 html[data-theme='light'] .checkin-context-header{background:transparent}html[data-theme='light'] .wellness-slider-grid>.slider-field,html[data-theme='light'] :is(.checkin-event-context, .daily-fuel-context){box-shadow:0 14px 38px color-mix(in srgb, var(--ui-shadow-color) 6.5%, transparent)}

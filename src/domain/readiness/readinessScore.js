@@ -1,6 +1,7 @@
 // How ready the athlete is for one event, at the time it starts. Pure: everything it
 // knows comes in as arguments. A missing answer never moves the score, it only lowers
 // how sure the result is.
+import { isCompetition } from '../../utils/events'
 import { areaIdForReport } from '../painTrail'
 import * as weights from './weights'
 
@@ -54,7 +55,7 @@ export function scoreReadiness(input = {}) {
   }
 }
 
-function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now = new Date(), nutrition = {}, painIssues = [], painReports = [], routineCompletions = [], naps = [], sport = 'Other' }) {
+function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now = new Date(), nutrition = {}, painIssues = [], painReports = [], routineCompletions = [], sport = 'Other' }) {
   const at = toDate(event?.date, event?.time) ?? now
   const date = event?.date ?? isoDate(at)
   const sessions = checkouts
@@ -62,7 +63,7 @@ function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now
     .filter((entry) => entry.endedAt && entry.endedAt <= at && at - entry.endedAt < weights.training.usualWindowDays * DAY)
   // Earlier nights and usual answers come from before the event's day, one per day.
   const pastDays = uniqueByDate(history.filter((entry) => entry.date && entry.date < date && entry.checkInType !== 'post_event'))
-  return { at, checkIn, date, event, history, naps, now, nutrition, painIssues, painReports, pastDays, routineCompletions, sessions, sport }
+  return { at, checkIn, date, event, history, now, nutrition, painIssues, painReports, pastDays, routineCompletions, sessions, sport }
 }
 
 function scoreTraining({ at, date, event, sessions }) {
@@ -72,7 +73,7 @@ function scoreTraining({ at, date, event, sessions }) {
   const parts = sessions
     .filter((entry) => entry.load > 0 && at - entry.endedAt < config.lookbackDays * DAY)
     .map((entry) => {
-      const hard = /game|match|tournament|sprint|contact|scrimmage/i.test(`${entry.plannedType} ${entry.title} ${(entry.sessionContent ?? []).join(' ')}`)
+      const hard = isCompetition({ type: entry.plannedType, title: entry.title }) || /sprint|contact|scrimmage/i.test(`${entry.plannedType} ${entry.title} ${(entry.sessionContent ?? []).join(' ')}`)
       const hours = (at - entry.endedAt) / HOUR
       const sameDay = isoDate(entry.endedAt) === date ? config.sameDayBoost : 1
       const points = config.pointsPerUsualSession * (entry.load / usual) * 0.5 ** (hours / (hard ? config.hardHalfLifeHours : config.halfLifeHours)) * sameDay
@@ -189,15 +190,10 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   return { id: 'fuel', points, reason: notRefueled ? 'No food logged since your last session' : 'Not much food or water logged today', help }
 }
 
-function givenBack({ at, date, naps, nutrition, routineCompletions, sessions }) {
+function givenBack({ at, date, nutrition, routineCompletions, sessions }) {
   const config = weights.recovery
   const last = sessions.slice().sort((first, second) => second.endedAt - first.endedAt)[0]
   const items = []
-  const nap = naps.find((item) => isoDate(new Date(item.endedAt)) === date && at - new Date(item.endedAt) >= 0)
-  if (nap) {
-    const good = nap.minutes >= 30 && nap.minutes < 60 && at - new Date(nap.endedAt) >= HOUR
-    items.push({ id: 'nap', points: good ? config.nap : config.shortNap })
-  }
   if (last && isoDate(last.endedAt) === date) {
     // Partial water credit never stacks with a full refuel.
     if (loggedSince(nutrition.entries, last.endedAt, at)) items.push({ id: 'refuel', points: config.refuel })
@@ -282,7 +278,7 @@ function bodyUse({ event, sport }, area) {
 function demand(event) {
   if (!event) return weights.eventDemand.Medium
   const text = `${event.type ?? ''} ${event.title ?? ''}`
-  if (/game|match|tournament|meet|race/i.test(text)) return weights.eventDemand.game
+  if (isCompetition(event)) return weights.eventDemand.game
   if (/recovery|easy|walk|mobility/i.test(text)) return weights.eventDemand.easy
   return weights.eventDemand[event.load] ?? weights.eventDemand.Medium
 }

@@ -1,7 +1,9 @@
+import { isCompetition } from '../../utils/events'
+
 export function getCheckoutQuestionSchema(event = {}, athleteProfile = {}) {
   const value = `${event.type ?? ''} ${event.title ?? ''} ${athleteProfile.sport ?? ''}`.toLowerCase()
   const kind = /rest|recovery|mobility|flexibility/.test(value) ? 'recovery'
-    : /game|match|meet|race|competition|tournament|bout/.test(value) ? 'competition'
+    : isCompetition(event) ? 'competition'
       : /gym|strength|lift|weight/.test(value) ? 'gym'
         : /run|jog|track|cross country/.test(value) ? 'run'
           : /swim/.test(value) ? 'swim'

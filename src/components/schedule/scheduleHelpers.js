@@ -1,5 +1,5 @@
 import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import { getEventDisplayName, isOtherActivityEvent } from '../../utils/events'
+import { getEventDisplayName, isCompetition } from '../../utils/events'
 import { getTimeParts, toTimeInputValue } from './timeValues'
 
 export const repeatOptions = ['Does not repeat', 'Daily', 'Weekly']
@@ -121,13 +121,6 @@ export function getCheckInForEvent(checkIns, eventId) {
   return checkIns.find((checkIn) => checkIn.eventId === eventId)
 }
 
-export function getDefaultLoadForEvent(type) {
-  if (['Game', 'Tournament', 'Conditioning'].includes(type)) return 'High'
-  if (['Recovery', 'Recovery Day', 'Rest Day', 'Rest day'].includes(type)) return 'Low'
-
-  return 'Medium'
-}
-
 export function createRecurringEvents(event) {
   const count = event.repeat === 'Does not repeat'
     ? 1
@@ -150,7 +143,6 @@ export function createRecurringEvents(event) {
         frequency: event.repeat.toLowerCase(),
         seriesId: event.recurrenceRule?.seriesId ?? event.id,
       },
-      load: isOtherActivityEvent(event) ? event.load : getDefaultLoadForEvent(event.type),
       title: getEventDisplayName(event),
     }
   })
@@ -158,7 +150,7 @@ export function createRecurringEvents(event) {
 
 export function getActivityKindForType(value) {
   const text = String(value ?? '').toLowerCase()
-  if (/game|match|meet|race|competition|tournament|bout/.test(text)) return 'competition'
+  if (isCompetition({ type: text })) return 'competition'
   if (/gym|strength|lift|weight/.test(text)) return 'strength'
   if (/conditioning|interval|tempo|hill/.test(text)) return 'conditioning'
   if (/rest|recovery|mobility|flexibility/.test(text)) return 'recovery'

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getCompetitionLabel, getDefaultCompetitionMinutes, getSportSurfaces } from '../../data/sportProfiles'
-import { searchLocations } from '../../lib/weather'
 import { Select } from '../ui/FormControls'
-import { ComboboxPopover } from '../ui/overlays/OverlayPrimitives'
 import { SectionHeading } from '../ui/SectionHeading'
+import { LocationField } from './LocationField'
 import { todayIso, getEnvironmentForSurface } from './scheduleHelpers'
 
 export function TournamentModal({ associations, athleteProfile, existingGames = [], mode = 'create', tournament, onClose, onDelete, onSave }) {
@@ -20,44 +19,7 @@ export function TournamentModal({ associations, athleteProfile, existingGames = 
     startDate: tournament?.startDate ?? todayIso,
   })
   const [games, setGames] = useState(() => existingGames.map((game) => ({ ...game, expectedDuration: game.expectedDuration ?? game.plannedMinutes ?? defaultGameMinutes })))
-  const [cityQuery, setCityQuery] = useState('')
-  const [cityResults, setCityResults] = useState([])
-  const [isCityMenuOpen, setIsCityMenuOpen] = useState(false)
-  const [citySearchError, setCitySearchError] = useState('')
-  const [isCitySearching, setIsCitySearching] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = cityQuery.trim()
-
-    if (!query || query === draft.location) {
-      setCityResults([])
-      setIsCitySearching(false)
-      return () => controller.abort()
-    }
-
-    setIsCitySearching(true)
-    async function runSearch() {
-      try {
-        const results = await searchLocations(query, { signal: controller.signal })
-        setCityResults(results)
-        setCitySearchError(results.length ? '' : 'No matching locations found.')
-      } catch (error) {
-        if (error.name === 'AbortError') return
-        setCityResults([])
-        console.error(error)
-        setCitySearchError('Location search is unavailable right now. You can still enter the location manually.')
-      } finally {
-        if (!controller.signal.aborted) setIsCitySearching(false)
-      }
-    }
-    void runSearch()
-
-    return () => controller.abort()
-  }, [cityQuery, draft.location])
-
-  const cityIsValid = !cityQuery.trim() || cityQuery === draft.location
 
   function updateGame(index, field, value) {
     setGames((current) => current.map((game, gameIndex) => gameIndex === index ? { ...game, [field]: value } : game))
@@ -74,7 +36,7 @@ export function TournamentModal({ associations, athleteProfile, existingGames = 
   }
 
   async function save() {
-    if (!draft.name.trim() || !cityIsValid) return
+    if (!draft.name.trim()) return
     setIsSaving(true)
     await onSave({ ...draft, name: draft.name.trim() }, games.map((game) => ({
       association: draft.association,
@@ -108,17 +70,9 @@ export function TournamentModal({ associations, athleteProfile, existingGames = 
           <Select label="Association" value={draft.association} options={['Personal', ...associations.map((association) => association.name)]} onChange={(value) => setDraft((current) => ({ ...current, association: value }))} />
           <label className="compact-field">Start date<input type="date" value={draft.startDate} onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))} /></label>
           <label className="compact-field">End date<input min={draft.startDate} type="date" value={draft.endDate} onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))} /></label>
-          <div className="compact-field city-autocomplete">
-            <span>City or location</span>
-            <ComboboxPopover label="Tournament location suggestions" onOpenChange={setIsCityMenuOpen} open={isCityMenuOpen && cityResults.length > 0} parentId="schedule-tournament-sheet" placement="bottom-start" trigger={<input aria-autocomplete="list" aria-invalid={!cityIsValid} autoComplete="off" value={cityQuery} onChange={(event) => { setCityQuery(event.target.value); setCitySearchError(''); setIsCityMenuOpen(true); setDraft((current) => ({ ...current, location: '' })) }} onFocus={() => setIsCityMenuOpen(true)} />}>
-              <div className="city-suggestions" role="listbox">{cityResults.map((city) => <button key={city.id} onMouseDown={(event) => event.preventDefault()} onClick={() => { setCityQuery(city.label); setCityResults([]); setCitySearchError(''); setIsCityMenuOpen(false); setDraft((current) => ({ ...current, location: city.label })) }} role="option" type="button">{city.label}</button>)}</div>
-            </ComboboxPopover>
-            {isCitySearching && <small className="city-search-status" role="status">Finding locations...</small>}
-            {!cityIsValid && <small className="city-validation">Choose a city from the suggestions.</small>}
-            {citySearchError && cityQuery.trim() && <small className="city-validation">{citySearchError}</small>}
-          </div>
+          <LocationField onChange={(value) => setDraft((current) => ({ ...current, location: value }))} parentId="schedule-tournament-sheet" value={draft.location} />
         </div>
-        <div className="tournament-games-header"><div><p className="eyebrow">Competition events</p><p>Add each {competitionLabel.toLowerCase()} so the app can track turnaround time, workload, and pain changes.</p></div><button className="secondary-button compact-action" onClick={addGame} type="button">Add {competitionLabel.toLowerCase()}</button></div>
+        <div className="tournament-games-header"><p className="eyebrow">Events</p><button className="secondary-button compact-action" onClick={addGame} type="button">Add {competitionLabel.toLowerCase()}</button></div>
         <div className="tournament-games-list">
           {games.map((game, index) => (
             <div className="tournament-game-fields" key={`${game.date}-${index}`}>
@@ -135,7 +89,7 @@ export function TournamentModal({ associations, athleteProfile, existingGames = 
         <label className="compact-field"><span>Notes</span><textarea value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} /></label>
         <div className="tournament-modal-actions">
           {mode === 'edit' && <button className="remove-button" onClick={onDelete} type="button">Delete tournament</button>}
-          <button className="primary-button" disabled={isSaving || !draft.name.trim() || !cityIsValid} onClick={save} type="button">{isSaving ? 'Saving tournament...' : mode === 'edit' ? 'Save tournament' : 'Create tournament'}</button>
+          <button className="primary-button" disabled={isSaving || !draft.name.trim()} onClick={save} type="button">{isSaving ? 'Saving tournament...' : mode === 'edit' ? 'Save tournament' : 'Create tournament'}</button>
         </div>
       </section>
     </div>

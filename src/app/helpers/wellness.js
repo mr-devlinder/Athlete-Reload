@@ -3,9 +3,11 @@ import { getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters } from '../../utils/units'
 
 export function normalizeWellnessUnits(wellness = {}) {
+  const hydrationMl = Number(wellness.hydrationMl ?? fluidOuncesToMilliliters(wellness.hydrationOz) ?? 0)
   return {
     ...wellness,
-    hydrationMl: Number(wellness.hydrationMl ?? fluidOuncesToMilliliters(wellness.hydrationOz) ?? 0),
+    // Days saved before water was rounded can hold a speck that shows as 0.
+    hydrationMl: hydrationMl < 1 ? 0 : hydrationMl,
   }
 }
 

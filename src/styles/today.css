@@ -18,17 +18,12 @@
 .timed-now small { color: var(--ui-accent); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 700; }
 .timed-now .section-title { margin: 6px 0; }
 .timed-plan p { color: var(--ui-muted); line-height: 1.45; margin: 0 0 12px; }
-.timed-task, .timed-list details, .timed-log button { border-top: 1px solid var(--ui-line); }
-.timed-plan button, .timed-plan summary, .timed-task label { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 48px; cursor: pointer; text-align: left; color: inherit; font-size: .92rem; font-weight: 600; list-style: none; }
-.timed-plan button { border: 0; background: transparent; padding: 0; }
-.timed-plan button:disabled { opacity: .6; cursor: default; }
-.timed-task button span { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ui-accent); color: var(--ui-accent); }
-.timed-task input { width: 88px; min-height: 44px; font-size: 1rem; }
+.timed-list details { border-top: 1px solid var(--ui-line); }
+.timed-list summary { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 48px; cursor: pointer; font-size: .92rem; font-weight: 600; list-style: none; }
 .timed-list h2 { font-size: 1.15rem; margin: 0 0 10px; }
 .timed-list time { min-width: 74px; font-weight: 400; font-size: .82rem; color: var(--ui-muted); }
-.timed-list svg, .timed-log b { margin-left: auto; flex: none; }
+.timed-list svg { margin-left: auto; flex: none; }
 .timed-list details[open] svg { transform: rotate(180deg); }
-.timed-log summary, .timed-log b { color: var(--ui-accent); }
 
 .today-plan p { line-height: 1.55; }
 .today-plan .today-head-note { font-weight: 700; }
@@ -59,9 +54,11 @@
 .food-meal-name .app-icon { color: var(--ui-accent); }
 .food-meal-name small { display: block; color: var(--ui-muted); font-size: .8rem; font-weight: 400; }
 
-.water-buttons { display: flex; gap: 6px; margin-top: 16px; }
-.water-buttons button { display: grid; min-height: 44px; flex: 1 1 0; place-items: center; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 4px; background: none; color: var(--ui-ink); font-size: .84rem; font-weight: 550; white-space: nowrap; cursor: pointer; }
-.water-buttons button:hover { border-color: var(--ui-accent); }
+.water-buttons { display: flex; gap: 10px; margin-top: 10px; }
+.bar + .water-buttons { margin-top: 18px; }
+.water-buttons button { display: grid; min-height: 44px; flex: 1 1 0; place-items: center; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 8px; background: none; color: var(--ui-ink); font-size: .92rem; font-weight: 550; white-space: nowrap; cursor: pointer; }
+.water-buttons button:disabled { opacity: .45; cursor: default; }
+.water-buttons button:hover:enabled { border-color: var(--ui-accent); }
 
 .food-timing summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
 .food-timing h3 { margin: 0; font-size: 1rem; font-weight: 600; }
