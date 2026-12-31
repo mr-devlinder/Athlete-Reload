@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
-import { hasEventStarted, isAllDayEvent, isEventActionable, isRestDayEvent, parseEventDateTime } from '../../utils/events'
+import { hasEventStarted, isAllDayEvent, isCanceled, isEventActionable, parseEventDateTime } from '../../utils/events'
+import { getCanceledNote } from '../../domain/events/eventDetails'
 import { formatHydration } from '../../utils/units'
 
 const CHECK_IN_WINDOW_MS = 3 * 60 * 60 * 1000
@@ -19,14 +20,14 @@ export function formatTimeLabel(value) {
 export function getTodayPlan(schedule, history, checkouts, dailyWellness, recoveryCompletions, now, unitSystem) {
   const todayIso = toIsoDate(now)
   const todayEvents = schedule
-    .filter((event) => event.date === todayIso)
+    .filter((event) => event.date === todayIso && !isAllDayEvent(event))
     .sort((first, second) => parseEventDateTime(first) - parseEventDateTime(second))
   const activeEvent = todayEvents.find((event) =>
     isEventActionable(event) && !checkouts.some((checkout) => checkout.eventId === event.id)
   )
 
   const eventMoments = todayEvents.map((event) => {
-      if (isAllDayEvent(event)) return { ...event, action: null, status: `${isRestDayEvent(event) ? 'Planned rest' : 'Planned recovery'} · All day`, statusTone: 'complete' }
+      if (isCanceled(event)) return { ...event, action: null, kind: 'event', status: getCanceledNote(event), statusTone: 'canceled' }
       const hasPre = history.some((entry) => entry.eventId === event.id)
       const hasPost = checkouts.some((checkout) => checkout.eventId === event.id)
       const eventStarted = hasEventStarted(event)
@@ -91,10 +92,7 @@ function summarizeLoggedMeals(entries) { const meals = [...new Set(entries.map((
 
 export function getNextEvent(schedule, now) {
   return schedule
-    .filter((event) => {
-      const eventDate = parseEventDateTime(event)
-      return eventDate && eventDate > now
-    })
+    .filter((event) => isEventActionable(event) && parseEventDateTime(event) > now)
     .sort((first, second) => parseEventDateTime(first) - parseEventDateTime(second))[0]
 }
 

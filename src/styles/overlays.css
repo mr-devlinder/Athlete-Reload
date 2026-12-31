@@ -61,7 +61,6 @@
   .overlay-popover .nutrition-calendar-header strong { min-width: 0; text-align: center; }
   .overlay-popover .nutrition-calendar-arrow { display: grid; width: 40px; min-width: 40px; min-height: 40px; place-items: center; padding: 0; }
   .overlay-popover.schedule-action-menu { min-width: 288px; }
-  .overlay-popover.event-action-menu,
   .overlay-popover.history-overlay-menu { min-width: 272px; }
   .nutrition-overlay-sheet .modal-backdrop,
   .nutrition-overlay-dialog .modal-backdrop { position: static; display: block; padding: 0; overflow: visible; background: transparent; backdrop-filter: none; }
@@ -75,12 +74,8 @@
   .nutrition-overlay-dialog .nutrition-details-modal > .schedule-header { display: none; }
   .schedule-overlay-sheet .modal-backdrop,
   .schedule-overlay-dialog .modal-backdrop { position: static; display: block; padding: 0; overflow: visible; background: transparent; backdrop-filter: none; }
-  .schedule-overlay-sheet .event-modal,
-  .schedule-overlay-sheet .tournament-modal,
-  .schedule-overlay-dialog .association-modal { width: 100%; max-width: none; max-height: none; padding: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .schedule-overlay-sheet .event-modal > .schedule-header,
-  .schedule-overlay-sheet .tournament-modal > .schedule-header,
-  .schedule-overlay-dialog .association-modal > .schedule-header { display: none; }
+  .schedule-overlay-sheet .event-modal { width: 100%; max-width: none; max-height: none; padding: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .schedule-overlay-sheet .event-modal > .schedule-header { display: none; }
   .overlay-popover .city-suggestions { position: static; width: min(360px, calc(100vw - 40px)); max-height: min(300px, 45dvh); overflow: auto; border: 0; box-shadow: none; }
   .history-overlay-dialog .modal-backdrop{position:static;display:block;padding:0;overflow:visible;background:transparent;backdrop-filter:none}.history-overlay-dialog .history-modal{width:100%;max-width:none;max-height:none;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}.history-overlay-dialog .history-modal>.schedule-header{display:none}
   .athlete-profile-overlay{width:min(640px,100%)}.athlete-profile-overlay .athlete-profile-modal{width:100%;padding:0}.athlete-profile-overlay .settings-form{padding-bottom:12px}.delete-account-overlay .delete-account-modal,.recommendation-error-overlay .recommendation-modal,.legal-overlay .disclaimer-modal{width:100%;padding:0;border:0;background:transparent;box-shadow:none}.legal-overlay{width:min(760px,100%)}
@@ -115,8 +110,7 @@
   .overlay-surface__header p { max-width: 54ch; margin: 6px 0 0; color: var(--ar-color-muted); line-height: 1.5; }
   .overlay-surface__body { max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; padding: 8px 22px 24px; }
   .overlay-surface--sheet > .overlay-surface__body { min-height: 0; max-height: none; }
-  .schedule-event-overlay-sheet > .overlay-surface__body { overflow: hidden; padding: 0; }
-  .schedule-event-overlay-sheet .event-form-modal { height: 100%; min-height: 0; overflow: hidden; }
+
   .overlay-close { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface-soft); color: inherit; }
   .overlay-confirm__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 

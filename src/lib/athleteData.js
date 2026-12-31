@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { supabase } from './supabaseClient'
 import { estimatePlannedMinutes, isAllDayEvent, isCompetition, isOtherActivityEvent } from '../utils/events'
+import { modernType } from '../data/sports'
 import { normalizePainMapScale } from '../data/bodyPainMap'
 import { fluidOuncesToMilliliters, inchesToCentimeters, milesToMeters, poundsToKilograms, yardsToMeters } from '../utils/units'
 import { normalizeDisplayPreferences } from './displayPreferences'
@@ -30,7 +31,12 @@ function normalizeIllnessValue(value) {
   return Math.max(0, Math.min(5, Number.parseInt(normalized, 10) || 0))
 }
 
+// "Personal" and "None" were how an event without a team used to be saved.
+const fromTeam = (value) => (['Personal', 'None'].includes(value) ? '' : value ?? '')
+const toTeam = (value) => value || 'Personal'
+
 function fromScheduleRow(row) {
+  const { kind = '', type } = modernType(row.event_type, row.activity_key)
   const eventStub = { type: row.event_type }
   const isAllDay = isAllDayEvent(eventStub)
   const isOtherActivity = isOtherActivityEvent(eventStub)
@@ -39,11 +45,13 @@ function fromScheduleRow(row) {
   return {
     allDay: isAllDay,
     activityKey: row.activity_key ?? '',
-    association: isOtherActivity ? row.association ?? 'None' : row.association ?? 'Personal',
+    association: fromTeam(row.association),
+    canceledAt: row.canceled_at ?? null,
+    cancelReason: row.cancel_reason ?? '',
     availability: row.availability ?? 'Required',
     activityKind: row.activity_kind ?? inferActivityKind(row.event_type),
     environment: row.environment ?? 'Outdoor',
-    eventSubtype: row.event_subtype ?? '',
+    eventSubtype: row.event_subtype || kind,
     expectedIntensity: row.expected_intensity ?? null,
     importance: row.importance ?? legacyImportance(row.availability),
     recurrenceRule: row.recurrence_rule ?? {},
@@ -60,11 +68,11 @@ function fromScheduleRow(row) {
     positionOrEvent: row.position_or_event ?? '',
     surface: row.surface ?? 'Grass',
     time,
-    title: customActivityName || (isAllDay ? row.event_type : row.title ?? row.event_type),
+    title: customActivityName || (isAllDay || row.title === row.event_type ? type : row.title ?? type),
     tournamentId: row.tournament_id ?? null,
     sportWorkload: row.sport_workload ?? {},
     demandSnapshot: row.demand_snapshot ?? {},
-    type: row.event_type ?? 'Training',
+    type,
     venue: row.venue ?? '',
   }
 }
@@ -75,7 +83,9 @@ function toScheduleRow(event) {
   return {
     activity_key: event.activityKey ?? '',
     ...(event.athleteId ? { athlete_id: event.athleteId } : {}),
-    association: isOtherActivity ? event.association ?? 'None' : event.association ?? 'Personal',
+    association: toTeam(event.association),
+    canceled_at: event.canceledAt ?? null,
+    cancel_reason: event.cancelReason ?? '',
     activity_kind: event.activityKind ?? inferActivityKind(event.type),
     availability: event.availability ?? 'Required',
     environment: event.environment ?? 'Outdoor',
@@ -124,7 +134,7 @@ function fromEventTemplateRow(row) {
 
 function fromTournamentRow(row) {
   return {
-    association: row.association ?? 'Personal',
+    association: fromTeam(row.association),
     endDate: row.end_date,
     id: row.id,
     location: row.location ?? '',
@@ -136,7 +146,7 @@ function fromTournamentRow(row) {
 
 function toTournamentRow(tournament) {
   return {
-    association: tournament.association ?? 'Personal',
+    association: toTeam(tournament.association),
     end_date: tournament.endDate,
     location: tournament.location ?? '',
     name: tournament.name,

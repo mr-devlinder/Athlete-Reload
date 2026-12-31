@@ -1,4 +1,6 @@
 import { format } from 'date-fns'
+import { modernType } from '../../data/sports'
+import { eventTitle } from '../../domain/voice/words'
 import { getEventSemanticType } from '../../domain/events/eventSemantics'
 import { daysBetween, getPainTrails, shiftDay, toDay } from '../../domain/painTrail'
 import { isOldScore } from '../../domain/readiness/scoreLabels'
@@ -57,11 +59,11 @@ function toScore(entry, event) {
     at: `${entry.date}T${/^\d\d:\d\d/.test(entry.eventTime ?? '') ? entry.eventTime : '12:00'}`,
     day: entry.date,
     id: entry.id ?? entry.createdAt ?? `${entry.date}-${entry.eventId}`,
-    isMatch: getEventSemanticType(event ?? { title: entry.eventTitle }) === 'competition',
+    isMatch: getEventSemanticType(event ?? { type: entry.eventTitle }) === 'competition',
     isOld: isOldScore(entry),
     reasons: (entry.recommendation?.reasons ?? []).map((reason) => (typeof reason === 'string' ? reason : reason.label)).filter(Boolean).slice(0, 3),
     score,
-    title: entry.eventTitle ?? entry.session ?? 'Check-in',
+    title: eventTitle(event ?? { type: entry.eventTitle ?? entry.session }),
     words: bands.find((band) => score >= band.min)?.words ?? '',
   }
 }
@@ -103,8 +105,8 @@ function getTrainingTrend({ events, sessions, span, weekStartsOn }) {
   // Whole weeks, so the first bar isn't cut short.
   const bins = getWeeksOrMonths(span.start, span.today, weekStartsOn)
   const shown = sessions.filter((entry) => entry.date >= bins[0].from && entry.date <= span.today)
-  const teamOf = (entry) => events.get(entry.eventId)?.association ?? 'Personal'
-  const typeOf = (entry) => entry.plannedType ?? events.get(entry.eventId)?.type ?? 'Training'
+  const teamOf = (entry) => events.get(entry.eventId)?.association || 'No team'
+  const typeOf = (entry) => modernType(events.get(entry.eventId)?.type ?? entry.plannedType).type
   const groupOf = new Set(sessions.map(teamOf)).size > 1 ? teamOf : typeOf
   const minutes = new Map()
   // Ranked over everything, so a team keeps its color when the period changes.

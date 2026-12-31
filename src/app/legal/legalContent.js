@@ -27,7 +27,7 @@ export const legalContentV2 = {
       {
         title: '4. Service Providers',
         body: [
-          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Guidance is created by fixed rules inside the app, and your check-ins are not sent to an AI provider. Food searches may query food-data providers described by the search feature.',
+          'Athlete Reload uses Supabase for authentication, database storage, and server-side functions. Guidance is created by fixed rules inside the app, and your check-ins are not sent to an AI provider. Food searches may query food-data providers described by the search feature. What you type as an event’s location is sent to Photon, an OpenStreetMap search service, to suggest places.',
           'These providers process information only as needed to operate app features. API keys and service secrets are intended to stay server-side and are not stored in the browser.',
         ],
       },

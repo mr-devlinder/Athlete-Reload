@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { getAthleteInsights } from '../../domain/insights'
 import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
+import { isEventActionable } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn, normalizeCheckInScales } from '../helpers/checkIn'
 import { getReadinessContext } from '../helpers/readiness'
@@ -57,7 +58,7 @@ export function useDerivedState(state) {
   )
 
   const nextEvent = useMemo(
-    () => sortScheduleEvents(schedule.filter((event) => event.date > todayIso))[0],
+    () => sortScheduleEvents(schedule.filter((event) => event.date > todayIso && isEventActionable(event)))[0],
     [schedule, todayIso],
   )
 

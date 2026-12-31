@@ -20,7 +20,7 @@ describe('what counts as a competition', () => {
   it('flags a short turnaround after a match as well as a game', () => {
     const evening = { id: 'b', date: '2026-12-31', time: '19:00', type: 'Team training' }
     const morning = (type) => ({ id: 'a', date: '2026-12-31', time: '07:00', type, load: 'Medium', plannedMinutes: 90 })
-    expect(getTurnaround(evening, [morning('Match'), evening])).toBe('Only 11 hours after your match')
+    expect(getTurnaround(evening, [morning('Match'), evening])).toBe('Only 11 hours after your game')
     expect(getTurnaround(evening, [morning('Team training'), evening])).toBe('')
   })
 })

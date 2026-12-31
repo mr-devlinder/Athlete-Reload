@@ -520,13 +520,6 @@ input[type='range']::-moz-range-thumb {
   font-weight: 800;
 }
 
-.field-help {
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
 input,
 select,
 textarea {
@@ -824,65 +817,6 @@ textarea {
   font-weight: 800;
 }
 
-.event-status.complete {
-  color: var(--ui-positive);
-}
-
-.event-status.warning {
-  color: var(--ui-accent);
-}
-
-.event-meta-grid span {
-  display: grid;
-  gap: 4px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 6%, transparent);
-  border-radius: 16px;
-  padding: 12px;
-  background: var(--ui-surface-soft);
-}
-
-.event-status {
-  border: 0;
-  border-radius: 999px;
-  padding: 7px 10px;
-  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 950;
-  white-space: nowrap;
-}
-
-button.event-status {
-  cursor: pointer;
-}
-
-button.event-status:hover {
-  background: color-mix(in srgb, var(--ui-ink) 14%, transparent);
-}
-
-.event-status.ready {
-  color: var(--ui-accent);
-}
-
-.event-status.pending {
-  color: var(--ui-muted);
-}
-
-.event-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.event-meta-grid strong {
-  color: var(--ui-muted);
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
 .checkout-comparison {
   border: 1px solid var(--ui-line);
   border-radius: 22px;
@@ -937,23 +871,6 @@ button.event-status:hover {
   line-height: 1.35;
 }
 
-.tournament-summary-list { display: grid; gap: 10px; margin: 0 0 18px; }
-.tournament-summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 18px; padding: 15px 16px; border: 1px solid color-mix(in srgb, var(--ui-warning) 20%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--ui-surface) 70%, transparent); }
-.tournament-summary strong, .tournament-summary span { display: block; }
-.tournament-summary strong { color: var(--ui-ink); font-size: 16px; }
-.tournament-summary span { margin-top: 3px; color: var(--ui-muted); font-size: 12px; font-weight: 750; }
-.tournament-summary-metrics { display: flex; gap: 12px; }
-.tournament-summary-metrics span { margin: 0; white-space: nowrap; }
-.tournament-summary-metrics b { color: var(--ui-warning); }
-.tournament-modal { width: min(1180px, calc(100vw - 30px)); max-height: min(90vh, 900px); overflow: auto; }
-.tournament-modal .city-suggestions { background: var(--ui-surface); border-color: color-mix(in srgb, var(--ui-ink) 18%, transparent); box-shadow: 0 18px 34px color-mix(in srgb, var(--ui-shadow-color) 22%, transparent); }
-.tournament-games-header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-top: 22px; }
-.tournament-games-header p { margin: 0; color: var(--ui-muted); font-size: 13px; }
-.tournament-games-list { display: grid; gap: 10px; margin: 13px 0 18px; }
-.tournament-game-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px; padding: 18px; border: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); border-radius: 12px; background: var(--ui-surface-soft); }
-.tournament-game-fields > strong { grid-column: 1 / -1; padding: 0; color: var(--ui-muted); font-size: 12px; }
-.tournament-game-fields label { display: grid; gap: 5px; color: var(--ui-muted); font-size: 11px; font-weight: 850; }
-.tournament-game-fields input, .tournament-game-fields select { width: 100%; min-height: 36px; border: 1px solid color-mix(in srgb, var(--ui-ink) 10%, transparent); border-radius: 9px; padding: 0 8px; background: var(--ui-surface); color: var(--ui-ink); font: inherit; font-size: 12px; }
 .share-confirmation { display: flex; align-items: start; gap: 9px; margin: 18px 0; color: var(--ui-muted); font-size: 13px; font-weight: 700; line-height: 1.42; }
 .share-confirmation input { width: 16px; height: 16px; margin-top: 1px; accent-color: var(--ui-accent); }
 .share-audit-list, .share-audit-recent { display: grid; gap: 7px; min-width: 220px; }
@@ -967,7 +884,6 @@ button.event-status:hover {
 .share-audit-menu button { border: 0; background: transparent; color: var(--ui-accent); font: inherit; font-size: 12px; font-weight: 850; cursor: pointer; }
 .settings-toggle { display: inline-flex; align-items: center; gap: 9px; margin-top: 8px; color: var(--ui-ink-soft); font-size: 13px; font-weight: 800; cursor: pointer; }
 .settings-toggle input { width: 17px; height: 17px; accent-color: var(--ui-accent); }
-@media (max-width: 900px) { .tournament-summary { grid-template-columns: 1fr; gap: 10px; } .tournament-game-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tournament-game-fields > strong { grid-column: 1 / -1; padding: 0; } }
 
 .schedule-view-switch {
   display: inline-flex;
@@ -1057,16 +973,6 @@ button.event-status:hover {
   gap: 16px;
 }
 
-.report-section {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 7%, transparent);
-  border-radius: 20px;
-  background: var(--ui-surface-soft);
-}
-
 .saved-checkin {
   display: grid;
   place-items: center;
@@ -1081,19 +987,10 @@ button.event-status:hover {
   text-align: center;
 }
 
-.saved-checkin .event-picker {
-  width: 100%;
-  text-align: left;
-}
-
 .saved-checkin .section-heading,
 .saved-checkin > p,
 .saved-checkin > .ghost-close {
   justify-self: center;
-}
-
-.saved-checkin .event-picker + .section-heading {
-  margin-top: 38px;
 }
 
 .saved-checkin p {
@@ -1109,15 +1006,6 @@ button.event-status:hover {
   font-size: 13px;
 }
 
-.calendar-shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 14px;
-  margin-top: 22px;
-}
-
-.month-calendar,
-.day-detail,
 .event-modal {
   border: 1px solid var(--ui-line);
   border-radius: 24px;
@@ -1126,213 +1014,6 @@ button.event-status:hover {
   box-shadow: 0 18px 44px color-mix(in srgb, var(--ui-shadow-color) 30%, transparent);
 }
 
-.month-calendar,
-.day-detail {
-  padding: 16px;
-}
-
-.calendar-title {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.calendar-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.calendar-title strong {
-  color: var(--ui-ink);
-  font-size: 22px;
-}
-
-.calendar-title span,
-.empty-day p {
-  color: var(--ui-muted);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.weekday-row,
-.month-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.weekday-row {
-  margin-bottom: 8px;
-}
-
-.weekday-row span {
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 900;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.calendar-day {
-  min-height: 104px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 6%, transparent);
-  border-radius: 18px;
-  padding: 10px;
-  background: var(--ui-surface-soft);
-  color: var(--ui-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
-
-.calendar-day:hover,
-.calendar-day.selected {
-  border-color: color-mix(in srgb, var(--ui-ink) 34%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--ui-shadow-color) 34%, transparent),
-    0 12px 26px color-mix(in srgb, var(--ui-shadow-color) 12%, transparent);
-  transform: translateY(-1px);
-}
-
-.calendar-day.selected {
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--ui-surface) 78%, transparent), color-mix(in srgb, var(--ui-surface) 38%, transparent)),
-    color-mix(in srgb, var(--ui-ink) 8%, transparent);
-}
-
-.calendar-day.muted {
-  opacity: 0.45;
-}
-
-.calendar-day > span {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: var(--ui-ink);
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.calendar-day.selected > span {
-  background: var(--ui-inverse);
-  color: var(--ui-on-inverse);
-}
-
-.day-events {
-  display: grid;
-  gap: 5px;
-  margin-top: 8px;
-}
-
-.day-events small {
-  overflow: hidden;
-  border-radius: 999px;
-  padding: 5px 7px;
-  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
-  color: var(--ui-accent);
-  font-size: 11px;
-  font-weight: 900;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.day-events small.high {
-  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
-  color: var(--ui-accent);
-}
-
-.day-events small.low {
-  background: color-mix(in srgb, var(--ui-positive) 14%, transparent);
-  color: var(--ui-positive);
-}
-
-.day-events small.tournament, .event-card .load.tournament {
-  background: color-mix(in srgb, var(--ui-warning) 22%, transparent);
-  color: var(--ui-warning);
-}
-
-.tournament-day-card {
-  border-color: color-mix(in srgb, var(--ui-warning) 24%, transparent);
-  background: color-mix(in srgb, var(--ui-surface) 62%, transparent);
-}
-
-.day-detail h3 {
-  margin: 8px 0 14px;
-  color: var(--ui-ink);
-  font-size: 24px;
-}
-
-.empty-day,
-.event-list {
-  display: grid;
-  gap: 12px;
-}
-
-.event-card {
-  display: grid;
-  gap: 8px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 6%, transparent);
-  border-radius: 18px;
-  padding: 14px;
-  background: var(--ui-surface-soft);
-}
-
-.event-card.rest-day-event {
-  border-color: color-mix(in srgb, var(--ui-positive) 20%, transparent);
-  background: color-mix(in srgb, var(--ui-surface) 58%, transparent);
-}
-
-.day-events small.rest-day {
-  border: 1px solid color-mix(in srgb, var(--ui-positive) 20%, transparent);
-}
-
-.event-card h4 {
-  margin: 0;
-  color: var(--ui-ink);
-  font-size: 18px;
-}
-
-.event-card p {
-  margin: 0;
-  color: var(--ui-muted);
-  font-size: 14px;
-}
-
-.day-events .tournament-calendar-chip {
-  width: 100%;
-  overflow: hidden;
-  border: 0;
-  border-radius: 999px;
-  padding: 5px 8px;
-  background: color-mix(in srgb, var(--ui-warning) 24%, transparent);
-  color: var(--ui-warning);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1.2;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 160ms ease, transform 160ms ease;
-}
-
-.day-events .tournament-calendar-chip:hover,
-.day-events .tournament-calendar-chip:focus-visible {
-  background: color-mix(in srgb, var(--ui-warning) 40%, transparent);
-  outline: none;
-  transform: translateY(-1px);
-}
 .nutrition-date-popover { position: absolute; z-index: 8; top: calc(100% + 8px); left: 0; display: grid; gap: 8px; min-width: 220px; padding: 12px; border: 1px solid color-mix(in srgb, var(--ui-ink) 12%, transparent); border-radius: 14px; background: var(--ui-surface-soft); box-shadow: 0 18px 35px color-mix(in srgb, var(--ui-shadow-color) 18%, transparent); }
 .nutrition-date-popover label { display: grid; gap: 5px; color: var(--ui-muted); font-size: 12px; font-weight: 850; }
 .nutrition-date-popover input { min-height: 36px; border: 1px solid color-mix(in srgb, var(--ui-ink) 12%, transparent); border-radius: 8px; padding: 0 8px; font: inherit; }
@@ -1549,7 +1230,6 @@ textarea {
 }
 
 .checkout-modal,
-.tournament-modal,
 .food-log-modal {
   --modal-width: 860px;
 }
@@ -1697,9 +1377,7 @@ textarea {
 }
 
 .onboarding-panel .select-field input,
-.onboarding-panel .select-field select,
-.onboarding-association-control select,
-.onboarding-association-create input {
+.onboarding-panel .select-field select {
   min-height: 46px;
 }
 
@@ -1767,24 +1445,6 @@ textarea {
   color: var(--ui-muted);
   font-size: 0.9rem;
   line-height: 1.5;
-}
-
-.onboarding-association-control,
-.onboarding-association-create {
-  display: flex;
-  gap: 8px;
-}
-
-.onboarding-association-control select,
-.onboarding-association-create input {
-  min-width: 0;
-  flex: 1;
-}
-
-.onboarding-association-control .secondary-button {
-  width: 44px;
-  padding: 0;
-  font-size: 22px;
 }
 
 .onboarding-note {
@@ -1973,9 +1633,7 @@ textarea {
   padding: 6px 2px 12px;
 }
 
-.checkout-modal > .schedule-header .section-heading h2,
-.tournament-modal > .schedule-header .section-heading h2,
-.event-form-modal > .schedule-header .section-heading h2 {
+.checkout-modal > .schedule-header .section-heading h2 {
   font-size: 1.625rem;
 }
 
@@ -2070,42 +1728,6 @@ textarea {
   }
 }
 
-.modal-notes {
-  grid-column: 1 / -1;
-}
-
-.modal-notes textarea {
-  margin-top: 0;
-}
-
-.time-picker-field {
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.time-picker-field legend {
-  margin-bottom: 6px;
-}
-
-.time-picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(70px, 0.8fr);
-  align-items: center;
-  gap: 6px;
-}
-
-.time-picker select {
-  width: 100%;
-  min-width: 0;
-}
-
-.time-picker span {
-  color: var(--ui-muted);
-  font-weight: 950;
-}
-
 .schedule-header {
   display: flex;
   align-items: start;
@@ -2125,27 +1747,6 @@ textarea {
 .compact-field select {
   min-height: 43px;
   border-radius: 14px;
-}
-
-.load {
-  display: inline-flex;
-  align-self: start;
-  border-radius: 999px;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
-  color: var(--ui-accent);
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.load.high {
-  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
-  color: var(--ui-accent);
-}
-
-.load.low {
-  background: color-mix(in srgb, var(--ui-positive) 14%, transparent);
-  color: var(--ui-positive);
 }
 
 .checkout-score span {
@@ -2351,18 +1952,6 @@ textarea {
 .history-pain-card > strong {
   color: var(--ui-ink);
   font-size: 16px;
-}
-
-.history-readiness-summary {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  margin-top: 18px;
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 6%, transparent);
-  border-radius: 20px;
-  background: var(--ui-surface-soft);
 }
 
 .history-detail-grid span,
@@ -2573,38 +2162,17 @@ textarea {
   }
 
   .dashboard-main,
-  .event-meta-grid,
   .body-map-layout,
   .select-row,
-  .calendar-shell,
   .history-detail-grid,
   .modal-form {
     grid-template-columns: 1fr;
   }
 
-  
   .checkin-report-hero { grid-template-columns: 86px minmax(0, 1fr); padding: 17px; }
-  
-  .checkin-report-hero .score-ring span { font-size: 30px; }
-  
 
   .checkout-checkbox-grid {
     grid-template-columns: 1fr;
-  }
-
-  .weekday-row,
-  .month-grid {
-    gap: 5px;
-  }
-
-  .calendar-day {
-    min-height: 72px;
-    padding: 7px;
-  }
-
-  .day-events small {
-    padding: 4px 6px;
-    font-size: 10px;
   }
 
   .slider-field {
@@ -2615,8 +2183,6 @@ textarea {
   .slider-field span {
     text-align: left;
   }
-
-  
 
   .recovery-history-summary {
     grid-template-columns: 1fr;
@@ -2722,8 +2288,7 @@ canvas {
 
   .food-modal-actions,
   .onboarding-two-col,
-  .manual-food-grid,
-  .tournament-game-fields {
+  .manual-food-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

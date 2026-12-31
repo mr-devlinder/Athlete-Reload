@@ -2,6 +2,7 @@ import { BodyPainMap } from '../body/BodyPainMap'
 import { Slider } from '../ui/FormControls'
 import { SectionHeading } from '../ui/SectionHeading'
 import { PlanSummary } from './PlanSummary'
+import { getEventDetails } from '../../domain/events/eventDetails'
 import { eventTitle, theEvent } from '../../domain/voice/words'
 import { getCheckoutForEvent, hasEventStarted, isAllDayEvent } from '../../utils/events'
 import { getCheckInFlowState } from '../../domain/wellness/progressiveFlow'
@@ -114,7 +115,7 @@ export function CheckInView({
         </main>
 
         <aside className="checkin-context-rail">
-          <div className="checkin-event-context"><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent?.association ?? 'Personal'}</small></div>
+          <div className="checkin-event-context"><strong>{selectedEventLabel}</strong><small>{selectedEvent?.time ? `${formatEventTime(selectedEvent.time)} · ${getTimeUntilEvent(selectedEvent)}` : 'All day'}</small><small>{selectedEvent ? getEventDetails(selectedEvent) : ''}</small></div>
           <LoggedToday dailyWellness={dailyWellness} unitSystem={unitSystem} />
         </aside>
       </div>

@@ -17,7 +17,7 @@ export function useAppState() {
   const [athleteProfile, setAthleteProfile] = useState(normalizeProfileUnits(savedState?.athleteProfile ?? null))
   const [isProfileReady, setIsProfileReady] = useState(!hasSupabaseConfig)
   const [onboardingTour, setOnboardingTour] = useState(null)
-  const [onboardingAssociation, setOnboardingAssociation] = useState('Personal')
+  const [onboardingAssociation, setOnboardingAssociation] = useState('')
   const [isAppUnlocked, setIsAppUnlocked] = useState(false)
   const [isAuthReady, setIsAuthReady] = useState(!hasSupabaseConfig)
   const [isStartupComplete, setIsStartupComplete] = useState(false)

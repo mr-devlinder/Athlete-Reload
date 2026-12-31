@@ -116,3 +116,6 @@
   .nav-tabs button { min-height: 56px; }
   .guided-tour { right: 16px; bottom: calc(var(--mobile-nav-height) + 16px + env(safe-area-inset-bottom)); }
 }
+
+/* The tour steps aside while a form is open. */
+body:has(.overlay-surface) .guided-tour { display: none; }

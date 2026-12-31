@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../../data/sportProfiles'
+import { SportFields } from '../ui/SportFields'
 import { dietaryOptions, goalOptions } from '../../data/profileOptions'
 import { ProfileMeasurements } from './ProfileMeasurements'
 import { getAgeAccess } from '../../domain/age'
@@ -17,7 +17,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
   }))
   const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState('')
-  const positionOptions = getPositionOptions(draft.sport)
 
   function toggleListValue(field, value) {
     setDraft((current) => {
@@ -66,17 +65,12 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
     setMessage('')
 
     if (!draft.sport) {
-      setMessage('Select your sport or activity.')
-      setIsSaving(false)
-      return
-    }
-    if (positionOptions.length > 0 && !positionOptions.includes(draft.position)) {
-      setMessage('Select a position or specialty for your chosen sport.')
+      setMessage('Choose your sport.')
       setIsSaving(false)
       return
     }
     if (getAgeAccess(draft).status !== 'allowed') {
-      setMessage('Athlete Reload requires a date of birth confirming that you are at least 16.')
+      setMessage('You need to be at least 16 to use Athlete Reload.')
       setIsSaving(false)
       return
     }
@@ -86,14 +80,14 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
       onClose()
     } catch (error) {
       console.error(error)
-      setMessage('Unable to save your athlete profile right now.')
+      setMessage('That didn’t save. Check your connection and try again.')
     } finally {
       setIsSaving(false)
     }
   }
 
   return (
-    <Sheet className="athlete-profile-overlay" eyebrow="Athlete profile" onClose={onClose} open title="Your training context">
+    <Sheet className="athlete-profile-overlay" onClose={onClose} open title="Your profile">
       <section className="athlete-profile-modal">
 
         <form className="settings-form" onSubmit={save}>
@@ -102,24 +96,7 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
             Name
             <input required value={draft.displayName ?? ''} onChange={(event) => setDraft((current) => ({ ...current, displayName: event.target.value }))} />
           </label>
-          <label className="select-field">
-            Sport
-            <select required value={draft.sport ?? ''} onChange={(event) => setDraft((current) => {
-              const sport = event.target.value
-              const positions = getPositionOptions(sport)
-              return { ...current, sport, position: positions.includes(current.position) ? current.position : '' }
-            })}>
-              <option value="">Choose a sport or activity</option>
-              {sportOptions.map((sport) => <option key={sport}>{sport}</option>)}
-            </select>
-          </label>
-          {positionOptions.length > 0 && <label className="select-field">
-            Position or specialty
-            <select required value={draft.position ?? ''} onChange={(event) => setDraft((current) => ({ ...current, position: event.target.value }))}>
-              <option value="">{draft.sport ? 'Select a position or specialty' : 'Choose a sport first'}</option>
-              {positionOptions.map((position) => <option key={position}>{position}</option>)}
-            </select>
-          </label>}
+          <SportFields onChange={(change) => setDraft((current) => ({ ...current, ...change }))} profile={draft} />
           <label className="select-field">
             Training style
             <select value={draft.trainingStyle ?? 'Team and individual'} onChange={(event) => setDraft((current) => ({ ...current, trainingStyle: event.target.value }))}>
@@ -128,14 +105,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
               <option>Mostly individual</option>
             </select>
           </label>
-          {isDominantSideRelevant(draft.sport) && <label className="select-field">
-            Dominant side
-            <select value={draft.dominantSide ?? 'Right'} onChange={(event) => setDraft((current) => ({ ...current, dominantSide: event.target.value }))}>
-              <option>Right</option>
-              <option>Left</option>
-              <option>Both / unsure</option>
-            </select>
-          </label>}
           <label className="select-field">
             Biological sex (optional)
             <small className="field-description">Only used to estimate how much energy you need.</small>

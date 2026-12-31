@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { SectionHeading } from '../ui/SectionHeading'
-import { getPositionOptions, isDominantSideRelevant, sportOptions } from '../../data/sportProfiles'
+import { SportFields } from '../ui/SportFields'
 import { dietaryOptions, goalOptions } from '../../data/profileOptions'
 import { ProfileMeasurements } from '../account/ProfileMeasurements'
 import { getAgeAccess } from '../../domain/age'
 
-export function OnboardingFlow({ associations = [], initialDisplayName = '', onComplete, onCreateAssociation }) {
+export function OnboardingFlow({ initialDisplayName = '', onComplete }) {
   const [step, setStep] = useState('profile')
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
   const [profile, setProfile] = useState({
     displayName: initialDisplayName,
     sport: '',
-    position: '',
+    sportProfiles: [],
     trainingStyle: 'Team and individual',
-    dominantSide: 'Right',
     unitSystem: 'imperial',
     physiologySex: '',
     dateOfBirth: '',
@@ -23,30 +22,16 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
     goals: [],
     dietaryPreferences: [],
   })
-  const [association, setAssociation] = useState('Personal')
-  const [newAssociation, setNewAssociation] = useState('')
-  const [isCreatingAssociation, setIsCreatingAssociation] = useState(false)
+  const [team, setTeam] = useState('')
   function updateProfile(field, value) {
-    setProfile((current) => {
-      if (field === 'sport') {
-        const positions = getPositionOptions(value)
-        return { ...current, sport: value, position: positions.includes(current.position) ? current.position : '' }
-      }
-
-      return { ...current, [field]: value }
-    })
+    setProfile((current) => ({ ...current, [field]: value }))
   }
 
   function continueFromProfile(eventSubmit) {
     eventSubmit.preventDefault()
     setError('')
-    const positionOptions = getPositionOptions(profile.sport)
     if (!profile.sport) {
       setError('Choose your sport first.')
-      return
-    }
-    if (positionOptions.length > 0 && !positionOptions.includes(profile.position)) {
-      setError('Choose a position or event.')
       return
     }
     if (getAgeAccess(profile).status !== 'allowed') {
@@ -109,7 +94,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
   function continueFromTutorial() {
     setError('')
     setIsSaving(true)
-    Promise.resolve(onComplete({ profile, association }))
+    Promise.resolve(onComplete({ profile, team: team.trim() }))
       .catch((saveError) => {
         console.error(saveError)
         setError('That didn’t save. Check your connection and try again.')
@@ -141,24 +126,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
               placeholder="First name or nickname"
             />
           </label>
-          <label className="select-field">
-            Sport or activity
-            <select required value={profile.sport} onChange={(event) => updateProfile('sport', event.target.value)}>
-              <option value="">Choose a sport or activity</option>
-              {sportOptions.map((sport) => <option key={sport}>{sport}</option>)}
-            </select>
-          </label>
-          {profile.sport && getPositionOptions(profile.sport).length > 0 && <label className="select-field">
-            Position or event specialty
-            <select
-              required
-              value={profile.position}
-              onChange={(event) => updateProfile('position', event.target.value)}
-            >
-              <option value="">Select a position or specialty</option>
-              {getPositionOptions(profile.sport).map((position) => <option key={position}>{position}</option>)}
-            </select>
-          </label>}
+          <SportFields onChange={(change) => setProfile((current) => ({ ...current, ...change }))} profile={profile} />
           <div className="onboarding-two-col">
             <label className="select-field">
               Date of birth
@@ -173,14 +141,6 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
                 <option>Mostly individual</option>
               </select>
             </label>
-            {isDominantSideRelevant(profile.sport) && <label className="select-field">
-              Dominant side
-              <select value={profile.dominantSide} onChange={(event) => updateProfile('dominantSide', event.target.value)}>
-                <option>Right</option>
-                <option>Left</option>
-                <option>Both / unsure</option>
-              </select>
-            </label>}
           </div>
           <button className="primary-button" type="submit">Continue</button>
         </form>
@@ -234,34 +194,9 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
           </div>
           <p className="onboarding-note">Athlete Reload isn’t medical advice. If something feels wrong, tell a trainer, a parent or a doctor.</p>
           <label className="select-field">
-            Default association
-            <div className="onboarding-association-control">
-              <select value={association} onChange={(event) => setAssociation(event.target.value)}>
-                <option value="Personal">Personal</option>
-                {associations.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
-              </select>
-              <button className="secondary-button compact-action" onClick={() => setIsCreatingAssociation(true)} type="button" aria-label="Create association">+</button>
-            </div>
+            Your team (optional)
+            <input onChange={(event) => setTeam(event.target.value)} placeholder="Team, school or club" value={team} />
           </label>
-          {isCreatingAssociation && (
-            <div className="onboarding-association-create">
-              <input value={newAssociation} onChange={(event) => setNewAssociation(event.target.value)} placeholder="Team, school, or club" />
-              <button
-                className="secondary-button compact-action"
-                onClick={async () => {
-                  const name = newAssociation.trim()
-                  if (!name) return
-                  const created = await onCreateAssociation(name)
-                  setAssociation(created?.name ?? name)
-                  setNewAssociation('')
-                  setIsCreatingAssociation(false)
-                }}
-                type="button"
-              >
-                Add
-              </button>
-            </div>
-          )}
           <div className="onboarding-form-actions">
             <button className="auth-switch" onClick={() => setStep('nutrition')} type="button">Back</button>
             <button className="primary-button" disabled={isSaving} onClick={continueFromTutorial} type="button">{isSaving ? 'Saving...' : 'Continue to Schedule'}</button>

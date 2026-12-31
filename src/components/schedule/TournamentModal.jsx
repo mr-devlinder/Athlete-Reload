@@ -1,16 +1,19 @@
 import { useState } from 'react'
-import { getCompetitionLabel, getDefaultCompetitionMinutes, getSportSurfaces } from '../../data/sportProfiles'
-import { Select } from '../ui/FormControls'
-import { SectionHeading } from '../ui/SectionHeading'
+import { getCompetition, getSport, getUsualMinutes } from '../../data/sports'
+import { isBigGame } from '../../utils/events'
+import { Chips } from '../ui/Chips'
 import { LocationField } from './LocationField'
-import { todayIso, getEnvironmentForSurface } from './scheduleHelpers'
+import { getEnvironmentForSurface, todayIso } from './scheduleHelpers'
+import { TeamField } from './TeamField'
 
-export function TournamentModal({ associations, athleteProfile, existingGames = [], mode = 'create', tournament, onClose, onDelete, onSave }) {
-  const competitionLabel = getCompetitionLabel(athleteProfile?.sport)
-  const defaultGameMinutes = getDefaultCompetitionMinutes(athleteProfile?.sport)
-  const defaultSurface = getSportSurfaces(athleteProfile?.sport)[0] ?? 'Other'
+const stages = [{ label: 'Group', value: 'Tournament' }, { label: 'Knockout', value: 'Knockout' }, { label: 'Final', value: 'Final' }]
+
+export function TournamentModal({ athleteProfile, existingGames = [], onDelete, onSave, schedule, teams, tournament }) {
+  const sport = athleteProfile?.sport
+  const type = getCompetition(sport)
+  const word = type.toLowerCase()
   const [draft, setDraft] = useState({
-    association: tournament?.association ?? 'Personal',
+    association: tournament?.association ?? (teams.length === 1 ? teams[0].name : ''),
     endDate: tournament?.endDate ?? todayIso,
     id: tournament?.id,
     location: tournament?.location ?? '',
@@ -18,80 +21,79 @@ export function TournamentModal({ associations, athleteProfile, existingGames = 
     notes: tournament?.notes ?? '',
     startDate: tournament?.startDate ?? todayIso,
   })
-  const [games, setGames] = useState(() => existingGames.map((game) => ({ ...game, expectedDuration: game.expectedDuration ?? game.plannedMinutes ?? defaultGameMinutes })))
+  const [games, setGames] = useState(existingGames)
   const [isSaving, setIsSaving] = useState(false)
-
-  function updateGame(index, field, value) {
-    setGames((current) => current.map((game, gameIndex) => gameIndex === index ? { ...game, [field]: value } : game))
-  }
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const change = (field, value) => setDraft((current) => ({ ...current, [field]: value }))
+  const changeGame = (index, field, value) => setGames((current) => current.map((game, at) => (at === index ? { ...game, [field]: value } : game)))
 
   function addGame() {
-    setGames((current) => [...current, {
-      date: draft.startDate,
-      expectedDuration: defaultGameMinutes,
-      opponent: '',
-      time: '12:00',
-      venue: 'Neutral',
-    }])
+    const last = games.at(-1)
+    setGames((current) => [...current, { date: last?.date ?? draft.startDate, eventSubtype: 'Tournament', expectedDuration: last?.expectedDuration ?? getUsualMinutes(sport, type), opponent: '', surface: last?.surface ?? '', time: '12:00', venue: '' }])
   }
 
-  async function save() {
-    if (!draft.name.trim()) return
+  async function save(event) {
+    event.preventDefault()
     setIsSaving(true)
-    await onSave({ ...draft, name: draft.name.trim() }, games.map((game) => ({
+    setError('')
+    const saved = await onSave({ ...draft, name: draft.name.trim() }, games.map((game) => ({
+      ...game,
+      activityKey: game.activityKey || sport || 'Other',
       association: draft.association,
-      availability: 'Required max effort',
-      date: game.date,
-      environment: getEnvironmentForSurface(defaultSurface),
-      expectedDuration: Number(game.expectedDuration),
+      environment: getEnvironmentForSurface(game.surface),
+      expectedDuration: Number(game.expectedDuration) || getUsualMinutes(sport, type),
+      importance: isBigGame({ ...game, type }) ? 'priority' : 'normal',
       load: 'High',
       location: draft.location,
-      note: draft.notes,
-      opponent: game.opponent,
-      plannedMinutes: Number(game.expectedDuration),
-      surface: defaultSurface,
-      time: game.time,
-      title: competitionLabel,
-      type: competitionLabel,
-      venue: game.venue,
+      plannedMinutes: Number(game.expectedDuration) || getUsualMinutes(sport, type),
+      title: type,
+      type,
     })))
     setIsSaving(false)
+    if (!saved) setError('That didn’t save. Check your connection and try again.')
   }
 
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <section className="event-modal tournament-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="schedule-header">
-          <SectionHeading eyebrow={mode === 'edit' ? 'Edit tournament' : 'Tournament'} title={mode === 'edit' ? 'Adjust your event weekend.' : 'Build your event weekend.'} />
-          <button className="ghost-close" onClick={onClose} type="button">Close</button>
-        </div>
-        <div className="event-form-grid">
-          <label className="compact-field">Tournament name<input autoFocus value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Summer Showcase" /></label>
-          <Select label="Association" value={draft.association} options={['Personal', ...associations.map((association) => association.name)]} onChange={(value) => setDraft((current) => ({ ...current, association: value }))} />
-          <label className="compact-field">Start date<input type="date" value={draft.startDate} onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))} /></label>
-          <label className="compact-field">End date<input min={draft.startDate} type="date" value={draft.endDate} onChange={(event) => setDraft((current) => ({ ...current, endDate: event.target.value }))} /></label>
-          <LocationField onChange={(value) => setDraft((current) => ({ ...current, location: value }))} parentId="schedule-tournament-sheet" value={draft.location} />
-        </div>
-        <div className="tournament-games-header"><p className="eyebrow">Events</p><button className="secondary-button compact-action" onClick={addGame} type="button">Add {competitionLabel.toLowerCase()}</button></div>
-        <div className="tournament-games-list">
-          {games.map((game, index) => (
-            <div className="tournament-game-fields" key={`${game.date}-${index}`}>
-              <strong>{competitionLabel} {index + 1}</strong>
-              <label>Date<input max={draft.endDate} min={draft.startDate} type="date" value={game.date} onChange={(event) => updateGame(index, 'date', event.target.value)} /></label>
-              <label>Time<input type="time" value={game.time} onChange={(event) => updateGame(index, 'time', event.target.value)} /></label>
-              <label>Opponent<input value={game.opponent} onChange={(event) => updateGame(index, 'opponent', event.target.value)} placeholder="Optional" /></label>
-              <label>Expected minutes<input min="1" type="number" value={game.expectedDuration} onChange={(event) => updateGame(index, 'expectedDuration', event.target.value)} /></label>
-              <label>Venue<select value={game.venue} onChange={(event) => updateGame(index, 'venue', event.target.value)}><option>Home</option><option>Away</option><option>Neutral</option></select></label>
-              {games.length > 1 && <button className="remove-button compact-action" onClick={() => setGames((current) => current.filter((_, gameIndex) => gameIndex !== index))} type="button">Remove</button>}
-            </div>
-          ))}
-        </div>
-        <label className="compact-field"><span>Notes</span><textarea value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} /></label>
-        <div className="tournament-modal-actions">
-          {mode === 'edit' && <button className="remove-button" onClick={onDelete} type="button">Delete tournament</button>}
-          <button className="primary-button" disabled={isSaving || !draft.name.trim()} onClick={save} type="button">{isSaving ? 'Saving tournament...' : mode === 'edit' ? 'Save tournament' : 'Create tournament'}</button>
-        </div>
-      </section>
+  if (isDeleting) return (
+    <div className="event-ask">
+      <p>This removes {draft.name}, its {games.length} {games.length === 1 ? word : 'events'} and anything you logged for them. It can’t be undone.</p>
+      <div className="event-ask-actions">
+        <button className="secondary-button" onClick={() => setIsDeleting(false)} type="button">Go back</button>
+        <button className="remove-button" onClick={onDelete} type="button">Delete</button>
+      </div>
     </div>
+  )
+
+  return (
+    <form className="event-form" onSubmit={save}>
+      <div className="event-form-scroll">
+        <label className="compact-field">Name<input onChange={(event) => change('name', event.target.value)} required value={draft.name} /></label>
+        <div className="event-form-row">
+          <label className="compact-field">Starts<input onChange={(event) => change('startDate', event.target.value)} required type="date" value={draft.startDate} /></label>
+          <label className="compact-field">Ends<input min={draft.startDate} onChange={(event) => change('endDate', event.target.value)} required type="date" value={draft.endDate} /></label>
+        </div>
+        <div className="event-form-row">
+          <LocationField onChange={(value) => change('location', value)} parentId="schedule-tournament-sheet" schedule={schedule} value={draft.location} />
+          <TeamField onChange={(value) => change('association', value)} teams={teams} value={draft.association} />
+        </div>
+        {games.map((game, index) => (
+          <fieldset className="tournament-game" key={game.id ?? index}>
+            <legend>{type} {index + 1}</legend>
+            <div className="event-form-row">
+              <label className="compact-field">Date<input max={draft.endDate} min={draft.startDate} onChange={(event) => changeGame(index, 'date', event.target.value)} required type="date" value={game.date} /></label>
+              <label className="compact-field">Time<input onChange={(event) => changeGame(index, 'time', event.target.value)} required type="time" value={game.time} /></label>
+              {getSport(sport).opponent && <label className="compact-field">Opponent<input onChange={(event) => changeGame(index, 'opponent', event.target.value)} value={game.opponent} /></label>}
+            </div>
+            <Chips label="Stage" onChange={(value) => value && changeGame(index, 'eventSubtype', value)} options={stages} showLabel={false} value={game.eventSubtype || 'Tournament'} />
+            <button className="text-button" onClick={() => setGames((current) => current.filter((_, at) => at !== index))} type="button">Remove</button>
+          </fieldset>
+        ))}
+        <button className="secondary-button" onClick={addGame} type="button">Add a {word}</button>
+        <label className="compact-field">Notes<textarea onChange={(event) => change('notes', event.target.value)} rows={2} value={draft.notes} /></label>
+        {tournament && <button className="text-button" onClick={() => setIsDeleting(true)} type="button">Delete tournament</button>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </div>
+      <footer className="event-form-actions"><button className="primary-button" disabled={isSaving || !draft.name.trim()} type="submit">{isSaving ? 'Saving…' : 'Save tournament'}</button></footer>
+    </form>
   )
 }

@@ -22,12 +22,3 @@ export function getTimeParts(value) {
     period,
   }
 }
-
-export function toStoredTime({ hour, minute, period }) {
-  let storedHour = Number(hour)
-
-  if (period === 'PM' && storedHour !== 12) storedHour += 12
-  if (period === 'AM' && storedHour === 12) storedHour = 0
-
-  return `${String(storedHour).padStart(2, '0')}:${minute}`
-}
