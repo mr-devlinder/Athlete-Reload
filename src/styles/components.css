@@ -1,33 +1,4 @@
-.recommendation-timeline,
-.recommendation-context {
-  margin-top: 16px;
-  border: 1px solid color-mix(in srgb, var(--ui-ink) 10%, transparent);
-  border-radius: 20px;
-  background: var(--ui-surface-soft);
-  padding: 18px;
-}
 
-.recommendation-timeline ol {
-  display: grid;
-  gap: 10px;
-  margin: 14px 0 0;
-  padding-left: 24px;
-}
-
-.recommendation-timeline li::marker {
-  color: var(--ui-accent);
-  font-weight: 800;
-}
-
-.recommendation-context summary {
-  cursor: pointer;
-  font-weight: 750;
-}
-
-.recommendation-context p {
-  margin: 10px 0 0;
-  color: color-mix(in srgb, var(--ui-ink) 72%, transparent);
-}
 
 .startup-loader {
   position: fixed;
@@ -272,7 +243,6 @@ body.startup-active {
   text-transform: uppercase;
 }
 
-.recommendation,
 .schedule-view {
   min-width: 0;
   border-radius: 24px;
@@ -285,8 +255,7 @@ body.startup-active {
   gap: 16px;
 }
 
-.section-heading h2,
-.recommendation h2 {
+.section-heading h2 {
   margin: 8px 0 18px;
   color: var(--ui-ink);
   font-size: 28px;
@@ -968,7 +937,6 @@ button.event-status:hover {
   line-height: 1.35;
 }
 
-
 .tournament-summary-list { display: grid; gap: 10px; margin: 0 0 18px; }
 .tournament-summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 18px; padding: 15px 16px; border: 1px solid color-mix(in srgb, var(--ui-warning) 20%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--ui-surface) 70%, transparent); }
 .tournament-summary strong, .tournament-summary span { display: block; }
@@ -1085,52 +1053,8 @@ button.event-status:hover {
   margin-top: 18px;
 }
 
-.recommendation {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--ui-surface) 66%, transparent), color-mix(in srgb, var(--ui-surface) 28%, transparent)),
-    color-mix(in srgb, var(--ui-surface) 36%, transparent);
-  border: 1px solid var(--ui-line);
-}
-
-.recommendation-source {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.recommendation-source span {
-  border-radius: 999px;
-  padding: 6px 9px;
-  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
-  color: var(--ui-accent);
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
 .recovery-plan {
   gap: 16px;
-}
-
-.report-section p { margin: 0; color: var(--ui-muted); line-height: 1.55; }
-
-.report-kicker {
-  color: var(--ui-warning) !important;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-
-.report-section-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 
 .report-section {
@@ -1142,40 +1066,6 @@ button.event-status:hover {
   border-radius: 20px;
   background: var(--ui-surface-soft);
 }
-
-.report-section.concern,
-.report-section.pain {
-  background: color-mix(in srgb, var(--ui-surface) 72%, transparent);
-  border-color: color-mix(in srgb, var(--ui-warning) 17%, transparent);
-}
-
-.report-section.priority {
-  background: color-mix(in srgb, var(--ui-surface) 76%, transparent);
-  border-color: color-mix(in srgb, var(--ui-positive) 15%, transparent);
-}
-
-.report-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.report-section-heading > span {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--ui-ink) 7%, transparent);
-  color: var(--ui-muted);
-  font-weight: 800;
-}
-
-.report-section-heading strong { color: var(--ui-ink); font-size: 14px; }
-.report-section ul { display: grid; gap: 7px; margin: 0; padding-left: 18px; color: var(--ui-muted); }
-.warmup-details { border-top: 1px solid color-mix(in srgb, var(--ui-ink) 8%, transparent); padding-top: 9px; }
-.warmup-details summary { cursor: pointer; color: var(--ui-warning); font-size: 12px; font-weight: 800; }
-.warmup-details p { margin-top: 8px; font-size: 12px; }
 
 .saved-checkin {
   display: grid;
@@ -1217,45 +1107,6 @@ button.event-status:hover {
 .saved-checkin .ghost-close {
   padding: 8px 12px;
   font-size: 13px;
-}
-
-.score-ring {
-  --score-color: var(--ui-positive);
-  display: grid;
-  place-items: center;
-  width: 136px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at center, var(--ui-surface) 52%, transparent 53%),
-    conic-gradient(var(--score-color) 0 var(--score), var(--ui-line-strong) var(--score) 100%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-shadow-color) 6%, transparent), 0 8px 24px color-mix(in srgb, var(--ui-shadow-color) 28%, transparent);
-}
-
-.score-ring span {
-  color: var(--ui-ink);
-  font-size: 42px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.score-ring small {
-  margin-top: -18px;
-  color: var(--ui-muted);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.score-ring.readiness-yellow {
-  --score-color: var(--ui-warning);
-}
-
-.score-ring.readiness-red {
-  --score-color: var(--ui-danger);
-}
-
-.recommendation p:not(.eyebrow) {
-  color: var(--ui-muted);
 }
 
 .calendar-shell {
@@ -1803,16 +1654,6 @@ textarea {
   font-size: 22px;
 }
 
-.recommendation-modal .recommendation {
-  gap: 16px;
-  margin-top: 16px;
-  padding: 18px;
-  border: 1px solid var(--ui-line);
-  border-radius: 24px;
-  background: var(--ui-surface-soft);
-  box-shadow: none;
-}
-
 .history-modal-backdrop {
   align-items: start;
 }
@@ -1946,7 +1787,6 @@ textarea {
   font-size: 22px;
 }
 
-.onboarding-copy,
 .onboarding-note {
   max-width: 620px;
   color: var(--ui-muted);
@@ -2525,28 +2365,6 @@ textarea {
   background: var(--ui-surface-soft);
 }
 
-.history-readiness-summary strong {
-  display: block;
-  color: var(--ui-ink);
-  font-size: 20px;
-}
-
-.history-readiness-summary p {
-  margin: 6px 0 0;
-  color: var(--ui-muted);
-  font-weight: 750;
-  line-height: 1.45;
-}
-
-.history-modal .recommendation {
-  margin-top: 14px;
-  padding: 18px;
-}
-
-.history-modal .recommendation .score-ring {
-  width: 112px;
-}
-
 .history-detail-grid span,
 .history-note {
   border: 1px solid color-mix(in srgb, var(--ui-ink) 6%, transparent);
@@ -2726,7 +2544,6 @@ textarea {
     padding-top: 34px;
   }
 
-  .recommendation,
   .schedule-view,
   .settings-panel {
     padding: 16px;
@@ -2765,11 +2582,11 @@ textarea {
     grid-template-columns: 1fr;
   }
 
-  .report-section-grid { grid-template-columns: 1fr; }
+  
   .checkin-report-hero { grid-template-columns: 86px minmax(0, 1fr); padding: 17px; }
-  .checkin-report-hero .score-ring { width: 86px; }
+  
   .checkin-report-hero .score-ring span { font-size: 30px; }
-  .checkin-report-hero .score-ring small { margin-top: -12px; font-size: 10px; }
+  
 
   .checkout-checkbox-grid {
     grid-template-columns: 1fr;
@@ -2799,9 +2616,7 @@ textarea {
     text-align: left;
   }
 
-  .score-ring {
-    width: 136px;
-  }
+  
 
   .recovery-history-summary {
     grid-template-columns: 1fr;
@@ -3009,63 +2824,3 @@ canvas {
   margin-bottom: 16px;
 }
 
-.recommendation-overview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 18px 0;
-  border-top: 1px solid color-mix(in srgb, var(--ui-ink) 16%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--ui-ink) 16%, transparent);
-}
-
-.recommendation-overview > div {
-  display: grid;
-  align-content: start;
-  gap: 7px;
-  padding: 16px;
-}
-
-.recommendation-overview > div:nth-child(even) {
-  border-left: 1px solid color-mix(in srgb, var(--ui-ink) 14%, transparent);
-}
-
-.recommendation-overview > div:nth-child(n + 3) {
-  border-top: 1px solid color-mix(in srgb, var(--ui-ink) 14%, transparent);
-}
-
-.recommendation-overview span {
-  color: var(--ui-muted);
-  font-size: 0.72rem;
-  font-weight: 850;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.recommendation-overview ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.recommendation-overview .watch {
-  color: var(--ui-danger);
-}
-
-.recommendation-details > summary {
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: 800;
-}
-
-@media (max-width: 760px) {
-
-  .recommendation-overview {
-    grid-template-columns: 1fr;
-  }
-
-  .recommendation-overview > div:nth-child(even) {
-    border-left: 0;
-  }
-
-  .recommendation-overview > div + div {
-    border-top: 1px solid color-mix(in srgb, var(--ui-ink) 14%, transparent);
-  }
-}

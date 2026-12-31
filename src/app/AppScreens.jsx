@@ -124,7 +124,6 @@ function CheckInScreen({ app }) {
       checkIn={app.scheduleDrivenCheckIn}
       checkouts={app.checkouts}
       dailyWellness={app.dailyWellness}
-      eventPreparationContext={app.eventPreparationContext}
       isFirstEventToday={app.todayEvents[0]?.id === event?.id}
       isSavedToday={app.isCheckInSavedToday}
       isSaving={app.isSavingCheckIn}

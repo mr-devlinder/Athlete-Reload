@@ -64,15 +64,15 @@ function hasText(value) {
 
 function getNextPrompt(field = '') {
   if (!field) return ''
-  if (field.startsWith('painDetails.')) return 'Finish the four required details for each selected pain area.'
+  if (field.startsWith('painDetails.')) return 'Finish the details for each spot that hurts.'
   return {
-    energy: 'Rate your energy.',
-    fatigue: 'Rate your fatigue.',
-    soreness: 'Rate your soreness.',
-    stress: 'Rate your stress.',
-    painConcern: 'Answer the pain or injury question.',
-    painLocation: 'Select at least one current pain area.',
-    symptomConcern: 'Answer the unusual symptom question.',
-    symptomImpact: 'Rate how much the current symptoms affect you.',
-  }[field] ?? 'Complete the next required answer above.'
+    energy: 'How’s your energy?',
+    fatigue: 'How tired are you?',
+    soreness: 'How sore are you?',
+    stress: 'How stressed are you?',
+    painConcern: 'Does anything hurt?',
+    painLocation: 'Tap where it hurts.',
+    symptomConcern: 'Are you feeling sick?',
+    symptomImpact: 'How much is it affecting you?',
+  }[field] ?? 'Answer the next question.'
 }

@@ -1,7 +1,6 @@
 @import './overlays.css';
 @import './checkout.css';
-@import './ai-decision.css';
-@import './recommendations.css';
+@import './plan.css';
 
 /* One look for buttons and cards. Loads after the older screen styles so it wins;
    those styles go as each screen is rebuilt. */

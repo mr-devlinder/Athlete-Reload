@@ -83,7 +83,7 @@ export function createRecoveryActions(ctx) {
       })
     } catch (error) {
       console.warn('Unable to save the recovery plan for this checkout.', error)
-      setGuidanceNotice('Your checkout is saved, but its recovery plan could not be added to your history.')
+      setGuidanceNotice('Your checkout saved, but its plan won’t show in History.')
       return null
     }
   }

@@ -1,6 +1,6 @@
 import { getPainReportsFromMap, normalizePainMapScale } from '../../data/bodyPainMap'
 import { getCheckoutRecommendation } from '../../domain/checkoutRecommendation'
-import { addWrittenGuidance } from '../../domain/recommendation/writtenGuidance'
+import { eventTitle } from '../../domain/voice/words'
 import { createRecommendationRecord, saveCheckoutWithPainReports, upsertAthleteBaselines } from '../../repositories'
 import { getRollingBaselineRecords } from '../../utils/baselines'
 import { isEventActionable } from '../../utils/events'
@@ -30,10 +30,7 @@ export function createCheckoutActions(ctx) {
       painMap: normalizePainMapScale(checkout.painMap, preCheckIn?.pain),
     }
     const nextScheduledEvent = getNextScheduledEvent(schedule, event)
-    const finalRecommendation = addWrittenGuidance(
-      getCheckoutRecommendation(checkout, event, nextScheduledEvent),
-      { requestType: 'post_checkout' },
-    )
+    const finalRecommendation = getCheckoutRecommendation(checkout, event, nextScheduledEvent, { profile: athleteProfile })
 
     const checkoutWithRecommendation = {
       ...checkout,
@@ -104,7 +101,7 @@ export function createCheckoutActions(ctx) {
       setCheckoutEvent(null)
       setActiveView('Today')
       setSubmittedRecommendation(finalRecommendation)
-      setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+      setSubmittedRecommendationContext({ title: eventTitle(event) })
       return
     }
 
@@ -152,7 +149,7 @@ export function createCheckoutActions(ctx) {
     setCheckoutEvent(null)
     setActiveView('Today')
     setSubmittedRecommendation(finalRecommendation)
-    setSubmittedRecommendationContext({ scoreLabel: 'recovery', session: event.title || event.type, title: 'Checkout complete' })
+    setSubmittedRecommendationContext({ title: eventTitle(event) })
   }
 
   function openCheckout(event) {

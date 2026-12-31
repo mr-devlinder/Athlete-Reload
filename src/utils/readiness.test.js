@@ -6,8 +6,7 @@ const context = { pain: 0, injuryType: 'Unknown', painType: 'No pain', hurtsWhen
 describe('readiness with missing subjective data', () => {
   it('does not treat unanswered inputs as poor or ideal answers', () => {
     const result = getRecommendation({ ...context, energy: null, sleep: null, sleepQuality: null, fatigue: null, soreness: null, stress: null, illnessSymptoms: null })
-    expect(result.reasons).not.toContain('low energy')
-    expect(result.reasons).not.toContain('low sleep')
+    expect(result.reasons).toEqual([])
     expect(result.confidence).toBeLessThanOrEqual(0.1)
   })
 

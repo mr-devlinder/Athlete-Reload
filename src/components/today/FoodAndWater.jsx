@@ -1,7 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { changeWaterLog } from '../../domain/nutrition/waterLog'
-import { buildDailyFuelingContext } from '../../domain/nutrition/dailyFuelingContext'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters, formatHydration } from '../../utils/units'
 import { AppIcon } from '../ui/AppIcon'
@@ -33,7 +32,6 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
   const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate), [athleteProfile, schedule, selectedDate])
   const visibleTargets = showTargets ? targets : {}
   const hydrationGuidance = getHydrationGuidance(athleteProfile, schedule, selectedDate)
-  const fuelingContext = buildDailyFuelingContext({ athleteProfile, date: selectedDate, entries, hydrationMl: wellness.hydrationMl, schedule })
   const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
   const quickWaterAmounts = unitSystem === 'metric' ? metricWaterAmounts : imperialWaterAmounts
   const hydrationGoalMl = hydrationGuidance.midpointMl
@@ -81,27 +79,20 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
           </ul>
         </section>
 
-        <div className="food-side">
-          <section aria-label="Water" className="card">
-            <div className="food-total"><p><strong>{hasHydrationLogs ? formatHydration(wellness.hydrationMl, unitSystem) : 'No water yet'}</strong> of about {formatHydration(hydrationGoalMl, unitSystem)}</p></div>
-            <Bar label="Water logged" percent={hydrationProgress} />
-            <div className="water-buttons">
-              {quickWaterAmounts.map((amount) => <button aria-label={`Add ${amount} ${waterUnit}`} key={amount} onClick={() => changeWater(amount)} type="button">+{amount} {waterUnit}</button>)}
-            </div>
-            <div className="water-buttons">
-              <button aria-label={`Remove ${waterNudge} ${waterUnit}`} disabled={!hasHydrationLogs} onClick={() => changeWater(-waterNudge)} type="button">−{waterNudge} {waterUnit}</button>
-              <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button">+{waterNudge} {waterUnit}</button>
-            </div>
-          </section>
-
-          <details className="card food-timing" open={fuelingContext.eventCount > 0 || undefined}>
-            <summary><h3>When to eat</h3><AppIcon name="chevron" size={18} /></summary>
-            <ol>{fuelingContext.moments.map((item) => <li key={`${item.time}-${item.title}`}><time>{item.time}</time><div><strong>{item.title}</strong><p>{item.guidance}</p></div></li>)}</ol>
-          </details>
-        </div>
+        <section aria-label="Water" className="card">
+          <div className="food-total"><p><strong>{hasHydrationLogs ? formatHydration(wellness.hydrationMl, unitSystem) : 'No water yet'}</strong> of about {formatHydration(hydrationGoalMl, unitSystem)}</p></div>
+          <Bar label="Water logged" percent={hydrationProgress} />
+          <div className="water-buttons">
+            {quickWaterAmounts.map((amount) => <button aria-label={`Add ${amount} ${waterUnit}`} key={amount} onClick={() => changeWater(amount)} type="button">+{amount} {waterUnit}</button>)}
+          </div>
+          <div className="water-buttons">
+            <button aria-label={`Remove ${waterNudge} ${waterUnit}`} disabled={!hasHydrationLogs} onClick={() => changeWater(-waterNudge)} type="button">−{waterNudge} {waterUnit}</button>
+            <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button">+{waterNudge} {waterUnit}</button>
+          </div>
+        </section>
       </div>
 
-      <p className="food-note">{showTargets && 'Targets are estimates, not a prescription. '}Food data from <a href="https://www.opennutrition.app" rel="noreferrer" target="_blank">OpenNutrition</a>.</p>
+      <p className="food-note">Food data from <a href="https://www.opennutrition.app" rel="noreferrer" target="_blank">OpenNutrition</a>.</p>
 
       {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => setLoggingMeal(null)} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} onSave={(food) => { save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setLoggingMeal(null) }} /></Sheet>}
       {selectedFood && <Dialog className="nutrition-overlay-dialog" onClose={() => setSelectedFood(null)} open title={selectedFood.food.name}><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} onSave={(food) => { save({ nutritionEntries: selectedFood.entryId ? entries.map((entry) => entry.id === selectedFood.entryId ? { ...food, id: entry.id, loggedAt: entry.loggedAt } : entry) : [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setSelectedFood(null); setLoggingMeal(null) }} /></Dialog>}

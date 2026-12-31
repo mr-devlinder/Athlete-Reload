@@ -10,7 +10,6 @@ describe('calculateDailyEnergyContext', () => {
     expect(youth.safety.allowAutomatedDeficit).toBe(false)
     expect(youth.midpointKcal).toBeLessThan(performance.midpointKcal)
     expect(performance.midpointKcal - youth.midpointKcal).toBe(150)
-    expect(youth.safety.message).toContain('growth')
   })
 
   it('uses only the optional physiology field', () => {

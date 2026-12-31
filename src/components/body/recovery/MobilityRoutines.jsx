@@ -7,14 +7,14 @@ import { MobilityRoutinePlayer } from './RoutinePlayer'
 import { extractRoutine, formatSavedRoutineMeta } from './routineSession'
 
 const ROUTINE_TYPES = [
-  { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Gentle mobility shaped by your latest checkout.' },
-  { id: 'full_body', icon: 'readiness', label: 'Full Body Mobility', description: 'Balanced ankles, hips, trunk, and shoulders.' },
-  { id: 'lower_body', icon: 'performance', label: 'Lower Body Mobility', description: 'Ankles, calves, hips, hamstrings, quads, and groin.' },
-  { id: 'upper_body', icon: 'warmup', label: 'Upper Body Mobility', description: 'Upper back, shoulders, scapulae, wrists, and neck.' },
-  { id: 'flexibility', icon: 'trend', label: 'Flexibility', description: 'Longer controlled holds without forced end range.' },
-  { id: 'warm_up', icon: 'warmup', label: 'Warm-Up', description: 'Active mobility and progressive, low-fatigue preparation.' },
-  { id: 'light_recovery', icon: 'sleep', label: 'Light Recovery', description: 'Very low-demand movement for an easier day.' },
-  { id: 'custom_mobility', icon: 'spark', label: 'Custom Mobility', description: 'Focus the routine on body areas you choose.' },
+  { id: 'session_recovery', icon: 'recovery', label: 'Session Recovery', description: 'Loosen up what you just used.' },
+  { id: 'full_body', icon: 'readiness', label: 'Full Body Mobility', description: 'A bit of everything, ankles to shoulders.' },
+  { id: 'lower_body', icon: 'performance', label: 'Lower Body Mobility', description: 'Hips, hamstrings, quads, calves and ankles.' },
+  { id: 'upper_body', icon: 'warmup', label: 'Upper Body Mobility', description: 'Upper back, shoulders, neck and wrists.' },
+  { id: 'flexibility', icon: 'trend', label: 'Flexibility', description: 'Longer holds, for when you want to get looser.' },
+  { id: 'warm_up', icon: 'warmup', label: 'Warm-Up', description: 'Get moving before you train or play.' },
+  { id: 'light_recovery', icon: 'sleep', label: 'Light Recovery', description: 'Easy movement for a day off.' },
+  { id: 'custom_mobility', icon: 'spark', label: 'Custom Mobility', description: 'Pick the areas you want to work on.' },
 ]
 
 const TIME_OPTIONS = [5, 8, 10, 15, 20]
@@ -143,7 +143,7 @@ export function MobilityRoutines({
               {savedRoutines.length ? savedRoutines.map((saved) => {
                 const routine = extractRoutine(saved.routine)
                 return <button aria-pressed={selectedSavedId === saved.id} className={selectedSavedId === saved.id ? 'selected' : ''} key={saved.id} onClick={() => setSelectedSavedId(saved.id)} type="button"><span><b>{saved.title ?? routine?.routineName ?? 'Mobility routine'}</b><small>{formatSavedRoutineMeta(routine)}</small></span><em>Select</em></button>
-              }) : <p>No saved routines yet. Generate one and save its exact plan here.</p>}
+              }) : <p>No saved routines yet.</p>}
               {selectedSaved && <button className="primary-button saved-routine-start" onClick={startSavedRoutine} type="button">Start Routine</button>}
             </div>
           )}

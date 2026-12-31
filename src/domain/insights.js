@@ -55,7 +55,7 @@ function findPain(reports, today) {
     .filter(({ days, entries }) => days >= patternRules.minimumDays && daysBetween(entries.map((entry) => entry.date).sort().at(-1), today) < patternRules.quietDays)
     .sort((first, second) => second.days - first.days)
     .slice(0, 2)
-    .map(({ days, entries, id }) => pattern(`recurring-pain-${id}`, 'Pain', `Your ${areaLabel(id).toLowerCase()} hurt on ${days} days in the last 4 weeks.`, entries, `From ${entries.length} pain logs`))
+    .map(({ days, entries, id }) => pattern(`recurring-pain-${id}`, 'Pain', `Your ${areaLabel(id).toLowerCase()} hurt on ${days} days in the last 4 weeks. Worth showing your trainer.`, entries, `From ${entries.length} pain logs`))
 }
 
 function findIllness(checkIns) {

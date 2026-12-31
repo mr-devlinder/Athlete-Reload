@@ -23,7 +23,7 @@ export function getNutritionTargets(profile = {}, schedule = [], date = getLocal
   const age = Number(profile.age) || calculateAge(profile.dateOfBirth)
 
   if (!weightKg || !heightCm || !age) {
-    return { calories: null, carbohydrates: null, fats: null, protein: null, isEstimate: true, reason: 'Add age, height, and weight in your profile to estimate daily targets.' }
+    return { calories: null, carbohydrates: null, fats: null, protein: null }
   }
 
   const energy = calculateDailyEnergyContext({ ...profile, age }, schedule, date)
@@ -34,7 +34,7 @@ export function getNutritionTargets(profile = {}, schedule = [], date = getLocal
   const fats = Math.round((calories * 0.28) / 9)
   const carbohydrates = Math.round(Math.max(0, (calories - (protein * 4) - (fats * 9)) / 4))
 
-  return { calories, calorieRange: energy.rangeKcal, carbohydrates, fats, protein, isEstimate: true, reason: energy.safety.message ?? energy.reason }
+  return { calories, calorieRange: energy.rangeKcal, carbohydrates, fats, protein }
 }
 
 export function getNutritionTotals(entries = []) {
@@ -72,9 +72,5 @@ export function getHydrationGuidance(profile = {}, schedule = [], date = getLoca
     maximumMl,
     midpointMl: Math.round((minimumMl + maximumMl) / 2),
     sessionMinutes: schedule.filter((event) => event.date === date).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0),
-    isEstimate: true,
-    practicalCue: result.eventAdjustmentRangeMl.high > 0
-      ? 'Start hydrated and drink regularly during the session; increase toward the top of the range in heat or with heavy sweating.'
-      : 'Drink regularly across the day and use thirst and urine color as practical checks.',
   }
 }

@@ -42,15 +42,15 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
     setError('')
     const positionOptions = getPositionOptions(profile.sport)
     if (!profile.sport) {
-      setError('Select your sport or activity before continuing.')
+      setError('Choose your sport first.')
       return
     }
     if (positionOptions.length > 0 && !positionOptions.includes(profile.position)) {
-      setError('Select a position or specialty for your chosen sport.')
+      setError('Choose a position or event.')
       return
     }
     if (getAgeAccess(profile).status !== 'allowed') {
-      setError('Athlete Reload requires a date of birth confirming that you are at least 16.')
+      setError('You need to be at least 16 to use Athlete Reload.')
       return
     }
     setStep('nutrition')
@@ -112,7 +112,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
     Promise.resolve(onComplete({ profile, association }))
       .catch((saveError) => {
         console.error(saveError)
-        setError('We could not finish setup. Check your connection and try again.')
+        setError('That didn’t save. Check your connection and try again.')
       })
       .finally(() => setIsSaving(false))
   }
@@ -129,11 +129,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
 
       {step === 'profile' && (
         <form className="onboarding-panel glass-panel" onSubmit={continueFromProfile}>
-          <SectionHeading eyebrow="A quick introduction" title="Let’s get to know you." />
-          <p className="onboarding-copy">
-            This helps Athlete Reload understand what your training actually asks of your body.
-            These details will guide your event recommendations.
-          </p>
+          <SectionHeading title="Let’s get to know you." />
 
           <label className="select-field">
             What should we call you?
@@ -167,7 +163,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
             <label className="select-field">
               Date of birth
               <input max={new Date().toISOString().slice(0, 10)} required type="date" value={profile.dateOfBirth} onChange={(event) => updateProfile('dateOfBirth', event.target.value)} />
-              <small className="field-description">Used to confirm the 16+ requirement and calculate age-dependent estimates.</small>
+              <small className="field-description">You need to be 16 or older. It also sets your food goals.</small>
             </label>
             <label className="select-field">
               Training style
@@ -192,8 +188,7 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
 
       {step === 'nutrition' && (
         <form className="onboarding-panel glass-panel" onSubmit={continueFromNutrition}>
-          <SectionHeading eyebrow="Fueling context" title="Personalize your daily targets." />
-          <p className="onboarding-copy">These optional details help estimate nutrition and hydration targets. They are guidance, not a prescription, and can be changed from your profile.</p>
+          <SectionHeading title="What are you working toward?" />
           <ProfileMeasurements profile={profile} onChange={updateProfile} />
           <label className="select-field">
             Biological sex (optional)
@@ -208,7 +203,6 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
           </label>
           <fieldset className="profile-choice-field onboarding-choice-field">
             <legend>Current goals</legend>
-            <p>Select what matters now. Mark one goal as primary so estimates do not stack conflicting adjustments.</p>
             <div className="profile-choice-grid onboarding-choice-grid">
               {goalOptions.map((goal) => {
                 const selected = profile.goals.find((item) => (item.name ?? item) === goal)
@@ -218,7 +212,6 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
           </fieldset>
           <fieldset className="profile-choice-field onboarding-choice-field">
             <legend>Dietary preferences</legend>
-            <p>Optional. Athlete Reload uses these only to keep food suggestions relevant.</p>
             <div className="profile-choice-grid simple onboarding-choice-grid">
               {dietaryOptions.map((option) => <label key={option}><input checked={profile.dietaryPreferences.includes(option)} onChange={() => toggleDietaryPreference(option)} type="checkbox" /><span>{option}</span></label>)}
             </div>
@@ -232,19 +225,16 @@ export function OnboardingFlow({ associations = [], initialDisplayName = '', onC
 
       {step === 'tutorial' && (
         <section className="onboarding-panel glass-panel">
-          <SectionHeading eyebrow="How Athlete Reload works" title="One connected training loop." />
+          <SectionHeading title="How it works." />
           <div className="onboarding-tutorial">
-            <article><span>01</span><strong>Plan</strong><p>Add practices, games, workouts, and recovery sessions to your schedule.</p></article>
-            <article><span>02</span><strong>Check in</strong><p>Before an event, record how your body feels and receive an event-specific plan.</p></article>
-            <article><span>03</span><strong>Fuel and train</strong><p>Log food and fluids throughout the day, then complete your scheduled event.</p></article>
-            <article><span>04</span><strong>Checkout and recover</strong><p>Record what happened, generate recovery guidance, and build useful history.</p></article>
+            <article><span>01</span><strong>Plan</strong><p>Add your practices, games and workouts.</p></article>
+            <article><span>02</span><strong>Check in</strong><p>Tell us how you feel before each one and get a plan for it.</p></article>
+            <article><span>03</span><strong>Fuel and train</strong><p>Log what you eat and drink so your score stays accurate.</p></article>
+            <article><span>04</span><strong>Check out</strong><p>Say how it went, and the rest of your day adjusts.</p></article>
           </div>
-          <p className="onboarding-note">Athlete Reload is a training journal and planning aid, not medical clearance.</p>
+          <p className="onboarding-note">Athlete Reload isn’t medical advice. If something feels wrong, tell a trainer, a parent or a doctor.</p>
           <label className="select-field">
             Default association
-            <span className="field-help">
-              An association is the team, school, club, or group connected to an event. Choose Personal for workouts that are just yours.
-            </span>
             <div className="onboarding-association-control">
               <select value={association} onChange={(event) => setAssociation(event.target.value)}>
                 <option value="Personal">Personal</option>

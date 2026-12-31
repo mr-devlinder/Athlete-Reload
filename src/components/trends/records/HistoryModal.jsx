@@ -1,7 +1,6 @@
 import { format, parseISO } from 'date-fns'
-import { getRecoveryPriorities } from '../../../domain/recovery/recoveryPlanPresentation'
-import { DecisionHeader, EventPlanReport } from '../../check-in/EventPlanModal'
-import { RecoveryPlanCard } from '../../check-in/RecommendationCard'
+import { eventTitle } from '../../../domain/voice/words'
+import { PlanSummary } from '../../check-in/PlanSummary'
 import { SectionHeading } from '../../ui/SectionHeading'
 import {
   findSavedRecoveryRoutine,
@@ -9,11 +8,10 @@ import {
   formatHistoryDate,
   getCheckoutDetailSections,
   getPainDetailSections,
-  getReadinessBand,
 } from './recordDetails'
 import { formatRecoveryPlanType, getRecoveryRoutineAreas, getRecoveryRoutineEquipment } from './recoveryPlanText'
 import { SavedRecoveryPlan } from './SavedRecoveryPlan'
-import { isOldScore, shortScore } from '../../../domain/readiness/scoreLabels'
+import { shortScore } from '../../../domain/readiness/scoreLabels'
 
 export function HistoryModal({ entry, onClose, savedRoutines }) {
   if (entry.historyKind === 'checkout') {
@@ -33,45 +31,32 @@ export function HistoryModal({ entry, onClose, savedRoutines }) {
   }
 
   return (
-    <div className="modal-backdrop ai-decision-backdrop history-modal-backdrop" onClick={onClose}>
-      <section
-        className="event-modal ai-decision-modal history-checkin-decision-modal"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <DecisionHeader context={{ session: `${entry.eventTitle ?? entry.session} · ${formatHistoryDate(entry)}` }} onClose={onClose} />
-
-        {entry.recommendation ? (
-          <EventPlanReport
-            checkIn={entry}
-            recommendation={entry.recommendation}
-          />
-        ) : (
-          <div className="history-readiness-summary">
-            <div
-              className={`score-ring ${getReadinessBand(entry.score)}`}
-              style={{ '--score': `${entry.score}%` }}
-            >
-              <span>{shortScore(entry)}</span>
-            </div>
-            <div>
-              <strong>{entry.eventTitle ?? entry.session}</strong>
-              <p>{isOldScore(entry) ? 'Saved check-in, old score.' : 'Saved check-in.'}</p>
-            </div>
-          </div>
-        )}
-
-        {entry.note && (
-          <div className="history-note ai-decision-history-note">
-            <strong>Notes</strong>
-            <p>{entry.note}</p>
-          </div>
-        )}
-        <footer className="ai-decision-footer"><button className="primary-button" onClick={onClose} type="button">Close</button></footer>
+    <div className="modal-backdrop history-modal-backdrop" onClick={onClose}>
+      <section aria-modal="true" className="event-modal history-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog">
+        <div className="schedule-header">
+          <SectionHeading eyebrow={formatHistoryDate(entry)} title={entry.eventTitle ?? entry.session ?? 'Check-in'} />
+          <button className="ghost-close" onClick={onClose} type="button">Close</button>
+        </div>
+        <PlanSummary plan={entry.recommendation ?? { label: shortScore(entry), message: {} }} />
+        <dl className="plan-answers">{getAnswers(entry).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {entry.note && <div className="history-note"><strong>Notes</strong><p>{entry.note}</p></div>}
       </section>
     </div>
   )
+}
+
+function getAnswers(entry) {
+  const pain = Math.max(0, Number(entry.pain) || 0, ...Object.values(entry.painMap ?? {}).map((value) => Number(value) || 0))
+  const outOf = (value, most) => (value == null || value === '' ? null : `${Number(value)} of ${most}`)
+  return [
+    ['Energy', outOf(entry.energy, 5)],
+    ['Tiredness', outOf(entry.fatigue, 5)],
+    ['Soreness', outOf(entry.soreness, 5)],
+    ['Stress', outOf(entry.stress, 5)],
+    ['Sleep', entry.sleep == null ? null : `${Number(entry.sleep)} hr`],
+    ['Sleep quality', outOf(entry.sleepQuality, 5)],
+    ['Worst pain', pain ? `${pain} of 10` : 'None'],
+  ].filter(([, value]) => value !== null)
 }
 
 function CheckoutHistoryModal({ entry, onClose }) {
@@ -97,10 +82,7 @@ function CheckoutHistoryModal({ entry, onClose }) {
         </div>
 
         {entry.recommendation && (
-          <RecoveryPlanCard
-            recommendation={entry.recommendation}
-            session={entry.title}
-          />
+          <PlanSummary plan={entry.recommendation} showScore={false} />
         )}
 
         <div className="history-detail-sections">
@@ -145,11 +127,18 @@ function CheckoutHistoryModal({ entry, onClose }) {
 }
 
 function RecoveryPlanRecordModal({ entry, onClose }) {
-  const plan = entry.plan ?? {}
-  const sections = plan.reportSections ?? []
-  const priorities = getRecoveryPriorities(plan)
-  const eventTitle = entry.contextSnapshot?.event?.title ?? entry.contextSnapshot?.checkout?.title ?? 'Post-event recovery'
-  return <div className="modal-backdrop history-modal-backdrop" onClick={onClose}><section className="event-modal history-modal recovery-plan-record-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><SectionHeading eyebrow="Recovery Plan" title={eventTitle} /><button className="ghost-close" onClick={onClose} type="button">Close</button></div><p>{plan.summary}</p>{priorities.length > 0 && <section className="history-detail-section recovery-plan-priorities"><h3>{priorities.length} priorities</h3><ol>{priorities.map((priority) => <li key={priority}>{priority}</li>)}</ol></section>}<div className="history-recovery-plan-sections">{sections.filter((section) => section.id !== 'recovery-priorities').map((section) => <section className="history-detail-section" key={section.id}><h3>{section.title}</h3><p>{section.summary}</p>{section.items?.length > 0 && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}</section>)}</div><footer className="ai-decision-footer"><button className="primary-button" onClick={onClose} type="button">Done</button></footer></section></div>
+  const event = entry.contextSnapshot?.event ?? entry.contextSnapshot?.checkout
+  return (
+    <div className="modal-backdrop history-modal-backdrop" onClick={onClose}>
+      <section aria-modal="true" className="event-modal history-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog">
+        <div className="schedule-header">
+          <SectionHeading eyebrow="Recovery plan" title={event ? eventTitle(event) : 'After your session'} />
+          <button className="ghost-close" onClick={onClose} type="button">Close</button>
+        </div>
+        <PlanSummary plan={entry.plan ?? { label: 'Nothing saved' }} showScore={false} />
+      </section>
+    </div>
+  )
 }
 
 function RecoveryCompletionHistoryModal({ entry, onClose, savedRoutines }) {

@@ -112,7 +112,7 @@ export function BodyPainMap({
               <PainDetailSelect label="Change since last session" options={painTrendOptions} value={details[activeArea.id]?.painTrend ?? painTrend ?? ''} onChange={(value) => updateDetail('painTrend', value)} />
               <PainDetailSelect label="How much does it affect movement?" options={movementEffectOptions} value={details[activeArea.id]?.movementEffect ?? ''} onChange={(value) => updateDetail('movementEffect', value)} />
               <details className="pain-detail-optional">
-                <summary>Add optional context</summary>
+                <summary>Add details</summary>
                 <PainDetailSelect label="Injury type" options={injuryTypeOptions} value={details[activeArea.id]?.injuryType ?? injuryType ?? ''} onChange={(value) => updateDetail('injuryType', value)} />
                 <PainDetailSelect label="When did it begin?" options={onsetOptions} value={details[activeArea.id]?.onset ?? ''} onChange={(value) => updateDetail('onset', value)} />
                 <PainDetailSelect label="Affected movement" options={affectedMovementOptions} value={details[activeArea.id]?.affectedMovement ?? affectedMovement ?? ''} onChange={(value) => updateDetail('affectedMovement', value)} />

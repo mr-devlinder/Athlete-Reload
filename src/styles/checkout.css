@@ -125,10 +125,6 @@
   background: var(--ui-surface-raised);
 }
 
-.inline-load-result span { color: var(--ui-accent); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
-.inline-load-result strong { color: var(--ui-ink); font-size: 1.15rem; }
-.inline-load-result small { color: var(--ui-muted); }
-
 .performance-choice { margin-top: 14px; }
 .performance-choice > span { grid-column: 1 / -1; color: var(--ui-ink-soft); font-size: .8rem; font-weight: 800; }
 
