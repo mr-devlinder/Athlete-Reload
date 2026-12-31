@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { hasEventStarted, isAllDayEvent, isCanceled, isEventActionable, parseEventDateTime } from '../../utils/events'
+import { hasEventStarted, isAllDayEvent, isCanceled, isCheckInFor, isEventActionable, parseEventDateTime } from '../../utils/events'
 import { getCanceledNote } from '../../domain/events/eventDetails'
 import { formatHydration } from '../../utils/units'
 
@@ -28,7 +28,7 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
 
   const eventMoments = todayEvents.map((event) => {
       if (isCanceled(event)) return { ...event, action: null, kind: 'event', status: getCanceledNote(event), statusTone: 'canceled' }
-      const hasPre = history.some((entry) => entry.eventId === event.id)
+      const hasPre = history.some((entry) => isCheckInFor(entry, event))
       const hasPost = checkouts.some((checkout) => checkout.eventId === event.id)
       const eventStarted = hasEventStarted(event)
       const isActiveEvent = event.id === activeEvent?.id
@@ -78,7 +78,7 @@ export function getTodayPlan(schedule, history, checkouts, dailyWellness, recove
 
 export function getRelevantCheckIn(history, event, now) {
   const todayIso = toIsoDate(now)
-  if (event?.id) return history.filter((entry) => entry.checkInType !== 'post_event' && entry.eventId === event.id).sort((first, second) => String(second.createdAt ?? second.date).localeCompare(String(first.createdAt ?? first.date)))[0] ?? null
+  if (event?.id) return history.filter((entry) => isCheckInFor(entry, event)).sort((first, second) => String(second.createdAt ?? second.date).localeCompare(String(first.createdAt ?? first.date)))[0] ?? null
   return history.filter((entry) => entry.date === todayIso && entry.checkInType !== 'post_event').sort((first, second) => String(second.createdAt ?? '').localeCompare(String(first.createdAt ?? '')))[0] ?? null
 }
 
@@ -102,7 +102,7 @@ export function getCheckInReminder(schedule, history, now) {
   return schedule.find((event) => {
     if (!isEventActionable(event)) return false
     const eventDate = parseEventDateTime(event)
-    const hasPreCheckIn = history.some((entry) => entry.eventId === event.id)
+    const hasPreCheckIn = history.some((entry) => isCheckInFor(entry, event))
     const isToday = event.date === toIsoDate(now)
 
     return isToday && eventDate && eventDate > now && eventDate <= threeHoursFromNow && !hasPreCheckIn

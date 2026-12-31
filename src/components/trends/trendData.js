@@ -57,6 +57,7 @@ function toScore(entry, event) {
   const score = Math.round(Number(entry.score))
   return {
     at: `${entry.date}T${/^\d\d:\d\d/.test(entry.eventTime ?? '') ? entry.eventTime : '12:00'}`,
+    correction: entry.correction ?? null,
     day: entry.date,
     id: entry.id ?? entry.createdAt ?? `${entry.date}-${entry.eventId}`,
     isMatch: getEventSemanticType(event ?? { type: entry.eventTitle }) === 'competition',

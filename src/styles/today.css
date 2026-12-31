@@ -62,3 +62,6 @@
   .today-readiness { width: 92px; }
   .today-readiness > div { width: 84px; height: 84px; font-size: 1.7rem; }
 }
+.water-earlier { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--ui-muted); font-size: .9rem; }
+.water-earlier input { min-height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 10px; padding: 0 10px; background: none; color: var(--ui-ink); font: inherit; }
+.food-modal-actions + .serving-field { margin-top: 16px; }

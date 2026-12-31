@@ -1,5 +1,6 @@
 import { getPainReportsFromMap, normalizePainMapScale } from '../../data/bodyPainMap'
 import { getCheckoutRecommendation } from '../../domain/checkoutRecommendation'
+import { describeCheckoutChange } from '../../domain/voice/updates'
 import { eventTitle } from '../../domain/voice/words'
 import { createRecommendationRecord, saveCheckoutWithPainReports, upsertAthleteBaselines } from '../../repositories'
 import { getRollingBaselineRecords } from '../../utils/baselines'
@@ -32,10 +33,16 @@ export function createCheckoutActions(ctx) {
     const nextScheduledEvent = getNextScheduledEvent(schedule, event)
     const finalRecommendation = getCheckoutRecommendation(checkout, event, nextScheduledEvent, { profile: athleteProfile })
 
+    // Kept so scores from before an edit can be corrected.
+    finalRecommendation.savedAt = new Date().toISOString()
+    if (existingCheckout) finalRecommendation.original = existingCheckout.recommendation?.original ?? { actualMinutes: existingCheckout.actualMinutes, difficulty: existingCheckout.difficulty }
+
     const checkoutWithRecommendation = {
       ...checkout,
       recommendation: finalRecommendation,
     }
+
+    const noteChange = (saved) => existingCheckout && ctx.noteUpdate({ checkouts: [saved, ...checkouts.filter((item) => item.id !== saved.id)] }, describeCheckoutChange(event))
 
     if (isSupabaseSession) {
       let savedCheckout
@@ -62,6 +69,7 @@ export function createCheckoutActions(ctx) {
         throw error
       }
 
+      noteChange(savedCheckout)
       setCheckouts((current) => [
         savedCheckout,
         ...current.filter((item) => item.id !== savedCheckout.id),
@@ -109,7 +117,7 @@ export function createCheckoutActions(ctx) {
       ...checkout,
       actualMinutes: Number(checkout.actualMinutes),
       completionLevel: checkout.participation,
-      createdAt: new Date().toISOString(),
+      createdAt: existingCheckout?.createdAt ?? new Date().toISOString(),
       date: event.date,
       difficulty: Number(checkout.difficulty),
       eventId: event.id,
@@ -123,6 +131,7 @@ export function createCheckoutActions(ctx) {
       title: event.title || event.type,
     }
 
+    noteChange(savedCheckout)
     setCheckouts((current) => [
       savedCheckout,
       ...current.filter((item) => item.id !== savedCheckout.id),

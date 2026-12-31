@@ -7,5 +7,6 @@ export const shortScore = (entry) => (entry.recommendation?.override ? '!' : ent
 
 export function describeScore(entry) {
   if (entry.recommendation?.override) return 'Get help now'
-  return `${entry.score}/100 readiness${isOldScore(entry) ? ' (old score)' : ''}`
+  if (entry.correction) return `${entry.correction.to} of 100, was ${entry.correction.from}`
+  return `${entry.score} of 100${isOldScore(entry) ? ' (old score)' : ''}`
 }

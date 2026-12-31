@@ -76,7 +76,7 @@ function ReadinessPlot({ span, trend }) {
       </div>
       {picked && <div aria-live="polite" className="chart-readout">
         <strong>{formatShortDay(picked.day)}, {picked.title}: {picked.words}, {picked.score}</strong>
-        <p>{picked.isOld ? 'Worked out with the old score.' : picked.reasons.length ? sentence(picked.reasons.join(', ')) : 'Nothing was holding you back.'}</p>
+        <p>{picked.isOld ? 'Worked out with the old score.' : picked.reasons.length ? `${sentence(picked.reasons.join(', '))}.` : 'Nothing was holding you back.'}{picked.correction ? ` It was ${picked.correction.from} when you checked in. ${picked.correction.because}` : ''}</p>
       </div>}
     </ChartCard>
   )

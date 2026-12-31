@@ -1,4 +1,4 @@
-# What the app says on 20 example days
+# What the app says on 22 example days
 
 Written by voice.test.js. After changing any wording, run `npm test -- -u` and read this top to bottom.
 
@@ -206,6 +206,25 @@ Written by voice.test.js. After changing any wording, run `npm test -- -u` and r
 **Now: Day off.** Nothing planned today.
 
 - 6:00 PM: **Wind down.** Nothing planned tomorrow, so sleep in if you can.
+
+## Canceled 7 AM practice because of being sick
+
+*Wednesday, 8:00 AM*
+
+**Now: Rest today.** You’re sick, so skipping practice was the right call. Drink water through the day, eat what you can and get to bed early. Next is your game vs Lakeview on Saturday at 3 PM.
+
+- 6:00 PM: **Wind down.** Nothing tomorrow, so sleep in if you can. Next is your game vs Lakeview on Saturday at 3 PM.
+
+## Canceled morning practice hurt, final still on
+
+*Wednesday, 10:00 AM*
+
+**Now: Give it a rest today.** You’re hurt, so skipping practice was the right call. Log where it hurts on Body, and show your trainer before you train again. The final vs Northside is still on at 7 PM. Tell your coach how you feel before you decide.
+
+- 4:00 PM: **Eat before the final.** Have salmon and rice or a tofu rice bowl now, so it’s settled by 7 PM. Aim for 70–140 g of carbs.
+- 6:00 PM: **Get ready for the final.** If you’re hungry, have a banana or toast with honey. Start warming up by 6:40 PM.
+- 7:00 PM: **Final vs Northside.** You should be done around 8:30 PM.
+- 9:30 PM: **Wind down.** Nothing planned tomorrow, so sleep in if you can.
 
 ## Allergies on file, lift this afternoon
 

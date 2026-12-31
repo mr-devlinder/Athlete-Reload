@@ -4,6 +4,7 @@ import { estimatePlannedMinutes, isEventActionable, parseEventDateTime } from '.
 import { evaluateSafety } from './safety'
 import { writeCheckout } from './voice/checkout'
 import { betweenSessions, checkOut, dayOff, doneForToday, during, lastHour, mainMeal, mealsAhead, nothingRightNow, sleepIn, smallBreakfast, startsEarly, tonight } from './voice/day'
+import { recoverToday } from './voice/updates'
 import { GET_HELP, GO_LIGHT, STOP } from './voice/safety'
 import { clock as clockTime, eventTitle } from './voice/words'
 
@@ -47,7 +48,7 @@ function latestNap(end, nextStart, now) {
 }
 
 /** Today's local-time timeline. Schedule uses date/time; checkout logs match by eventId. */
-export function getTimedCards({ now = new Date(), schedule = [], checkouts = [], athleteProfile, plan = null } = {}) {
+export function getTimedCards({ now = new Date(), schedule = [], checkouts = [], history = [], athleteProfile, plan = null } = {}) {
   const profile = athleteProfile ?? {}
   const clock = new Date(now)
   const day = format(clock, 'yyyy-MM-dd')
@@ -83,9 +84,18 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
   const done = occurred.filter(({ checkout }) => tookPart(checkout)).sort((a, b) => a.end - b.end)
   const pending = sessions.filter(({ checkout }) => !checkout)
   const tonightStart = Math.max(evening, ...pending.map(({ event, start }) => start + plannedDuration(event) + HOUR), ...done.map(({ end }) => end + HOUR))
+  const correctionFor = (event) => {
+    const correction = history.find((entry) => entry.eventId === event.id)?.correction
+    return correction && `readiness was ${correction.to}, not ${correction.from}. ${correction.because}`
+  }
   const said = { now: clock, profile }
 
-  if (!pending.length && !done.length) {
+  // Sick or hurt changes what the rest of today is for, from the moment it was said.
+  const canceled = schedule.filter((event) => event.date === day && event.canceledAt && ['sick', 'hurt'].includes(event.cancelReason)).sort((a, b) => a.canceledAt.localeCompare(b.canceledAt)).at(-1)
+  const upNext = pending.find(({ start }) => start > at)
+  if (canceled) add('recover', canceled, Math.max(stamp(canceled.canceledAt), midnight), upNext ? upNext.start - 3 * HOUR : tonightStart, 'Now', recoverToday({ canceled, next: nextDay, now: clock, pending: upNext }))
+
+  if (!pending.length && !done.length && !canceled) {
     const last = pastSessions.filter(({ checkout, end }) => tookPart(checkout) && midnight - end < 3 * 24 * HOUR).sort((a, b) => b.end - a.end)[0]
     add('rest-day', null, midnight, evening, 'Day off', dayOff({ ...said, last, next: nextDay }))
   }
@@ -142,7 +152,7 @@ export function getTimedCards({ now = new Date(), schedule = [], checkouts = [],
     earlier: done.map(({ event, checkout, end }) => ({
       time: timeLabel(end),
       title: eventTitle(event),
-      detail: [checkout.actualMinutes && `${checkout.actualMinutes} minutes`, checkout.difficulty && `effort ${checkout.difficulty} out of 10`].filter(Boolean).join(', ') || `Finished at ${clockTime(end)}`,
+      detail: [checkout.actualMinutes && `${checkout.actualMinutes} minutes`, checkout.difficulty && `effort ${checkout.difficulty} out of 10`, correctionFor(event)].filter(Boolean).join(', ') || `Finished at ${clockTime(end)}`,
     })),
   }
 }

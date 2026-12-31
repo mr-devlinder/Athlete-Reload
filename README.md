@@ -64,7 +64,7 @@ No AI provider is used. Everything the app tells an athlete is written in `src/d
 
 - Every message says something true about that athlete today, then something useful. If it can't, delete it.
 - Safety messages (`safety.js`) are the only fixed ones.
-- `voice.test.js` fails on words that sound like a machine, and writes `exampleDays.md`, what the app says on 20 example days. After changing any wording, run `npm test -- -u` and read it.
+- `voice.test.js` fails on words that sound like a machine, and writes `exampleDays.md`, what the app says on made-up days. After changing any wording, run `npm test -- -u` and read it.
 
  `supabase/functions/generate-recommendation` only refuses requests from older cached copies of the app.
 
