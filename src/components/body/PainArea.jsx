@@ -50,13 +50,13 @@ export function PainArea({ issues, onBack, onLog, onRemoveLog, onSaveIssue, onSh
             {days.map((day) => {
               const severity = trail.severityOn(day)
               return (
-                <span aria-label={`${formatShortDay(day)}: ${describeSeverity(severity)}${matchDays.has(day) ? ', match' : ''}`} className={`trail-day${severity == null ? ' unlogged' : ''}${day === today ? ' today' : ''}`} data-level={painLevel(severity)} key={day} role="img">
+                <span aria-label={`${formatShortDay(day)}: ${describeSeverity(severity)}${matchDays.has(day) ? ', game' : ''}`} className={`trail-day${severity == null ? ' unlogged' : ''}${day === today ? ' today' : ''}`} data-level={painLevel(severity)} key={day} role="img">
                   {Number(day.slice(8))}{matchDays.has(day) && <i />}
                 </span>
               )
             })}
           </div>
-          <TrailKey><span><i className="match-dot" />Match</span></TrailKey>
+          <TrailKey><span><i className="match-dot" />Game</span></TrailKey>
           {daysBetween(firstDay, start) > 0 && <button className="text-button" onClick={() => setWeeks((count) => count + 4)} type="button">Show earlier</button>}
         </section>
 
