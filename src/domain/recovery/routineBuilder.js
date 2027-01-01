@@ -1,320 +1,136 @@
-import {
-  estimateExerciseSeconds,
-  getCatalogExercises,
-  getMovementById,
-  MOBILITY_MOVEMENTS,
-  MOBILITY_ROUTINE_TYPES,
-  resolveVettedExerciseSelections,
-} from './exerciseCatalog'
+// Picks exercises for a goal, a length and a body, then lays them out one set at a time.
+import { EXERCISE_CATALOG_VERSION, exercises, exerciseSeconds, getExerciseById } from './exerciseCatalog'
 
-const TYPE_ALIASES = {
-  session: 'session_recovery',
-  competition: 'session_recovery',
-  quick: 'full_body',
-  'full-body': 'full_body',
-  targeted: 'custom_mobility',
-  'recovery-day': 'light_recovery',
-  'pre-event': 'warm_up',
-  mobility: 'full_body',
+const MOVE_SECONDS = 10
+const lower = ['gluteal', 'hip-flexors', 'adductors', 'hamstring', 'quadriceps', 'calves', 'tibialis', 'feet']
+const upper = ['upper-back', 'deltoids', 'chest', 'triceps', 'biceps', 'neck', 'trapezius', 'forearm']
+
+// What each goal may use, which kinds come first, and how long to rest between sets.
+const goals = {
+  custom_mobility: { kinds: ['mobility', 'strength', 'stretch'], name: 'Your areas', rest: 20, sets: 1 },
+  flexibility: { kinds: ['stretch'], name: 'Get more flexible', rest: 10, sets: 2 },
+  full_body: { kinds: ['mobility', 'strength', 'stretch'], name: 'Whole body', rest: 20, sets: 1 },
+  light_recovery: { easy: true, kinds: ['mobility', 'stretch'], name: 'Easy movement', rest: 10, sets: 1 },
+  lower_body: { kinds: ['mobility', 'strength', 'stretch'], muscles: lower, name: 'Lower body', rest: 20, sets: 1 },
+  session_recovery: { easy: true, kinds: ['mobility', 'stretch'], name: 'Loosen up', rest: 10, sets: 1 },
+  strength: { kinds: ['balance', 'strength'], name: 'Strength', rest: 30, sets: 2 },
+  upper_body: { kinds: ['mobility', 'strength', 'stretch'], muscles: upper, name: 'Upper body', rest: 20, sets: 1 },
+  warm_up: { easy: true, kinds: ['mobility', 'strength', 'warmup'], name: 'Warm-up', rest: 0, sets: 1 },
 }
 
-const LOWER_REGIONS = new Set(['hips', 'hip', 'hamstrings', 'hamstring', 'quadriceps', 'thigh', 'knee', 'knees', 'ankles', 'ankle', 'calves', 'calf', 'feet', 'foot', 'glutes', 'groin', 'adductors', 'balance'])
-const UPPER_REGIONS = new Set(['shoulders', 'shoulder', 'scapular_region', 'thoracic_spine', 'upper_back', 'neck', 'wrists', 'wrist', 'forearms', 'forearm'])
+export const normalizeRoutineType = (value) => (goals[value] ? value : 'full_body')
 
-export function normalizeRoutineType(value) {
-  const type = TYPE_ALIASES[String(value ?? '').toLowerCase()] ?? String(value ?? '').toLowerCase()
-  return MOBILITY_ROUTINE_TYPES.includes(type) ? type : 'full_body'
+export function findExercises({ equipment = [], painAreas = [], routineType = 'full_body', targets = [] } = {}) {
+  const goal = goals[normalizeRoutineType(routineType)]
+  // "left-knee" is about knees.
+  const hurts = new Set(painAreas.flatMap((area) => String(area).split('-')))
+  const wanted = targets.length ? targets : goal.muscles
+  return exercises.filter((exercise) => goal.kinds.includes(exercise.kind)
+    && !(goal.easy && exercise.isHard)
+    && (!exercise.equipment || equipment.includes(exercise.equipment))
+    && !exercise.painAreas.some((area) => hurts.has(area))
+    && (!wanted || exercise.muscles.some((muscle) => wanted.includes(muscle))))
 }
 
-export function normalizeEquipmentList(values = []) {
-  return [...new Set(values.map((value) => {
-    const normalized = String(value ?? '').toLowerCase().replaceAll('-', '_').replace(/\s+/g, '_')
-    if (/band/.test(normalized)) return 'resistance_band'
-    if (/chair|bench/.test(normalized)) return 'bench_or_chair'
-    if (/foam_roller/.test(normalized)) return 'foam_roller'
-    if (/massage_ball/.test(normalized)) return 'massage_ball'
-    return normalized
-  }).filter((value) => value && !['nothing', 'none', 'mat', 'exercise_mat', 'wall', 'floor', 'doorway', 'stable_support'].includes(value)))]
-}
+export const routineSeconds = (list) => list.reduce((total, exercise) => total + exerciseSeconds(exercise), 0) + Math.max(0, list.length - 1) * MOVE_SECONDS
 
-export function normalizePainRegions(values = []) {
-  const list = Array.isArray(values) ? values : Object.keys(values ?? {})
-  return [...new Set(list.flatMap((value) => String(value ?? '').toLowerCase().replaceAll('-', '_').split(/[^a-z]+/)).filter(Boolean))]
-}
-
-export function replaySavedMobilityRoutine(savedRecord) {
-  const routine = savedRecord?.routine?.routine ?? savedRecord?.routine ?? savedRecord?.plan?.routine ?? (savedRecord?.exercises ? savedRecord : null)
-  return routine ? structuredClone(routine) : null
-}
-
-export function expandUnilateralMovement(movement) {
-  if (!movement?.unilateral || /^(left|right)$/i.test(String(movement.side ?? ''))) return movement ? [movement] : []
-  return ['Left', 'Right'].map((side) => ({ ...movement, side, unilateral: false, pairedMovementId: movement.id }))
-}
-
-export function filterMovementCatalog({ routineType = 'full_body', equipmentAvailable = [], painSensitiveRegions = [], targetBodyParts = [] } = {}) {
+export function buildRoutine({ focus = [], minutes = 10, recentIds = [], routineType = 'full_body', title, why, ...filters } = {}) {
   const type = normalizeRoutineType(routineType)
-  const equipment = new Set(normalizeEquipmentList(equipmentAvailable))
-  const pain = new Set(normalizePainRegions(painSensitiveRegions))
-  const targets = normalizePainRegions(targetBodyParts)
+  const goal = goals[type]
+  const target = Math.max(5, Math.min(30, Number(minutes) || 10)) * 60
+  const recent = new Set(recentIds)
+  const sets = minutes < 8 ? 1 : goal.sets
+  const pool = findExercises({ ...filters, routineType: type }).map((exercise) => ({ ...exercise, rest: goal.rest, sets }))
 
-  return MOBILITY_MOVEMENTS.filter((movement) => {
-    if (!movement.routineTypes.includes(type)) return false
-    if (!movement.equipment.every((item) => equipment.has(item))) return false
-    if (movement.painSensitiveRegions.some((region) => pain.has(region))) return false
-    if (targets.length && !movementMatchesTargets(movement, targets)) return false
-    if (type === 'warm_up' && movement.prescriptionType === 'time' && movement.defaults.durationSeconds > 30) return false
-    return true
-  })
-}
-
-export function estimateRoutineSeconds(exercises = []) {
-  return exercises.reduce((total, exercise, index) => total + estimateExerciseSeconds(exercise, index === exercises.length - 1 ? 0 : 10), 0)
-}
-
-export function validateGeneratedRoutine({
-  routine,
-  routineType = 'full_body',
-  requestedDurationSeconds = 600,
-  equipmentAvailable = [],
-  painSensitiveRegions = [],
-  targetBodyParts = [],
-  durationTolerance = 0.1,
-} = {}) {
-  const type = normalizeRoutineType(routineType)
-  const eligible = filterMovementCatalog({ routineType: type, equipmentAvailable, painSensitiveRegions, targetBodyParts })
-  const eligibleIds = new Set(eligible.map((movement) => movement.id))
-  const supplied = Array.isArray(routine?.exercises) ? routine.exercises : []
-  const errors = []
-  const seen = new Set()
-  const resolved = []
-
-  for (const selection of supplied) {
-    const id = String(selection?.movementId ?? selection?.id ?? '')
-    const catalogMovement = getMovementById(id)
-    if (!catalogMovement) { errors.push(`unknown_movement:${id || 'missing'}`); continue }
-    if (seen.has(id)) { errors.push(`duplicate_movement:${id}`); continue }
-    if (!catalogMovement.routineTypes.includes(type)) { errors.push(`unsupported_routine_type:${id}`); continue }
-    if (!eligibleIds.has(id)) {
-      const available = new Set(normalizeEquipmentList(equipmentAvailable))
-      if (!catalogMovement.equipment.every((item) => available.has(item))) errors.push(`equipment_unavailable:${id}`)
-      else errors.push(`pain_or_target_excluded:${id}`)
-      continue
-    }
-    const [movement] = resolveVettedExerciseSelections([selection])
-    if (!movement) { errors.push(`invalid_prescription:${id}`); continue }
-    const generatedInstruction = normalizeHowToPerform(selection?.howToPerform ?? selection?.instructions)
-    if (generatedInstruction) {
-      movement.instructions = generatedInstruction
-      movement.instruction = generatedInstruction
-      movement.steps = [generatedInstruction]
-    }
-    seen.add(id)
-    resolved.push(movement)
-  }
-
-  if (supplied.length === 0) errors.push('empty_routine')
-  if (type === 'warm_up') {
-    const longStaticCount = resolved.filter((movement) => movement.prescriptionType === 'time' && movement.prescription.durationSeconds >= 30).length
-    if (longStaticCount > Math.floor(resolved.length / 3)) errors.push('warm_up_too_static')
-  }
-  if (type !== 'warm_up' && resolved.length > 1) {
-    const minimumHolds = Math.min(2, Math.max(1, Math.floor(resolved.length / 4)))
-    if (resolved.filter((movement) => movement.prescriptionType === 'time').length < minimumHolds) errors.push('static_recovery_missing')
-  }
-  if (type === 'lower_body' && resolved.length && resolved.filter(isLowerBodyMovement).length / resolved.length < 0.65) errors.push('lower_body_focus_missing')
-  if (type === 'upper_body' && resolved.length && resolved.filter(isUpperBodyMovement).length / resolved.length < 0.65) errors.push('upper_body_focus_missing')
-
-  const ordered = orderCoherentRoutine(resolved, type)
-  const estimatedDurationSeconds = estimateRoutineSeconds(ordered)
-  const target = Math.max(300, Math.min(1_800, Number(requestedDurationSeconds) || 600))
-  if (estimatedDurationSeconds < target * (1 - durationTolerance) || estimatedDurationSeconds > target * (1 + durationTolerance)) errors.push('duration_out_of_range')
-
-  return {
-    errors,
-    valid: errors.length === 0,
-    routine: {
-      routineName: String(routine?.routineName ?? routine?.title ?? formatRoutineName(type, target)),
-      title: String(routine?.routineName ?? routine?.title ?? formatRoutineName(type, target)),
-      goal: String(routine?.goal ?? formatRoutineGoal(type)),
-      routineType: type,
-      estimatedDurationSeconds,
-      exercises: ordered,
-    },
-  }
-}
-
-export function createValidatedMobilityRoutine(options = {}) {
-  const requestedDurationSeconds = Math.max(300, Math.min(1_800, Number(options.requestedDurationSeconds ?? options.availableMinutes * 60) || 600))
-  const validation = validateGeneratedRoutine({ ...options, requestedDurationSeconds })
-  if (validation.valid) return { ...validation, usedFallback: false }
-  const fallback = buildDeterministicMobilityRoutine({ ...options, requestedDurationSeconds })
-  return { errors: validation.errors, valid: true, routine: fallback, usedFallback: true }
-}
-
-export function buildDeterministicMobilityRoutine({
-  routineType = 'full_body',
-  requestedDurationSeconds = 600,
-  availableMinutes,
-  equipmentAvailable = [],
-  painSensitiveRegions = [],
-  targetBodyParts = [],
-  excludedIds = [],
-  previousMovementIds = [],
-} = {}) {
-  const type = normalizeRoutineType(routineType)
-  const target = Math.max(300, Math.min(1_800, Number(requestedDurationSeconds ?? availableMinutes * 60) || 600))
-  const excluded = new Set([...excludedIds, ...previousMovementIds.slice(0, 4)])
-  const candidates = filterMovementCatalog({ routineType: type, equipmentAvailable, painSensitiveRegions, targetBodyParts })
-    .filter((movement) => !excluded.has(movement.id))
-    .sort((first, second) => movementScore(second, type) - movementScore(first, type))
+  // Take turns between kinds and areas, so it isn't five hip stretches in a row.
   const chosen = []
-  const categoryCounts = new Map()
-
-  for (const candidate of candidates) {
-    if ((categoryCounts.get(candidate.category) ?? 0) >= 2) continue
-    const proposed = orderCoherentRoutine([...chosen, cloneForRoutine(candidate)], type)
-    if (estimateRoutineSeconds(proposed) > target * 1.08) continue
-    chosen.push(cloneForRoutine(candidate))
-    categoryCounts.set(candidate.category, (categoryCounts.get(candidate.category) ?? 0) + 1)
-    if (estimateRoutineSeconds(chosen) >= target * .94) break
+  while (pool.length) {
+    const score = (exercise) => (exercise.muscles.filter((muscle) => focus.includes(muscle)).length ? 5 : 0)
+      - (recent.has(exercise.id) ? 8 : 0)
+      - chosen.filter(({ area }) => area === exercise.area).length * 2
+      - (chosen.filter(({ kind }) => kind === exercise.kind).length / (chosen.length || 1)) * 3
+      - chosen.filter(({ muscles }) => muscles[0] === exercise.muscles[0]).length
+    const best = pool.reduce((winner, exercise) => (score(exercise) > score(winner) ? exercise : winner))
+    pool.splice(pool.indexOf(best), 1)
+    if (routineSeconds([...chosen, best]) <= target * 1.05) chosen.push(best)
+    if (routineSeconds(chosen) >= target * 0.97) break
   }
 
-  const balanced = ensureRecoveryHolds(chosen, candidates, type)
-  const fitted = fitRoutineDuration(orderCoherentRoutine(balanced, type), target)
+  const list = inOrder(fillTime(chosen, target), type)
   return {
-    routineName: formatRoutineName(type, target),
-    title: formatRoutineName(type, target),
-    goal: formatRoutineGoal(type),
+    catalogVersion: EXERCISE_CATALOG_VERSION,
+    estimatedDurationSeconds: routineSeconds(list),
+    exercises: list,
+    goal: why ?? '',
+    routineName: title ?? goal.name,
     routineType: type,
-    estimatedDurationSeconds: estimateRoutineSeconds(fitted),
-    exercises: fitted,
   }
 }
 
-// Compatibility wrapper for older callers; all selection still flows through the canonical catalog.
-export function buildVettedRoutine({ selections = [], mode = 'full_body', availableMinutes = 10, availableEquipment = [], excludedIds = [], painExclusions = [], targetBodyParts = [] } = {}) {
-  const type = normalizeRoutineType(mode)
-  const result = createValidatedMobilityRoutine({
-    routine: { exercises: selections },
-    routineType: type,
-    requestedDurationSeconds: availableMinutes * 60,
-    equipmentAvailable: availableEquipment,
-    painSensitiveRegions: painExclusions,
-    targetBodyParts,
-    excludedIds,
-  }).routine
-  return { exercises: result.exercises, estimatedSeconds: result.estimatedDurationSeconds, targetSeconds: availableMinutes * 60, equipment: [...new Set(result.exercises.flatMap((movement) => movement.equipment))] }
-}
-
-export function getVettedSubstitute(exercise, excludedIds = [], options = {}) {
-  if (!exercise) return null
-  const excluded = new Set([exercise.id, ...excludedIds])
-  return filterMovementCatalog({ routineType: options.routineType ?? exercise.routineTypes?.[0], equipmentAvailable: options.equipmentAvailable ?? exercise.equipment })
-    .find((movement) => !excluded.has(movement.id) && movement.bodyRegions.some((region) => exercise.bodyRegions?.includes(region))) ?? null
-}
-
-function fitRoutineDuration(exercises, target) {
-  if (!exercises.length) return []
-  const fitted = exercises.map(cloneForRoutine)
-  let estimate = estimateRoutineSeconds(fitted)
-  if (estimate >= target * .9) return fitted
-  for (let index = fitted.length - 1; index >= 0 && estimate < target * .9; index -= 1) {
-    const movement = fitted[index]
-    const sides = movement.unilateral ? 2 : 1
-    if (movement.prescriptionType === 'time') {
-      const addPerSide = Math.min(90 - movement.prescription.durationSeconds, Math.ceil((target - estimate) / sides))
-      if (addPerSide > 0) movement.prescription.durationSeconds += addPerSide
-    } else {
-      const addReps = Math.min(20 - movement.prescription.reps, Math.ceil((target - estimate) / (sides * movement.defaults.secondsPerRep)))
-      if (addReps > 0) movement.prescription.reps += addReps
-    }
-    movement.dose = movement.prescriptionType === 'time'
-      ? { model: 'timer', durationSeconds: movement.prescription.durationSeconds, sets: 1, restSeconds: 0 }
-      : { model: 'reps', reps: movement.prescription.reps, sets: 1, restSeconds: 0, tempoSecondsPerRep: movement.defaults.secondsPerRep }
-    movement.durationSeconds = movement.prescription.durationSeconds ?? 0
-    movement.reps = movement.prescription.reps ?? 0
-    estimate = estimateRoutineSeconds(fitted)
+// Not enough to fill the time, such as with a few sore spots: do another set.
+function fillTime(list, target) {
+  const filled = [...list]
+  for (let index = 0, added = false; filled.length && routineSeconds(filled) < target * 0.92; index += 1) {
+    const spot = index % filled.length
+    if (spot === 0 && index && !added) break
+    if (spot === 0) added = false
+    const more = { ...filled[spot], sets: filled[spot].sets + 1 }
+    const next = filled.with(spot, more)
+    if (more.sets <= 4 && routineSeconds(next) <= target * 1.05) { filled[spot] = more; added = true }
   }
-  return fitted
+  return filled
 }
 
-function orderCoherentRoutine(exercises, type) {
-  const positionRank = type === 'warm_up'
-    ? { standing: 0, kneeling: 1, quadruped: 2, seated: 3, prone: 4, lying: 4 }
-    : { standing: 0, kneeling: 1, quadruped: 2, prone: 3, lying: 3, seated: 4 }
-  return [...exercises].sort((first, second) => {
-    const phaseDifference = phaseRank(first, type) - phaseRank(second, type)
-    return phaseDifference || (positionRank[first.position] ?? 2) - (positionRank[second.position] ?? 2)
+// Moving first and stretching last, and standing before the floor so nobody gets up and down.
+function inOrder(list, type) {
+  const kinds = type === 'warm_up' ? ['mobility', 'strength', 'balance', 'warmup'] : ['warmup', 'mobility', 'balance', 'strength', 'stretch']
+  return [...list].sort((first, second) => kinds.indexOf(first.kind) - kinds.indexOf(second.kind)
+    || (type === 'warm_up' ? second.position - first.position : first.position - second.position))
+}
+
+// One step for every set and side: set 1 left, set 1 right, rest, set 2 left.
+export function getSteps(routine) {
+  const seen = new Map()
+  return (routine?.exercises ?? []).flatMap((saved) => {
+    const exercise = withSaved(saved)
+    if (!exercise) return []
+    const sides = exercise.side ? [exercise.side] : exercise.eachSide ? ['left', 'right'] : [null]
+    return Array.from({ length: exercise.sets }, (_, index) => index + 1).flatMap((set) => sides.map((side, position) => {
+      const name = `${exercise.id}:${side ?? 'both'}:${set}`
+      seen.set(name, (seen.get(name) ?? 0) + 1)
+      return { ...forSide(exercise, side), key: seen.get(name) > 1 ? `${name}:${seen.get(name)}` : name, rest: set > 1 && position === 0 ? exercise.rest : 0, set, side }
+    }))
   })
 }
 
-function phaseRank(movement, type) {
-  if (type === 'warm_up') return movement.categories.includes('mobility') ? 0 : movement.categories.includes('activation') ? 1 : movement.categories.includes('warm_up') ? 2 : 3
-  return movement.categories.includes('mobility') ? 0 : movement.categories.includes('activation') || movement.categories.includes('balance') ? 1 : movement.categories.includes('flexibility') ? 2 : 3
+const swapSides = (text) => text?.replace(/\b(left|right)\b/gi, (word) => ({ Left: 'Right', Right: 'Left', left: 'right', right: 'left' })[word])
+
+function forSide(exercise, side) {
+  if (!side || !exercise.writtenSide || side === exercise.writtenSide) return exercise
+  const swapped = Object.fromEntries(['easier', 'feel', 'harder', 'mistake'].map((field) => [field, swapSides(exercise[field])]))
+  return { ...exercise, ...swapped, steps: exercise.steps.map(swapSides) }
 }
 
-function movementScore(movement, type) {
-  let score = 0
-  if (type === 'full_body' && movement.bodyRegions.includes('full_body')) score += 5
-  if (type === 'lower_body' && isLowerBodyMovement(movement)) score += 5
-  if (type === 'upper_body' && isUpperBodyMovement(movement)) score += 5
-  if (type === 'flexibility' && movement.categories.includes('flexibility')) score += 6
-  if (type === 'warm_up' && movement.categories.includes('warm_up')) score += 6
-  if (type === 'light_recovery' && movement.difficulty === 'beginner') score += 4
-  if (type === 'session_recovery' && movement.routineTypes.includes('session_recovery')) score += 4
-  if (type !== 'warm_up' && movement.prescriptionType === 'time') score += 4
-  score += Math.max(0, 3 - phaseRank(movement, type))
-  return score
-}
-
-function ensureRecoveryHolds(exercises, candidates, type) {
-  if (type === 'warm_up' || exercises.length < 2) return exercises
-  const result = [...exercises]
-  const required = Math.min(2, Math.max(1, Math.floor(result.length / 4)))
-  const usedIds = new Set(result.map((movement) => movement.id))
-  const holds = candidates.filter((movement) => movement.prescriptionType === 'time' && !usedIds.has(movement.id))
-
-  while (result.filter((movement) => movement.prescriptionType === 'time').length < required && holds.length) {
-    const replacementIndex = result.findLastIndex((movement) => movement.prescriptionType !== 'time')
-    if (replacementIndex < 0) break
-    const hold = holds.shift()
-    usedIds.delete(result[replacementIndex].id)
-    result[replacementIndex] = cloneForRoutine(hold)
-    usedIds.add(hold.id)
+// Routines saved before exercises were rewritten listed each side on its own, and may use
+// an exercise that's since been taken out. Those keep the words they were saved with.
+function withSaved(saved) {
+  const known = getExerciseById(saved?.id ?? saved?.movementId)
+  const dose = saved?.prescription ?? saved?.dose ?? {}
+  const side = /^(left|right)$/i.test(saved?.side ?? '') ? saved.side.toLowerCase() : null
+  if (!known && !saved?.name) return null
+  const base = known ?? { area: '', eachSide: Boolean(saved.unilateral), feel: '', id: saved.id ?? saved.name, kind: 'mobility', muscles: [], name: saved.name, painAreas: [], secondsPerRep: 4, steps: [saved.instructions ?? saved.instruction].filter(Boolean) }
+  const isTimed = known ? Boolean(known.seconds) : dose.type === 'time' || Boolean(saved.durationSeconds)
+  return {
+    ...base,
+    reps: isTimed ? null : Number(saved.reps ?? dose.reps) || base.reps || 10,
+    rest: Number(saved.rest ?? dose.restSeconds) || 0,
+    seconds: isTimed ? Number(saved.seconds ?? dose.durationSeconds ?? saved.durationSeconds) || base.seconds || 30 : null,
+    sets: side ? 1 : Number(saved.sets ?? dose.sets) || 1,
+    side,
   }
-  return result
 }
 
-function movementMatchesTargets(movement, targets) {
-  const haystack = [...movement.bodyRegions, ...movement.targetAreas, ...movement.painSensitiveRegions].flatMap((value) => String(value).toLowerCase().split(/[^a-z]+/))
-  return targets.some((target) => haystack.some((value) => value === target || value.includes(target) || target.includes(value)))
-}
-function isLowerBodyMovement(movement) { return movement.bodyRegions.some((region) => LOWER_REGIONS.has(region)) || movement.targetAreas.some((region) => LOWER_REGIONS.has(region)) }
-function isUpperBodyMovement(movement) { return movement.bodyRegions.some((region) => UPPER_REGIONS.has(region)) || movement.targetAreas.some((region) => UPPER_REGIONS.has(region)) }
-function cloneForRoutine(movement) { return resolveVettedExerciseSelections([{ movementId: movement.id, prescription: movement.prescription ?? movement.defaults }])[0] ?? getCatalogExercises([movement.id])[0] }
-
-function formatRoutineName(type, targetSeconds) {
-  const labels = { session_recovery: 'Session Recovery', full_body: 'Full Body Mobility', lower_body: 'Lower Body Mobility', upper_body: 'Upper Body Mobility', flexibility: 'Flexibility', warm_up: 'Dynamic Warm-Up', light_recovery: 'Light Recovery', custom_mobility: 'Custom Mobility' }
-  return `${Math.round(targetSeconds / 60)}-Minute ${labels[type] ?? 'Mobility'}`
-}
-
-function formatRoutineGoal(type) {
-  const goals = {
-    session_recovery: 'Loosen up what you used today.',
-    full_body: 'Get your ankles, hips, back and shoulders moving.',
-    lower_body: 'Move better through your hips, knees and ankles.',
-    upper_body: 'Move better through your upper back and shoulders.',
-    flexibility: 'Hold each stretch long enough to get looser.',
-    warm_up: 'Get warm and ready to go without tiring yourself out.',
-    light_recovery: 'Easy movement to shake off stiffness.',
-    custom_mobility: 'Work on the areas you picked.',
-  }
-  return goals[type] ?? goals.full_body
-}
-
-function normalizeHowToPerform(value) {
-  const text = String(value ?? '').trim().replace(/\s+/g, ' ')
-  if (text.length < 35) return ''
-  return text.split(/(?<=[.!?])\s+/).filter(Boolean).slice(0, 2).join(' ').slice(0, 420)
+export function replaySavedRoutine(record) {
+  const routine = record?.routine?.routine ?? record?.routine ?? record?.plan?.routine ?? (record?.exercises ? record : null)
+  return routine ? structuredClone(routine) : null
 }

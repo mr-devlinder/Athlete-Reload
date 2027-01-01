@@ -39,8 +39,8 @@
 .food-meal-name .app-icon { color: var(--ui-accent); }
 .food-meal-name small { display: block; color: var(--ui-muted); font-size: .8rem; font-weight: 400; }
 
-.water-buttons { display: flex; gap: 10px; margin-top: 10px; }
 .bar + .water-buttons { margin-top: 18px; }
+.water-buttons { display: flex; gap: 10px; margin-top: 10px; }
 .water-buttons button { display: grid; min-height: 44px; flex: 1 1 0; place-items: center; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 8px; background: none; color: var(--ui-ink); font-size: .92rem; font-weight: 550; white-space: nowrap; cursor: pointer; }
 .water-buttons button:disabled { opacity: .45; cursor: default; }
 .water-buttons button:hover:enabled { border-color: var(--ui-accent); }

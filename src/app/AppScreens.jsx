@@ -76,26 +76,24 @@ function ScheduleScreen({ app }) {
 function BodyScreen({ app }) {
   return (
     <BodyView
+      athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
-      generatedRoutine={app.generatedMobilityRoutine}
       history={app.history}
-      mobilityGenerationStatus={app.mobilityRoutineStatus}
       painIssues={app.painIssues}
       painReports={app.painReports}
-      recentCompletion={app.completedMobilityRoutines[0] ?? null}
       savedRoutines={app.savedRoutines}
       schedule={app.schedule}
       todayIso={app.todayIso}
       weekStartsOn={app.displayPreferences.weekStartsOn}
-      onCompleteRoutine={app.completeMobilityRoutine}
-      onGenerateMobilityRoutine={app.generateMobilityRoutine}
+      onComplete={app.completeMobilityRoutine}
+      onBuild={app.buildMobilityRoutine}
       onLogPain={app.logPain}
       onRemovePainLog={app.removePainLog}
-      onReportRoutinePain={app.reportRoutinePain}
+      onReportPain={app.reportRoutinePain}
       onSavePainIssue={app.savePainIssue}
-      onSaveRoutine={app.saveMobilityRoutine}
+      onSave={app.saveMobilityRoutine}
       onSharePainIssue={app.recordPainIssueShare}
-      onStartRoutine={app.startMobilityRoutine}
+      onStart={app.startMobilityRoutine}
     />
   )
 }

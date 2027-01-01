@@ -96,6 +96,33 @@ export function getEnergyCost(name, type) {
   return energyByType[type] ?? getSport(name).energy
 }
 
+// The three areas each sport asks the most of, for warm-ups and routines.
+const workedMuscles = {
+  Baseball: ['deltoids', 'upper-back', 'hip-flexors'],
+  Basketball: ['calves', 'quadriceps', 'gluteal'],
+  'Cross country': ['calves', 'hip-flexors', 'hamstring'],
+  Cycling: ['hip-flexors', 'quadriceps', 'upper-back'],
+  Football: ['hamstring', 'adductors', 'gluteal'],
+  'General fitness': ['hip-flexors', 'upper-back', 'gluteal'],
+  Golf: ['upper-back', 'obliques', 'gluteal'],
+  Gymnastics: ['forearm', 'deltoids', 'calves'],
+  Hockey: ['adductors', 'hip-flexors', 'gluteal'],
+  Lacrosse: ['deltoids', 'hip-flexors', 'hamstring'],
+  'Martial arts': ['adductors', 'hip-flexors', 'upper-back'],
+  Rowing: ['upper-back', 'hamstring', 'gluteal'],
+  Rugby: ['hamstring', 'adductors', 'deltoids'],
+  Running: ['calves', 'hip-flexors', 'hamstring'],
+  Soccer: ['adductors', 'hamstring', 'hip-flexors'],
+  Softball: ['deltoids', 'upper-back', 'hip-flexors'],
+  Swimming: ['deltoids', 'upper-back', 'chest'],
+  Tennis: ['deltoids', 'forearm', 'adductors'],
+  'Track and field': ['hamstring', 'hip-flexors', 'calves'],
+  Volleyball: ['deltoids', 'quadriceps', 'calves'],
+  'Weight training': ['upper-back', 'gluteal', 'hip-flexors'],
+  Wrestling: ['adductors', 'neck', 'hip-flexors'],
+}
+export const getWorkedMuscles = (name) => workedMuscles[name] ?? workedMuscles['General fitness']
+
 // The athlete's main sport first, then any others.
 export function getAthleteSports(profile) {
   return [...new Set([profile?.sport, ...(profile?.sportProfiles ?? []).map((item) => item?.sport ?? item)].filter(Boolean))]
