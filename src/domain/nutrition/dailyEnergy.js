@@ -1,3 +1,4 @@
+import { isEventActionable } from '../../utils/events'
 import { getNutritionSafetyContext } from './nutritionSafety'
 
 const activityMultipliers = { 'Mostly individual': 1.52, 'Mostly team training': 1.66, 'Team and individual': 1.72 }
@@ -12,7 +13,7 @@ export function calculateDailyEnergyContext(profile = {}, schedule = [], date) {
   const physiologySex = String(profile.physiologySex ?? '').toLowerCase()
   const offset = physiologySex === 'male' ? 5 : physiologySex === 'female' ? -161 : -78
   const baseline = 10 * weightKg + 6.25 * heightCm - 5 * age + offset
-  const minutes = schedule.filter((event) => event.date === date).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0)
+  const minutes = schedule.filter((event) => event.date === date && isEventActionable(event)).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0)
   const safety = getNutritionSafetyContext(profile)
   const selectedGoal = (profile.goals ?? []).map((goal) => goal?.name ?? goal).find((goal) => goalAdjustments[goal] !== undefined)
   const adjustment = !safety.allowAutomatedDeficit && goalAdjustments[selectedGoal] < 0 ? 0 : goalAdjustments[selectedGoal] ?? 0

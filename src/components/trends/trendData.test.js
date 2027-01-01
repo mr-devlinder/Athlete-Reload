@@ -38,7 +38,7 @@ describe('trends', () => {
 
   it('splits training by team once there are two', () => {
     const checkouts = [checkout(1, 60), checkout(2, 120)]
-    expect(trends({ checkouts }).training.groups).toEqual(['Team practice'])
+    expect(trends({ checkouts }).training.groups).toEqual(['Practice'])
     const schedule = [{ id: 'e1', association: 'Club' }, { id: 'e2', association: 'School' }]
     const { bars, groups } = trends({ checkouts, schedule }).training
     expect(groups).toEqual(['School', 'Club'])

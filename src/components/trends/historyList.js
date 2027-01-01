@@ -1,4 +1,6 @@
 import { format, parseISO } from 'date-fns'
+import { modernType } from '../../data/sports'
+import { eventTitle } from '../../domain/voice/words'
 import { shiftDay } from '../../domain/painTrail'
 import { describeScore } from '../../domain/readiness/scoreLabels'
 import { createRecoveryHistoryRecords } from '../../domain/recovery/historyRecords'
@@ -12,16 +14,18 @@ export function getHistoryList({ checkouts = [], history = [], recoveryCompletio
   const checkoutsById = new Map(checkouts.map((entry) => [entry.id, entry]))
   const about = (eventId, fallback) => {
     const event = events.get(eventId)
-    return { team: event?.association ?? 'Personal', type: event?.type ?? fallback ?? 'Other' }
+    return { team: event?.association || 'No team', type: event?.type ?? (fallback ? modernType(fallback).type : 'Other') }
   }
 
+  const nameOf = (eventId, type) => eventTitle(events.get(eventId) ?? { type })
+
   return [
-    ...history.map((entry) => ({ ...about(entry.eventId, entry.session), date: entry.date, detail: describeScore(entry), entry, kind: 'check-in', title: `${entry.eventTitle ?? entry.session ?? 'Session'} check-in` })),
-    ...checkouts.map((entry) => ({ ...about(entry.eventId, entry.plannedType), date: entry.date, detail: describeCheckout(entry), entry, kind: 'checkout', title: `${entry.title ?? 'Session'} checkout` })),
+    ...history.map((entry) => ({ ...about(entry.eventId, entry.session), date: entry.date, detail: describeScore(entry), entry, kind: 'check-in', title: `${nameOf(entry.eventId, entry.eventTitle ?? entry.session)} check-in` })),
+    ...checkouts.map((entry) => ({ ...about(entry.eventId, entry.plannedType), date: entry.date, detail: describeCheckout(entry), entry, kind: 'checkout', title: `${nameOf(entry.eventId, entry.title ?? entry.plannedType)} checkout` })),
     ...createRecoveryHistoryRecords(recoveryPlans, recoveryCompletions, localDateKey).map((item) => {
       if (item.kind === 'recovery-plan') {
         const checkout = checkoutsById.get(item.entry.sourceCheckoutId)
-        const name = item.entry.contextSnapshot?.event?.title ?? checkout?.title ?? 'Session'
+        const name = nameOf(item.entry.sourceEventId ?? checkout?.eventId, item.entry.contextSnapshot?.event?.type ?? checkout?.title)
         return { ...item, ...about(item.entry.sourceEventId ?? checkout?.eventId, checkout?.plannedType), detail: 'What to do after', title: `${name} recovery plan` }
       }
       const routine = item.entry.details?.routineSnapshot ?? item.entry.details?.plan?.routine ?? {}
@@ -29,7 +33,7 @@ export function getHistoryList({ checkouts = [], history = [], recoveryCompletio
         ...item,
         detail: `${Math.max(1, Math.round(Number(item.entry.plannedDurationSeconds ?? routine.estimatedDurationSeconds ?? 0) / 60))} min, ${Math.round(item.entry.completionPercentage ?? 0)}% done`,
         kind: 'mobility-routine',
-        team: 'Personal',
+        team: 'No team',
         title: routine.routineName ?? routine.title ?? 'Mobility routine',
         type: 'Mobility',
       }

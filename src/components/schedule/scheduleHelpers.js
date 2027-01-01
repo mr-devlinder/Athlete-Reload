@@ -1,8 +1,14 @@
 import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import { getEventDisplayName, isCompetition } from '../../utils/events'
+import { getEventDetails } from '../../domain/events/eventDetails'
+import { eventTitle } from '../../domain/voice/words'
+import { isAllDayEvent, isCompetition, isEventActionable } from '../../utils/events'
 import { getTimeParts, toTimeInputValue } from './timeValues'
 
 export const repeatOptions = ['Does not repeat', 'Daily', 'Weekly']
+
+export const eventName = (event) => (isAllDayEvent(event) ? 'Day off' : eventTitle(event))
+
+export const eventTime = (event) => (event.time ? formatTimeLabel(event.time) : 'All day')
 
 export const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -13,8 +19,7 @@ export const todayIso = toIsoDate(today)
 export const emptyEvent = {
   allDay: false,
   activityKind: 'training',
-  association: 'Personal',
-  availability: 'Required',
+  association: '',
   date: todayIso,
   expectedDuration: 60,
   expectedIntensity: 'moderate',
@@ -25,12 +30,12 @@ export const emptyEvent = {
   location: '',
   note: '',
   opponent: '',
-  positionOrEvent: '',
-  surface: 'Grass',
+  sportWorkload: {},
+  surface: '',
   time: '18:00',
-  title: 'Team practice',
+  title: 'Practice',
   venue: '',
-  type: 'Team practice',
+  type: 'Practice',
   customActivityName: '',
   repeat: 'Does not repeat',
   repeatCount: 4,
@@ -39,14 +44,8 @@ export const emptyEvent = {
 export function buildCalendarExport(schedule) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Athlete Reload//Schedule//EN', 'CALSCALE:GREGORIAN']
 
-  for (const event of schedule) {
+  for (const event of schedule.filter(isEventActionable)) {
     const date = String(event.date ?? '').replaceAll('-', '')
-    if (event.allDay) {
-      const end = format(addDays(parseISO(event.date), 1), 'yyyyMMdd')
-      const description = [event.association, event.availability, event.note].filter(Boolean).join(' | ').replaceAll('\n', ' ')
-      lines.push('BEGIN:VEVENT', `UID:${event.id}@athlete-reload`, `DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${end}`, `SUMMARY:${escapeIcs(getEventDisplayName(event))}`, `DESCRIPTION:${escapeIcs(description)}`, event.location ? `LOCATION:${escapeIcs(event.location)}` : '', 'END:VEVENT')
-      continue
-    }
     const time = getTimeParts(event.time)
     const hour = Number(time.hour) % 12 + (time.period === 'PM' ? 12 : 0)
     const start = `${date}T${String(hour).padStart(2, '0')}${time.minute}00`
@@ -54,9 +53,9 @@ export function buildCalendarExport(schedule) {
     const endDate = new Date(`${event.date}T${String(hour).padStart(2, '0')}:${time.minute}:00`)
     endDate.setMinutes(endDate.getMinutes() + duration)
     const end = format(endDate, "yyyyMMdd'T'HHmmss")
-    const description = [event.association, event.availability, event.note].filter(Boolean).join(' | ').replaceAll('\n', ' ')
+    const description = [getEventDetails(event), event.note].filter(Boolean).join(' | ').replaceAll('\n', ' ')
 
-    lines.push('BEGIN:VEVENT', `UID:${event.id}@athlete-reload`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${escapeIcs(getEventDisplayName(event))}`, `DESCRIPTION:${escapeIcs(description)}`, event.location ? `LOCATION:${escapeIcs(event.location)}` : '', 'END:VEVENT')
+    lines.push('BEGIN:VEVENT', `UID:${event.id}@athlete-reload`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${escapeIcs(eventTitle(event))}`, `DESCRIPTION:${escapeIcs(description)}`, event.location ? `LOCATION:${escapeIcs(event.location)}` : '', 'END:VEVENT')
   }
 
   lines.push('END:VCALENDAR')
@@ -143,7 +142,6 @@ export function createRecurringEvents(event) {
         frequency: event.repeat.toLowerCase(),
         seriesId: event.recurrenceRule?.seriesId ?? event.id,
       },
-      title: getEventDisplayName(event),
     }
   })
 }
@@ -154,7 +152,7 @@ export function getActivityKindForType(value) {
   if (/gym|strength|lift|weight/.test(text)) return 'strength'
   if (/conditioning|interval|tempo|hill/.test(text)) return 'conditioning'
   if (/rest|recovery|mobility|flexibility/.test(text)) return 'recovery'
-  if (/practice|training|session|skill|team/.test(text)) return 'training'
+  if (/practice|training|session|skill|team|workout|\brun\b|\bride\b/.test(text)) return 'training'
   return 'other'
 }
 
@@ -168,12 +166,6 @@ export function loadFromIntensity(value) {
   if (value === 'maximal' || value === 'high') return 'High'
   if (value === 'low') return 'Low'
   return 'Medium'
-}
-
-export function importanceFromAvailability(value) {
-  if (value === 'Required max effort') return 'priority'
-  if (value === 'Required') return 'important'
-  return 'normal'
 }
 
 export function getEnvironmentForSurface(surface) {

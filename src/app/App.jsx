@@ -53,10 +53,8 @@ export default function App() {
     if (!athleteProfile?.onboardingCompleted && !app.onboardingTour) {
       return (
         <OnboardingFlow
-          associations={app.associations}
           initialDisplayName={athleteProfile?.displayName || getAuthDisplayName(session)}
           onComplete={app.completeOnboarding}
-          onCreateAssociation={app.createOnboardingAssociation}
         />
       )
     }

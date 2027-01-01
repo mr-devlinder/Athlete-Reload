@@ -8,6 +8,7 @@ It is designed to support better conversations with coaches, parents, athletic t
 
 - Event-based check-ins and checkouts
 - Month, week, and list schedule views with recurring events and calendar export
+- Canceling an event keeps it on the schedule, crossed out
 - Tournament builder with individual games, turnaround visibility, and accumulated workload
 - Rule-based preparation and recovery guidance based on the athlete's event, history, sport, and reported symptoms
 - Body pain map with per-area reporting and a pain-issue tracker
@@ -27,6 +28,7 @@ It is designed to support better conversations with coaches, parents, athletic t
 | `src/app` | The app itself: `App.jsx`, the shell, `navigation`, `state`, `actions` (what happens when someone saves or taps), `effects`, `startup`, `legal` |
 | `src/components` | What people see, one folder per area: `today`, `schedule`, `body`, `trends`, `check-in`, `account`, `onboarding`, `auth`, plus shared `ui` and `charts` |
 | `src/domain` | Rules with no screen: readiness, recovery, nutrition, safety, and `voice`, the words |
+| `src/data/sports.js` | Each sport's words, event types, kinds, usual length and the body parts it uses. Add a sport here |
 | `src/repositories`, `src/lib` | Supabase and other services |
 | `src/styles` | Styles, loaded per screen by `load.js` |
 

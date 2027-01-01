@@ -60,7 +60,7 @@ function ReadinessPlot({ span, trend }) {
 
   return (
     <ChartCard
-      aside={<div className="chart-key"><span><i className="match-dot" />Match</span>{normal && <span><i className="normal-key" />Your normal</span>}</div>}
+      aside={<div className="chart-key"><span><i className="match-dot" />Game</span>{normal && <span><i className="normal-key" />Your normal</span>}</div>}
       id="readiness"
       title="Readiness"
     >

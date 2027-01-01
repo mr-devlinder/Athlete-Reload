@@ -1,3 +1,5 @@
+import { modernType } from '../data/sports'
+
 function average(values) {
   const usable = values.filter((value) => Number.isFinite(Number(value))).map(Number)
   if (usable.length === 0) return null
@@ -8,10 +10,12 @@ function confidenceScore(sampleSize) {
   return Math.round(Math.min(1, sampleSize / 14) * 100) / 100
 }
 
+const sameType = (first, second) => modernType(first).type === modernType(second).type
+
 export function getPersonalBaseline(history = [], event) {
   const eventType = event?.type ?? ''
   const relevant = history
-    .filter((entry) => entry.date && (!eventType || entry.session === eventType || entry.eventTitle === eventType))
+    .filter((entry) => entry.date && (!eventType || sameType(entry.session, eventType) || sameType(entry.eventTitle, eventType)))
     .slice(0, 28)
 
   const fallback = history.filter((entry) => entry.date).slice(0, 28)

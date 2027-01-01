@@ -11,7 +11,7 @@ import {
   updateAssociation,
   updateScheduleEvent,
 } from '../../repositories'
-import { getDefaultLoad, getEventDisplayName } from '../../utils/events'
+import { getDefaultLoad } from '../../utils/events'
 import { getFreshCheckInDefaults } from '../helpers/checkIn'
 
 export function createScheduleActions(ctx) {
@@ -46,11 +46,10 @@ export function createScheduleActions(ctx) {
   async function addScheduleItem(event) {
     const eventToSave = {
       ...event,
-      activityKey: event.activityKey ?? athleteProfile?.sport ?? 'Other',
+      activityKey: event.activityKey || athleteProfile?.sport || 'Other',
       athleteId: athleteProfile?.athleteId ?? null,
-      demandSnapshot: getActivityDemandProfile({ sport: athleteProfile?.sport ?? 'Other', event }),
-      load: event.load ?? getDefaultLoad(event.type),
-      title: getEventDisplayName(event),
+      demandSnapshot: getActivityDemandProfile({ sport: event.activityKey || athleteProfile?.sport || 'Other', event }),
+      load: event.load ?? getDefaultLoad(event.type, event.eventSubtype),
     }
 
     if (isSupabaseSession) {
@@ -83,8 +82,8 @@ export function createScheduleActions(ctx) {
     const updatedEvent = { ...previousEvent, ...updates }
     const contextualUpdates = {
       ...updates,
-      activityKey: updates.activityKey ?? previousEvent?.activityKey ?? athleteProfile?.sport ?? 'Other',
-      demandSnapshot: getActivityDemandProfile({ sport: athleteProfile?.sport ?? 'Other', event: updatedEvent }),
+      activityKey: updatedEvent.activityKey || athleteProfile?.sport || 'Other',
+      demandSnapshot: getActivityDemandProfile({ sport: updatedEvent.activityKey || athleteProfile?.sport || 'Other', event: updatedEvent }),
     }
     setSchedule((current) =>
       current.map((item) => (item.id === id ? { ...item, ...contextualUpdates } : item)),
@@ -244,7 +243,6 @@ export function createScheduleActions(ctx) {
     const trimmedName = name.trim()
 
     if (!trimmedName) return
-    if (trimmedName.toLowerCase() === 'personal') return
     if (associations.some((item) => item.name.toLowerCase() === trimmedName.toLowerCase())) return
 
     if (isSupabaseSession) {
@@ -269,7 +267,6 @@ export function createScheduleActions(ctx) {
     const previousAssociations = associations
 
     if (!trimmedName) return
-    if (trimmedName.toLowerCase() === 'personal') return
 
     setAssociations((current) =>
       current.map((association) =>
@@ -298,7 +295,7 @@ export function createScheduleActions(ctx) {
     if (association) {
       setSchedule((current) =>
         current.map((event) =>
-          event.association === association.name ? { ...event, association: 'Personal' } : event,
+          event.association === association.name ? { ...event, association: '' } : event,
         ),
       )
     }

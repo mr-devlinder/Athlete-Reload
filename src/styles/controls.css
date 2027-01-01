@@ -41,3 +41,12 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   color: var(--ui-ink);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chips { min-width: 0; margin: 0; border: 0; padding: 0; }
+.chips legend { margin-bottom: 8px; padding: 0; color: var(--ui-ink); font-size: .84rem; font-weight: 600; }
+.chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 16px; background: none; color: var(--ui-ink); font: inherit; font-size: .9rem; font-weight: 550; cursor: pointer; }
+.chips button:hover { border-color: var(--ui-accent); }
+.chips button[aria-pressed='true'] { border-color: var(--ui-inverse); background: var(--ui-inverse); color: var(--ui-on-inverse); }
+.other-sports .chips { margin-bottom: 4px; }

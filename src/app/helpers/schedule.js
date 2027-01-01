@@ -1,4 +1,5 @@
 import { format, subDays } from 'date-fns'
+import { modernType } from '../../data/sports'
 import { isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from '../../utils/events'
 
 export function normalizeScheduleItem(item, index) {
@@ -10,6 +11,7 @@ export function normalizeScheduleItem(item, index) {
     String(fallback.getDate()).padStart(2, '0'),
   ].join('-')
 
+  const { kind = '', type } = modernType(item.type, item.activityKey)
   const isAllDay = isAllDayEvent(item)
   const isOtherActivity = item.type === 'Other activity'
   const time = isAllDay ? '' : item.time ?? ''
@@ -22,15 +24,16 @@ export function normalizeScheduleItem(item, index) {
     date: /^\d{4}-\d{2}-\d{2}$/.test(item.date ?? '') ? item.date : fallbackDate,
     load: item.load ?? (isAllDay ? 'Low' : 'Medium'),
     note: item.note ?? '',
-    association: isOtherActivity ? item.association ?? 'None' : item.association ?? 'Personal',
+    association: ['Personal', 'None'].includes(item.association) ? '' : item.association ?? '',
+    eventSubtype: item.eventSubtype || kind,
     customActivityName,
     environment: item.environment ?? 'Outdoor',
     expectedDuration: isAllDay ? null : Number(item.expectedDuration ?? item.plannedMinutes ?? 60),
     location: item.location ?? '',
-    surface: item.surface ?? 'Grass',
+    surface: item.surface ?? '',
     time,
-    title: customActivityName || (isAllDay ? item.type : item.title ?? item.type ?? 'Training'),
-    type: item.type ?? 'Team practice',
+    title: customActivityName || (isAllDay || !item.title || item.title === item.type ? type : item.title),
+    type,
     plannedMinutes: isAllDay ? undefined : Number(item.plannedMinutes ?? 0) || undefined,
   }
 }
@@ -44,17 +47,12 @@ export function getSessionFromSchedule(events) {
 
   if (!eventType) return 'Rest day'
   if (['Rest Day', 'Rest day'].includes(eventType)) return 'Rest day'
-  if (eventType === 'Game') return 'Game day'
-  if (eventType === 'Recovery') return 'Recovery day'
-
   return eventType
 }
 
 export function getSessionFromEvent(event) {
   if (!event) return 'Rest day'
   if (isRestDayEvent(event)) return 'Rest day'
-  if (event.type === 'Game') return 'Game day'
-  if (event.type === 'Recovery') return 'Recovery day'
 
   return event.type
 }
@@ -65,7 +63,7 @@ export function getCheckInEventOptions(schedule) {
 
 export function getYesterdayLoadFromSchedule(schedule) {
   const yesterdayIso = format(subDays(new Date(), 1), 'yyyy-MM-dd')
-  const yesterdayEvents = schedule.filter((event) => event.date === yesterdayIso)
+  const yesterdayEvents = schedule.filter((event) => event.date === yesterdayIso && isEventActionable(event))
 
   if (yesterdayEvents.some((event) => event.load === 'High')) return 'Hard'
   if (yesterdayEvents.some((event) => event.load === 'Medium')) return 'Moderate'
@@ -88,7 +86,7 @@ export function getNextScheduledEvent(schedule, event) {
 
   if (currentIndex < 0) return null
 
-  return sortedSchedule.slice(currentIndex + 1)[0] ?? null
+  return sortedSchedule.slice(currentIndex + 1).find(isEventActionable) ?? null
 }
 
 function getScheduleTimeValue(value = '') {

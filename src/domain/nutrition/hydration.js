@@ -1,3 +1,4 @@
+import { isEventActionable } from '../../utils/events'
 const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value))
 
 export function calculateSweatRate({ preSessionWeightKg, postSessionWeightKg, fluidConsumedMl, durationMinutes } = {}) {
@@ -16,7 +17,7 @@ export function getHydrationResult({ profile = {}, schedule = [], date, currentL
   const baselineMidpoint = weightKg ? weightKg * 35 : 2350
   const baselineSpread = Math.max(250, baselineMidpoint * 0.12)
   const baselineRangeMl = { low: Math.round(clamp(baselineMidpoint - baselineSpread, 1500, 5500)), high: Math.round(clamp(baselineMidpoint + baselineSpread, 1750, 6000)) }
-  const minutes = schedule.filter((event) => !date || event.date === date).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0)
+  const minutes = schedule.filter((event) => (!date || event.date === date) && isEventActionable(event)).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0)
   const measuredSweatRateMlPerHour = calculateSweatRate(sweatRateMeasurement)
   const eventMidpoint = measuredSweatRateMlPerHour ? measuredSweatRateMlPerHour * minutes / 60 : minutes * 7.4
   const eventAdjustmentRangeMl = minutes > 0 ? { low: Math.round(eventMidpoint * 0.8), high: Math.round(eventMidpoint * 1.2) } : { low: 0, high: 0 }

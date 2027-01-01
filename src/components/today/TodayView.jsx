@@ -2,6 +2,7 @@ import NumberFlow from '@number-flow/react'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
 import { readinessLine } from '../../app/helpers/chain'
+import { getEventDetails } from '../../domain/events/eventDetails'
 import { eventTitle } from '../../domain/voice/words'
 import { READINESS_VERSION } from '../../domain/readiness/weights'
 import { getCheckoutForEvent, hasEventStarted } from '../../utils/events'
@@ -138,6 +139,5 @@ function PlanCard({ plan }) {
 function describeEvent(event, now) {
   const day = event.date === format(now, 'yyyy-MM-dd') ? 'Today' : format(new Date(`${event.date}T12:00:00`), 'EEEE, MMM d')
   const time = event.time ? formatTimeLabel(event.time) : 'All day'
-  const team = event.association && event.association !== 'Personal' ? event.association : ''
-  return [`${day}, ${time}`, team].filter(Boolean).join(' · ')
+  return [`${day}, ${time}`, getEventDetails(event)].filter(Boolean).join(' · ')
 }

@@ -69,14 +69,7 @@
   overflow: auto;
 }
 
-.recovery-plan-priorities {
-  border-left: 4px solid var(--ui-accent);
-  background: var(--ui-surface);
-}
-
 @media (max-width: 700px) {
-
-  
 
   .recovery-history-modal {
     width: min(100% - 16px, 860px);

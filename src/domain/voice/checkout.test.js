@@ -10,7 +10,7 @@ const say = (time, next = final, extra = {}) => getCheckoutRecommendation({ ...c
 
 describe('checkout message', () => {
   it('says how it went and what comes next', () => {
-    expect(say('08:40').why).toBe('That was an all-out 90 minutes of training, and you’re wiped and sore.')
+    expect(say('08:40').why).toBe('That was an all-out 90 minutes of practice, and you’re wiped and sore.')
     expect(say('08:40').todo).toMatch(/^Eat in the next hour.*The final vs Northside is at 7 PM\.$/)
   })
 

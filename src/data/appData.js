@@ -39,7 +39,6 @@ export const checkInDefaults = {
 
 export const schedule = [
   {
-    association: 'Personal',
     id: 'event-today-practice',
     date: dateOffset(0),
     load: 'Medium',
@@ -49,7 +48,6 @@ export const schedule = [
     type: 'Team practice',
   },
   {
-    association: 'Personal',
     id: 'event-tomorrow-gym',
     date: dateOffset(1),
     load: 'Low',
@@ -59,7 +57,6 @@ export const schedule = [
     type: 'Gym session',
   },
   {
-    association: 'Personal',
     id: 'event-plus-two-practice',
     date: dateOffset(2),
     load: 'High',
@@ -69,7 +66,6 @@ export const schedule = [
     type: 'Team practice',
   },
   {
-    association: 'Personal',
     id: 'event-plus-three-recovery',
     date: dateOffset(3),
     load: 'Low',
@@ -79,7 +75,6 @@ export const schedule = [
     type: 'Recovery',
   },
   {
-    association: 'Personal',
     id: 'event-plus-four-game',
     date: dateOffset(4),
     load: 'High',

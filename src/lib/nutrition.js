@@ -1,3 +1,4 @@
+import { isEventActionable } from '../utils/events'
 import { calculateDailyEnergyContext } from '../domain/nutrition/dailyEnergy'
 import { getHydrationResult } from '../domain/nutrition/hydration'
 import { calculateAge } from '../domain/age'
@@ -71,6 +72,6 @@ export function getHydrationGuidance(profile = {}, schedule = [], date = getLoca
     minimumMl,
     maximumMl,
     midpointMl: Math.round((minimumMl + maximumMl) / 2),
-    sessionMinutes: schedule.filter((event) => event.date === date).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0),
+    sessionMinutes: schedule.filter((event) => event.date === date && isEventActionable(event)).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0),
   }
 }

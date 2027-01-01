@@ -15,7 +15,7 @@ export function getEventSemanticType(event = {}) {
   if (/rest day|\brest\b/.test(value)) return 'rest'
   if (/recovery|mobility|flexibility/.test(value)) return 'recovery'
   if (/team|practice|training/.test(value)) return 'team_training'
-  if (/gym|strength|lift|personal/.test(value)) return 'personal_training'
+  if (/gym|strength|lift|personal|workout|\brun\b|\bride\b/.test(value)) return 'personal_training'
   return 'general'
 }
 
