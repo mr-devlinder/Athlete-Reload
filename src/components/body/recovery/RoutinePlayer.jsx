@@ -1,191 +1,202 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { estimateRoutineSeconds } from '../../../domain/recovery/routineBuilder'
+import { getSteps, routineSeconds } from '../../../domain/recovery/routineBuilder'
+import { nameMuscles } from '../../../domain/recovery/routineIdea'
+import { capitalize } from '../../../domain/voice/words'
+import { bodyPainAreas } from '../../../data/bodyPainMap'
 import { recordRoutinePainEvent } from '../../../lib/athleteData'
-import { AppIcon } from '../../ui/AppIcon'
-import { Dialog } from '../../ui/overlays/OverlayPrimitives'
-import {
-  buildCompletionPayload,
-  buildSessionPayload,
-  exerciseKey,
-  findNextIndex,
-  formatBodyArea,
-  formatCue,
-  formatElapsed,
-  formatPrescription,
-  formatSeconds,
-  hydrateRoutineStep,
-  titleCase,
-} from './routineSession'
+import { Chips } from '../../ui/Chips'
+import { DialogShell } from '../../ui/DialogShell'
+import { MuscleMap } from './MuscleMap'
+import { amountText, buildCompletionPayload, buildSessionPayload, findNextIndex, formatSeconds, stepLabel } from './routineSession'
 
-export function MobilityRoutinePlayer({ equipmentAvailable, latestCheckout, latestEvent, onBack, onComplete, onReportPain, onSave, onStart, origin, routine, routineRecordId }) {
-  const exercises = useMemo(() => (routine?.exercises ?? []).flatMap(hydrateRoutineStep), [routine])
+export function RoutinePlayer({ equipment, latestCheckout, latestEvent, onBack, onComplete, onReportPain, onSave, onStart, origin, recordId, routine }) {
+  const steps = useMemo(() => getSteps(routine), [routine])
   const [index, setIndex] = useState(0)
+  // ready, going, paused, done or resting
+  const [phase, setPhase] = useState('ready')
   const [secondsLeft, setSecondsLeft] = useState(0)
-  const [timerState, setTimerState] = useState('idle')
-  const [readyForNext, setReadyForNext] = useState(false)
-  const [completed, setCompleted] = useState(() => new Set())
-  const [skipped, setSkipped] = useState(() => new Set())
-  const [hurtEvents, setHurtEvents] = useState([])
-  const [removedIds, setRemovedIds] = useState(() => new Set())
-  const [startedAt, setStartedAt] = useState(null)
-  const [sessionId, setSessionId] = useState(null)
-  const startedAtRef = useRef(null)
-  const sessionIdRef = useRef(null)
-  const startPromiseRef = useRef(null)
+  const [completed, setCompleted] = useState([])
+  const [skipped, setSkipped] = useState([])
+  const [hurts, setHurts] = useState([])
+  const [removedIds, setRemovedIds] = useState([])
+  const [isReporting, setIsReporting] = useState(false)
   const [summary, setSummary] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [hurtOpen, setHurtOpen] = useState(false)
-  const [painDetail, setPainDetail] = useState({ area: '', severity: '', type: '' })
-  const current = exercises[index]
-  const currentSide = /^(left|right)$/i.test(String(current?.side ?? '')) ? titleCase(current.side) : null
-  const prescription = current?.prescription ?? {}
-  const isTimed = current?.prescriptionType === 'time'
-  const plannedSeconds = routine.estimatedDurationSeconds ?? estimateRoutineSeconds(exercises)
+  const [isSaved, setIsSaved] = useState(false)
+  const session = useRef({ id: null, startedAt: null, starting: null })
+  const step = steps[index]
+  const plannedSeconds = routine.estimatedDurationSeconds ?? routineSeconds(routine.exercises ?? [])
+  const isTicking = phase === 'going' || phase === 'resting'
 
   useEffect(() => {
-    if (timerState !== 'running' || secondsLeft <= 0) return undefined
-    const timer = window.setInterval(() => setSecondsLeft((value) => Math.max(0, value - 1)), 1000)
-    return () => window.clearInterval(timer)
-  }, [secondsLeft, timerState])
-
-  useEffect(() => {
-    if (timerState === 'running' && secondsLeft === 0) { setTimerState('complete'); setReadyForNext(true) }
-  }, [secondsLeft, timerState])
+    if (!isTicking || secondsLeft <= 0) return undefined
+    const timer = window.setTimeout(() => {
+      setSecondsLeft(secondsLeft - 1)
+      if (secondsLeft === 1) setPhase(phase === 'resting' ? 'ready' : 'done')
+    }, 1000)
+    return () => window.clearTimeout(timer)
+  }, [isTicking, phase, secondsLeft])
 
   async function ensureStarted() {
-    if (sessionIdRef.current) return sessionIdRef.current
-    if (startPromiseRef.current) return startPromiseRef.current
-
-    const now = startedAtRef.current ?? new Date().toISOString()
-    if (!startedAtRef.current) {
-      startedAtRef.current = now
-      setStartedAt(now)
-    }
-
-    const startPromise = Promise.resolve(onStart?.(buildSessionPayload({ exercises, latestCheckout, latestEvent, plannedSeconds, routine, routineRecordId, startedAt: now, equipmentAvailable })))
-      .then((record) => {
-        const id = record?.id ?? null
-        sessionIdRef.current = id
-        setSessionId(id)
-        return id
-      })
+    const current = session.current
+    if (current.id || current.starting) return current.starting ?? current.id
+    current.startedAt ??= new Date().toISOString()
+    current.starting = Promise.resolve(onStart?.(buildSessionPayload({ equipment, latestCheckout, latestEvent, plannedSeconds, recordId, routine, startedAt: current.startedAt, steps })))
+      .then((record) => { current.id = record?.id ?? null; return current.id })
       .catch(() => null)
-      .finally(() => { startPromiseRef.current = null })
-
-    startPromiseRef.current = startPromise
-    return startPromise
+      .finally(() => { current.starting = null })
+    return current.starting
   }
 
-  function startTimer() {
-    if (secondsLeft === 0 || timerState === 'idle' || timerState === 'complete') setSecondsLeft(Number(prescription.durationSeconds ?? current.durationSeconds ?? 30))
-    setReadyForNext(false)
-    setTimerState('running')
+  function start() {
+    if (phase === 'ready') setSecondsLeft(step.seconds)
+    setPhase('going')
     void ensureStarted()
   }
 
-  async function markDone() {
-    await ensureStarted()
-    setReadyForNext(true)
+  function show(next, rest = 0) {
+    setIndex(next)
+    setSecondsLeft(rest)
+    setPhase(rest ? 'resting' : 'ready')
   }
 
-  function nextSideOrExercise(status = 'completed') {
-    const key = exerciseKey(current)
-    const nextCompleted = new Set(completed)
-    const nextSkipped = new Set(skipped)
-    if (status === 'completed') nextCompleted.add(key)
-    else nextSkipped.add(key)
+  async function move(wasDone) {
+    await ensureStarted()
+    const nextCompleted = wasDone ? [...new Set([...completed, step.key])] : completed
+    const nextSkipped = wasDone ? skipped.filter((key) => key !== step.key) : [...new Set([...skipped, step.key])]
     setCompleted(nextCompleted)
     setSkipped(nextSkipped)
-    const nextIndex = findNextIndex(exercises, index, removedIds)
-    if (nextIndex < 0) { finishRoutine(nextCompleted, nextSkipped); return }
-    setIndex(nextIndex)
-    resetExerciseState()
+    const next = findNextIndex(steps, index, removedIds)
+    if (next < 0) await finish({ completed: nextCompleted, skipped: nextSkipped })
+    else show(next, wasDone ? steps[next].rest : 0)
   }
 
-  async function finishRoutine(finalCompleted = completed, finalSkipped = skipped, statusOverride, finalHurtEvents = hurtEvents) {
-    const finishedAt = new Date().toISOString()
-    const actualSeconds = startedAt ? Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000)) : 0
-    const payload = buildCompletionPayload({ actualSeconds, completed: finalCompleted, exercises, finishedAt, hurtEvents: finalHurtEvents, latestCheckout, latestEvent, plannedSeconds, routine, sessionId, skipped: finalSkipped, startedAt, statusOverride })
-    setSaving(true)
+  async function finish({ completed: doneKeys, hurtEvents = hurts, skipped: skippedKeys, status }) {
+    const { id, startedAt } = session.current
+    const payload = buildCompletionPayload({ completed: doneKeys, finishedAt: new Date().toISOString(), hurtEvents, latestCheckout, latestEvent, plannedSeconds, routine, sessionId: id, skipped: skippedKeys, startedAt, status, steps })
     await onComplete?.(payload)
-    setSaving(false)
     setSummary(payload)
   }
 
-  async function skipCurrent() {
-    await ensureStarted()
-    nextSideOrExercise('skipped')
-  }
-
-  async function reportHurt() {
-    setTimerState((value) => value === 'running' ? 'paused' : value)
-    setPainDetail({ area: current?.targetAreas?.join(', ') ?? current?.bodyRegions?.join(', ') ?? '', severity: '', type: '' })
-    setHurtOpen(true)
-  }
-
-  async function submitPain() {
-    const activeSessionId = await ensureStarted()
-    const event = { routineCompletionId: activeSessionId, routineId: origin === 'saved' ? routineRecordId : null, sourceCheckoutId: latestCheckout?.id ?? null, movementId: current.id, bodyRegion: painDetail.area, side: currentSide?.toLowerCase() ?? 'not_applicable', response: Number(painDetail.severity) <= 3 ? 'mild_discomfort' : 'meaningful_pain', actionTaken: 'skip', occurredAt: new Date().toISOString(), context: { painType: painDetail.type, severity: Number(painDetail.severity) || null } }
+  // Everything else that loads the same spot goes too.
+  async function reportPain({ area, severity, type }) {
+    const routineCompletionId = await ensureStarted()
+    const event = { actionTaken: 'skip', bodyRegion: area, context: { painType: type, severity }, movementId: step.id, occurredAt: new Date().toISOString(), response: severity <= 3 ? 'mild_discomfort' : 'meaningful_pain', routineCompletionId, routineId: origin === 'saved' ? recordId : null, side: step.side ?? 'not_applicable', sourceCheckoutId: latestCheckout?.id ?? null }
     await recordRoutinePainEvent(event)
-    await onReportPain?.({ ...event, area: painDetail.area, checkoutId: latestCheckout?.id, exercise: current.name, severity: Number(painDetail.severity), type: painDetail.type })
-    const nextEvents = [...hurtEvents, event]
-    setHurtEvents(nextEvents)
-    const sensitive = new Set(current.painSensitiveRegions)
-    const removed = new Set(removedIds)
-    exercises.slice(index + 1).forEach((movement) => { if (movement.painSensitiveRegions.some((region) => sensitive.has(region))) removed.add(movement.id) })
+    await onReportPain?.({ ...event, area, checkoutId: latestCheckout?.id, exercise: step.name, severity, type })
+    const hurtEvents = [...hurts, { ...event, exercise: step.name }]
+    const removed = [...new Set([...removedIds, step.id, ...steps.filter((other) => other.muscles[0] && other.muscles[0] === step.muscles[0]).map(({ id }) => id)])]
+    const nextSkipped = [...new Set([...skipped, ...steps.filter(({ id, key }) => removed.includes(id) && !completed.includes(key)).map(({ key }) => key)])]
+    setHurts(hurtEvents)
     setRemovedIds(removed)
-    setHurtOpen(false)
-    const nextSkipped = new Set(skipped).add(exerciseKey(current))
-    exercises.filter((movement) => removed.has(movement.id)).forEach((movement) => nextSkipped.add(exerciseKey(movement)))
     setSkipped(nextSkipped)
-    const nextIndex = findNextIndex(exercises, index, removed)
-    if (nextIndex < 0) { setHurtEvents(nextEvents); finishRoutine(completed, nextSkipped, 'ended_for_pain', nextEvents); return }
-    setIndex(nextIndex)
-    resetExerciseState()
+    setIsReporting(false)
+    const next = findNextIndex(steps, index, removed)
+    if (next < 0) await finish({ completed, hurtEvents, skipped: nextSkipped, status: 'ended_for_pain' })
+    else show(next)
   }
 
-  async function saveRoutine() {
-    setSaving(true)
-    const result = await onSave?.({ routine: { ...routine, exercises }, title: routine.routineName ?? routine.title, planType: routine.routineType, generatedAt: routine.generatedAt ?? new Date().toISOString(), equipment: equipmentAvailable, originalDurationSeconds: plannedSeconds })
-    setSaving(false)
-    setSaved(Boolean(result))
-  }
+  if (!steps.length) return <section className="routine-player card"><p>The exercises in this routine aren’t in the app anymore.</p><button className="secondary-button" onClick={onBack} type="button">Back</button></section>
+  if (summary) return <Summary isSaved={isSaved} onBack={onBack} onSave={onSave && (async () => setIsSaved(Boolean(await onSave({ equipment, generatedAt: routine.generatedAt, originalDurationSeconds: plannedSeconds, planType: routine.routineType, routine, title: routine.routineName }))))} steps={steps} summary={summary} />
 
-  function goPrevious() {
-    if (index <= 0) return
-    setIndex(index - 1)
-    resetExerciseState()
-  }
+  const isLast = findNextIndex(steps, index, removedIds) < 0
+  return (
+    <section className="routine-player card">
+      <header>
+        <button className="text-button" onClick={onBack} type="button">Stop</button>
+        <p aria-live="polite">{index + 1} of {steps.length}</p>
+      </header>
+      <div aria-hidden="true" className="bar"><i style={{ width: `${(index / steps.length) * 100}%` }} /></div>
 
-  function resetExerciseState() { setSecondsLeft(0); setTimerState('idle'); setReadyForNext(false) }
-
-  if (!exercises.length) return <section className="routine-player-shell glass-panel"><p className="recovery-error">This routine’s exercises aren’t available anymore.</p><button className="routine-back-button" onClick={onBack} type="button"><AppIcon name="back" size={17} />Back to Mobility</button></section>
-  if (summary) return <RoutineSummary exercises={exercises} onBack={onBack} onSave={onSave ? saveRoutine : null} saved={saved} saving={saving} summary={summary} />
-
-  return <section className="routine-player-shell glass-panel">
-    <header className="routine-title-block"><button className="routine-back-button" onClick={onBack} type="button"><AppIcon name="back" size={17} />Back to Mobility</button><p className="eyebrow">{origin === 'saved' ? 'Saved routine' : 'Mobility routine'}</p><h1>{routine.routineName ?? routine.title}</h1><p>{routine.goal}</p><div><span>{Math.max(1, Math.round(plannedSeconds / 60))} min</span><span>{exercises.length} exercises</span><span>{Math.round(completed.size / exercises.length * 100)}% complete</span></div></header>
-    <details className="routine-plan-dropdown"><summary>View Routine Plan <span>{exercises.length} movements</span></summary><ol>{exercises.map((exercise, position) => <li className={position === index ? 'active' : ''} key={exerciseKey(exercise)}><b>{position + 1}</b><span><strong>{exercise.name}</strong><small>{formatBodyArea(exercise)} · {formatPrescription(exercise)}</small></span></li>)}</ol></details>
-    <div className="routine-player-progress"><span>Exercise {index + 1} of {exercises.length}</span><div><i style={{ width: `${(index + 1) / exercises.length * 100}%` }} /></div></div>
-    <article className="active-movement-card">
-      <header><div><p>{currentSide ? `${currentSide} side` : formatBodyArea(current)}</p><h2>{current.name}</h2><span>{formatBodyArea(current)}</span></div><div className="movement-prescription">{isTimed ? <strong>{formatSeconds(timerState === 'idle' ? prescription.durationSeconds : secondsLeft)}</strong> : <strong>{prescription.reps} reps{current.unilateral ? ' each side' : ''}</strong>}<small>{currentSide ? `${currentSide} side` : current.prescriptionType === 'time' ? 'controlled hold' : 'controlled pace'}</small></div></header>
-      <section className="movement-how"><h3>How to Perform</h3><p>{current.instructions}</p></section>
-      <div className="movement-cue-grid"><section><h3>You Should Feel</h3><ul>{current.shouldFeel.slice(0, 3).map((item) => <li key={item}>{formatCue(item)}</li>)}</ul></section><section><h3>Avoid</h3><ul>{current.avoid.slice(0, 3).map((item) => <li key={item}>{formatCue(item)}</li>)}</ul></section></div>
-      <div className="routine-bottom-controls">
-        <div className="routine-secondary-controls">{index > 0 && <button onClick={goPrevious} type="button">Previous</button>}<button onClick={skipCurrent} type="button">Skip</button><button className="hurt-control" onClick={reportHurt} type="button">This Hurts</button></div>
-        <div className={`routine-primary-controls${isTimed && timerState === 'paused' ? ' routine-primary-controls-paired' : ''}`}>
-          {isTimed && timerState === 'idle' && <button className="primary-button" onClick={startTimer} type="button">Start</button>}
-          {isTimed && timerState === 'running' && <button className="primary-button" onClick={() => setTimerState('paused')} type="button">Pause</button>}
-          {isTimed && timerState === 'paused' && <><button className="secondary-button" onClick={() => { setSecondsLeft(prescription.durationSeconds); setTimerState('idle') }} type="button">Restart</button><button className="primary-button" onClick={() => setTimerState('running')} type="button">Resume</button></>}
-          {!isTimed && !readyForNext && <button className="primary-button" onClick={markDone} type="button">Done</button>}
-          {readyForNext && <button className="primary-button" disabled={saving} onClick={() => nextSideOrExercise('completed')} type="button">{index === exercises.length - 1 ? 'Finish Routine' : 'Next Exercise'}</button>}
+      {phase === 'resting' ? (
+        <div className="routine-rest">
+          <h2>Rest</h2>
+          <strong role="timer">{formatSeconds(secondsLeft)}</strong>
+          <p>Next: {step.name}, {stepLabel(step)}</p>
+          <button className="primary-button" onClick={() => setPhase('ready')} type="button">I’m ready</button>
         </div>
-      </div>
-    </article>
-    {hurtOpen && <Dialog className="routine-hurt-overlay" eyebrow="Stop this movement" onClose={() => setHurtOpen(false)} open title="This should not hurt."><section className="routine-hurt-modal"><p>The timer is paused. Tell us where it hurts and we’ll skip anything like it.</p><label>Where?<input onChange={(event) => setPainDetail((value) => ({ ...value, area: event.target.value }))} value={painDetail.area} /></label><label>What does it feel like?<select onChange={(event) => setPainDetail((value) => ({ ...value, type: event.target.value }))} value={painDetail.type}><option value="">Choose</option><option>Sharp</option><option>Aching</option><option>Pulling</option><option>Unstable</option><option>Numb or tingling</option></select></label><label>Pain level<select onChange={(event) => setPainDetail((value) => ({ ...value, severity: event.target.value }))} value={painDetail.severity}><option value="">Optional</option>{Array.from({ length: 10 }, (_, value) => <option key={value + 1}>{value + 1}</option>)}</select></label><div className="routine-hurt-actions"><button className="secondary-button" onClick={() => setHurtOpen(false)} type="button">Cancel</button><button className="primary-button" onClick={submitPain} type="button">Stop and skip</button></div></section></Dialog>}
-  </section>
+      ) : (
+        <>
+          <div className="routine-step-title">
+            <div><h2>{step.name}</h2><p>{[capitalize(stepLabel(step)), !step.seconds && amountText(step)].filter(Boolean).join(' · ')}</p></div>
+            {step.seconds && <strong role="timer">{formatSeconds(phase === 'ready' ? step.seconds : secondsLeft)}</strong>}
+          </div>
+          <ExerciseGuide exercise={step} />
+          <div className="routine-main-actions">
+            {step.seconds && phase !== 'done'
+              ? <button className="primary-button" onClick={phase === 'going' ? () => setPhase('paused') : start} type="button">{phase === 'going' ? 'Pause' : phase === 'paused' ? 'Keep going' : 'Start the timer'}</button>
+              : <button className="primary-button" onClick={() => move(true)} type="button">{isLast ? 'Finish' : 'Done, next'}</button>}
+          </div>
+          <div className="routine-other-actions">
+            {index > 0 && <button className="text-button" onClick={() => { setIndex(index - 1); setPhase('ready') }} type="button">Back</button>}
+            <button className="text-button" onClick={() => move(false)} type="button">Skip</button>
+            <button className="text-button routine-hurts" onClick={() => { if (phase === 'going') setPhase('paused'); setIsReporting(true) }} type="button">This hurts</button>
+          </div>
+        </>
+      )}
+      {isReporting && <HurtsDialog step={step} onClose={() => setIsReporting(false)} onSave={reportPain} />}
+    </section>
+  )
 }
 
-function RoutineSummary({ onBack, onSave, saved, saving, summary }) {
-  return <section className="routine-complete-card"><p className="eyebrow">Routine Complete</p><h2>{formatElapsed(summary.actualDurationSeconds)} completed</h2><div><span><strong>{summary.movementsCompleted.length} of {summary.exerciseCount}</strong> exercises completed</span><span><strong>{summary.completionPercentage}%</strong> completion</span></div>{summary.hurtEvents.length > 0 && <p>You stopped {summary.hurtEvents.length} exercise{summary.hurtEvents.length === 1 ? '' : 's'} because it hurt.</p>}<footer>{onSave && <button className="secondary-button" disabled={saving || saved} onClick={onSave} type="button">{saved ? 'Routine Saved' : saving ? 'Saving…' : 'Save Routine'}</button>}<button className="primary-button" onClick={onBack} type="button">Done</button></footer></section>
+export function ExerciseGuide({ exercise }) {
+  return (
+    <div className="exercise-guide">
+      <div>
+        <ol>{exercise.steps.map((text) => <li key={text}>{text}</li>)}</ol>
+        {exercise.feel && <section><h3>Where you’ll feel it</h3><p>{exercise.feel}</p></section>}
+        {exercise.mistake && <section><h3>Watch out for</h3><p>{exercise.mistake}</p></section>}
+        {(exercise.easier || exercise.harder) && (
+          <details>
+            <summary>Too hard or too easy?</summary>
+            <p><b>Easier:</b> {exercise.easier}</p>
+            <p><b>Harder:</b> {exercise.harder}</p>
+          </details>
+        )}
+      </div>
+      {exercise.muscles.length > 0 && <MuscleMap muscles={exercise.muscles} />}
+    </div>
+  )
+}
+
+const painTypes = ['Sharp', 'Aching', 'Pulling', 'Unstable', 'Numb or tingling']
+
+// The likeliest spot on the side they're doing.
+const guessArea = ({ painAreas, side }) => bodyPainAreas.find(({ id, side: areaSide }) => painAreas.some((area) => id.includes(area)) && (!side || [side, 'center'].includes(areaSide)))?.label ?? ''
+
+function HurtsDialog({ onClose, onSave, step }) {
+  const [area, setArea] = useState(() => guessArea(step))
+  const [severity, setSeverity] = useState(null)
+  const [type, setType] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  return (
+    <DialogShell className="log-pain-dialog" description={`Stop doing ${step.name}. You’ll skip it, and anything else that works the same spot.`} onClose={onClose} title="What hurts?">
+      <div className="log-pain">
+        <label>Where?<select onChange={(event) => setArea(event.target.value)} value={area}><option disabled value="">Choose an area</option>{bodyPainAreas.map(({ id, label }) => <option key={id}>{label}</option>)}</select></label>
+        <fieldset>
+          <legend>How bad is it?</legend>
+          <div className="log-pain-scale">{Array.from({ length: 10 }, (_, value) => value + 1).map((value) => <button aria-pressed={severity === value} key={value} onClick={() => setSeverity(value)} type="button">{value}</button>)}</div>
+        </fieldset>
+        <Chips label="What does it feel like?" onChange={setType} options={painTypes} value={type} />
+        {(severity >= 8 || type === 'Numb or tingling' || type === 'Unstable') && <p className="log-pain-warning" role="alert">Stop the routine and get this checked before you train again.</p>}
+        <button className="primary-button" disabled={!area || !severity || isSaving} onClick={() => { setIsSaving(true); void onSave({ area, severity, type }) }} type="button">Skip these</button>
+      </div>
+    </DialogShell>
+  )
+}
+
+function Summary({ isSaved, onBack, onSave, steps, summary }) {
+  const worked = nameMuscles([...new Set(steps.filter(({ key }) => summary.movementsCompleted.includes(key)).map(({ muscles }) => muscles[0]).filter(Boolean))].slice(0, 4))
+  const minutes = Math.round(summary.actualDurationSeconds / 60)
+  const isWhole = summary.movementsCompleted.length === steps.length
+  return (
+    <section className="routine-player card routine-summary">
+      <h2>{isWhole ? 'All done' : summary.movementsCompleted.length ? 'You did part of it' : 'You stopped early'}</h2>
+      {summary.movementsCompleted.length > 0 && <p>{minutes ? `${minutes} minute${minutes === 1 ? '' : 's'} on your ${worked}.` : `That worked your ${worked}.`}{isWhole ? '' : ` You did ${summary.movementsCompleted.length} of ${steps.length} sets.`}</p>}
+      {summary.hurtEvents.length > 0 && <p>{summary.hurtEvents.map(({ exercise }) => exercise).join(' and ')} hurt, so it’s logged on Body. Tell your trainer if it’s still there tomorrow.</p>}
+      <div className="routine-main-actions">
+        {onSave && isWhole && <button className="secondary-button" disabled={isSaved} onClick={onSave} type="button">{isSaved ? 'Saved' : 'Save this routine'}</button>}
+        <button className="primary-button" onClick={onBack} type="button">Close</button>
+      </div>
+    </section>
+  )
 }

@@ -43,8 +43,6 @@ export function useAppState() {
   const [dayUpdate, setDayUpdate] = useState(null)
   const [guidanceNotice, setGuidanceNotice] = useState('')
   const [persistenceNotice, setPersistenceNotice] = useState('')
-  const [generatedMobilityRoutine, setGeneratedMobilityRoutine] = useState(null)
-  const [mobilityRoutineStatus, setMobilityRoutineStatus] = useState('idle')
   const [submittedRecommendationContext, setSubmittedRecommendationContext] = useState({ title: '' })
   const [isSavingCheckIn, setIsSavingCheckIn] = useState(false)
   const [activeLegalModal, setActiveLegalModal] = useState(null)
@@ -137,10 +135,6 @@ export function useAppState() {
     setGuidanceNotice,
     persistenceNotice,
     setPersistenceNotice,
-    generatedMobilityRoutine,
-    setGeneratedMobilityRoutine,
-    mobilityRoutineStatus,
-    setMobilityRoutineStatus,
     submittedRecommendationContext,
     setSubmittedRecommendationContext,
     isSavingCheckIn,

@@ -38,7 +38,7 @@
 .app-icon { flex: none; }
 
 /* The body library paints untouched parts itself, so the theme has to override them. */
-:is(.body-figure) path:is([fill="#3f3f3f"], [fill="#bebebe"]) { fill: var(--pain-0); }
+:is(.body-figure, .muscle-map) path:is([fill="#3f3f3f"], [fill="#bebebe"]) { fill: var(--pain-0); }
 
 .body-figure { display: flex; align-items: center; }
 .body-figure > i { color: var(--ui-muted); font-size: .8rem; font-style: normal; font-weight: 600; }
