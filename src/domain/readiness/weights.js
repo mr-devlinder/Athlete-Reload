@@ -23,7 +23,7 @@ export const training = {
   sameDayBoost: 1.15,
 }
 
-export const feel = { perReadyPoint: 6, perEnergyPoint: 4, perFatiguePoint: 3, perStressPoint: 3, sessionsForNormal: 7 }
+export const feel = { perReadyPoint: 8, perEnergyPoint: 4, perFatiguePoint: 3, perStressPoint: 3, sessionsForNormal: 7 }
 
 export const pain = {
   perSeverityPoint: 2,

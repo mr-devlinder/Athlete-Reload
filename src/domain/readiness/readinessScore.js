@@ -103,7 +103,7 @@ function scoreFeel({ checkIn, pastDays }) {
     return values.length >= config.sessionsForNormal ? clamp(median(values), low, high) : fallback
   }
   const parts = [
-    { answer: 'ready', points: isKnown(checkIn.ready) ? (5 - checkIn.ready) * config.perReadyPoint : 0 },
+    { answer: 'ready', points: isKnown(checkIn.ready) ? (4 - checkIn.ready) * config.perReadyPoint : 0 },
     { answer: 'energy', points: isKnown(checkIn.energy) ? (usual('energy', 4, 3, 4) - checkIn.energy) * config.perEnergyPoint : 0 },
     { answer: 'fatigue', points: isKnown(checkIn.fatigue) ? (checkIn.fatigue - usual('fatigue', 1, 1, 2)) * config.perFatiguePoint : 0 },
     { answer: 'stress', points: isKnown(checkIn.stress) ? (checkIn.stress - 2) * config.perStressPoint : 0 },

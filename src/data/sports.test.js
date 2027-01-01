@@ -3,7 +3,7 @@ import { normalizeScheduleItem } from '../app/helpers/schedule'
 import { getEventDetails } from '../domain/events/eventDetails'
 import { eventTitle, theEvent } from '../domain/voice/words'
 import { getDefaultLoad, isCompetition, isEventActionable } from '../utils/events'
-import { getAthleteSports, getEventTypes, getKinds, getSport, getUsualMinutes, modernType, sportOptions } from './sports'
+import { getAfterQuestion, getAthleteSports, getEventTypes, getKinds, getSport, getUsualMinutes, modernType, sportOptions } from './sports'
 
 describe('sports', () => {
   it.each(sportOptions)('%s has everything an event needs', (name) => {
@@ -33,6 +33,14 @@ describe('sports', () => {
     expect(getDefaultLoad('Practice', 'Light')).toBe('Low')
     expect(getDefaultLoad('Practice', 'Full contact')).toBe('High')
     expect(getDefaultLoad('Practice', 'Tactical')).toBe('Medium')
+  })
+
+  it('asks a question after only where the answer changes something', () => {
+    expect(getAfterQuestion('Baseball', { type: 'Game' })).toMatchObject({ key: 'pitches' })
+    expect(getAfterQuestion('Football', { eventSubtype: 'Normal', type: 'Practice' })).toMatchObject({ key: 'contact', options: ['None', 'Some', 'Full'] })
+    expect(getAfterQuestion('Running', { type: 'Run' })).toMatchObject({ key: 'actualDistance' })
+    expect(getAfterQuestion('Soccer', { type: 'Game' })).toBe(null)
+    expect(getAfterQuestion('Football', { type: 'Lift' })).toBe(null)
   })
 
   it('keeps the main sport first', () => expect(getAthleteSports({ sport: 'Soccer', sportProfiles: [{ sport: 'Running' }, { sport: 'Soccer' }] })).toEqual(['Soccer', 'Running']))

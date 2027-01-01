@@ -24,7 +24,7 @@ const moments = [
     Icon: Moon,
     title: 'Wake up knowing how hard to go',
     image: sleepImage,
-    body: 'A short check-in reads sleep, fatigue, soreness, and stress against the session ahead.',
+    body: 'A short check-in reads your sleep, energy, soreness, and how ready you feel against the session ahead.',
     stats: [['Sleep', '7h 40m'], ['Fatigue', 'Low'], ['Today', 'Ready']],
   },
   {

@@ -19,6 +19,7 @@ export function normalizeCheckInScales(checkIn) {
     legHeaviness: normalizeFivePointValue(checkIn.legHeaviness, null),
     sleep: checkIn.sleep == null ? null : Math.max(3, Math.min(10, Number(checkIn.sleep))),
     illnessSymptoms: normalizeIllnessValue(checkIn.illnessSymptoms),
+    ready: normalizeFivePointValue(checkIn.ready, null),
     sleepQuality: normalizeFivePointValue(checkIn.sleepQuality, null),
     soreness: normalizeFivePointValue(checkIn.soreness, null),
     stress: normalizeStressValue(checkIn.stress),
@@ -83,11 +84,11 @@ export function checkInFromHistoryEntry(entry, fallback) {
     painMap: entry.painMap ?? fallback.painMap,
     painType: entry.painType,
     painTrend: entry.painTrend,
+    ready: entry.ready,
     sleep: entry.sleep,
     sleepQuality: entry.sleepQuality,
     soreness: entry.soreness,
     stress: entry.stress,
-    symptomConcern: Number(entry.illnessSymptoms) > 0,
   })
 }
 
@@ -113,6 +114,7 @@ function getComparableCheckIn(checkIn) {
     painType: checkIn.painType ?? '',
     plannedIntensity: checkIn.plannedIntensity ?? '',
     expectedDifficulty: Number(checkIn.expectedDifficulty ?? 5),
+    ready: Number(checkIn.ready),
     session: checkIn.session ?? '',
     sleep: Number(checkIn.sleep),
     sleepQuality: Number(checkIn.sleepQuality ?? 5),

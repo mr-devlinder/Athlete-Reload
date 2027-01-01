@@ -50,6 +50,8 @@ function scoreEvent(event, data, always = false) {
   const own = checkIns.find((entry) => entry.eventId === event.id)
   const source = own ?? checkIns[0]
   const answers = Object.fromEntries(answerKeys.map((key) => [key, source?.[key] ?? null]))
+  // How ready they feel is about one event, so it isn't passed on to another.
+  answers.ready = own?.ready ?? null
   // Sleep is one answer for the whole day.
   const slept = checkIns.find((entry) => entry.sleep != null)
   answers.sleep ??= slept?.sleep ?? null

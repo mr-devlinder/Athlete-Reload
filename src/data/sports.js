@@ -75,6 +75,16 @@ export const getKinds = (name, type) => getSport(name).kinds[type] ?? []
 export const getUsualMinutes = (name, type) => getSport(name).minutes[type] ?? 60
 export const getCompetition = (name) => getSport(name).competition ?? 'Game'
 
+const contactSports = ['Football', 'Hockey', 'Lacrosse', 'Martial arts', 'Rugby', 'Wrestling']
+
+// One more question after a session, only where the answer changes what the app says.
+export function getAfterQuestion(name, { eventSubtype, type } = {}) {
+  if (name === 'Baseball' && (type === 'Game' || eventSubtype === 'Bullpen')) return { key: 'pitches', label: 'How many pitches did you throw?' }
+  if (contactSports.includes(name) && type === 'Practice') return { key: 'contact', label: 'How much contact was there?', options: ['None', 'Some', 'Full'] }
+  if (getSport(name).distance.includes(type) && type !== 'Race') return { key: 'actualDistance', label: 'How far did you go?', measurement: 'distance' }
+  return null
+}
+
 // The athlete's main sport first, then any others.
 export function getAthleteSports(profile) {
   return [...new Set([profile?.sport, ...(profile?.sportProfiles ?? []).map((item) => item?.sport ?? item)].filter(Boolean))]

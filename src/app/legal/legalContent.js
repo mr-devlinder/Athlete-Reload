@@ -13,7 +13,7 @@ export const legalContentV2 = {
         title: '2. Information We Collect',
         body: [
           'Account and profile data includes your name or nickname, email, authentication identifiers, date of birth, age, height, weight, optional biological sex, sport, position or specialty, dominant side, goals, dietary preferences, unit preference, and connected sign-in providers.',
-          'Training and wellness data includes schedules, teams or associations, tournaments, check-ins, checkouts, training history and workload, injuries you describe, pain reports and body areas, soreness, sleep, fatigue, stress, recovery routines and completions, nutrition logs, food and brand details, calories, nutrients, hydration or water intake, notes, and saved foods.',
+          'Training and wellness data includes schedules, teams or associations, tournaments, check-ins, checkouts, training history and workload, injuries you describe, pain reports and body areas, how ready you feel, energy, soreness, sleep, fatigue, stress, illness, recovery routines and completions, nutrition logs, food and brand details, calories, nutrients, hydration or water intake, notes, and saved foods.',
           'Generated data includes readiness scores, trends, recovery plans, and personalized coaching plans. Operational data may include authentication sessions, browser or device information supplied by your browser, security records, and service error logs.',
         ],
       },

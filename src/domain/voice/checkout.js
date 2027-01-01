@@ -1,6 +1,7 @@
 // What to say once a session is checked out: how it went, then what to do next.
 import { areaLabel } from '../painTrail'
 import { calculateAge } from '../age'
+import { getPitchingRest } from './pitching'
 import { isCompetition } from '../../utils/events'
 import { amountOf, capitalize, clock, daysApart, foodIdeas, theEvent, timeUntil, whenIs } from './words'
 
@@ -13,7 +14,7 @@ export const athleteAge = (profile, now) => calculateAge(profile?.dateOfBirth, n
 export function writeCheckout({ brief = false, checkout, event, end, fed = false, next, now = new Date(), profile = {} }) {
   const skipped = (checkout.participation ?? checkout.completionLevel) === 'Did not participate'
   if (skipped) return { todo: next ? `Next up is ${theEvent(next.event)} ${whenIs(next.start, now)}.` : 'Nothing else is planned, so rest up.', why: `You sat out ${theEvent(event)}.` }
-  return { todo: [worsePain(checkout), fed ? rest({ brief, checkout, end: end ?? now.getTime(), next, now }) : eat({ brief, checkout, end: end ?? now.getTime(), event, next, now, profile })].filter(Boolean).join(' '), why: howItWent(checkout, event) }
+  return { todo: [worsePain(checkout), restArm(checkout, profile, now), checkout.cramping ? 'You cramped, so have some water and something salty.' : '', fed ? rest({ brief, checkout, end: end ?? now.getTime(), next, now }) : eat({ brief, checkout, end: end ?? now.getTime(), event, next, now, profile })].filter(Boolean).join(' '), why: howItWent(checkout, event) }
 }
 
 function howItWent(checkout, event) {
@@ -33,6 +34,12 @@ function worsePain(checkout) {
   if (!checkout.newPain && !/worse/i.test(checkout.painChange ?? '')) return ''
   const [area] = Object.entries(checkout.painMap ?? {}).filter(([, severity]) => Number(severity) > 0).sort((first, second) => second[1] - first[1])[0] ?? []
   return `Tell your trainer about your ${area ? areaLabel(area).toLowerCase() : 'pain'} today.`
+}
+
+function restArm({ sportWorkload }, profile, now) {
+  const pitches = Number(sportWorkload?.pitches) || 0
+  const days = getPitchingRest(pitches, athleteAge(profile, now))
+  return days ? `You threw ${pitches} pitches, so don’t pitch for ${days} day${days === 1 ? '' : 's'}.` : ''
 }
 
 function eat({ brief, checkout, end, event, next, now, profile }) {

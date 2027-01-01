@@ -23,4 +23,17 @@ describe('checkout message', () => {
   it('uses the fixed message when something needs checking', () => {
     expect(say('08:40', final, { heatSymptoms: ['Chest pain'] })).toMatchObject({ todo: expect.stringContaining('athletic trainer'), why: '' })
   })
+
+  it('tells a pitcher how long to rest their arm, from Pitch Smart', () => {
+    const pitched = (pitches, age) => getCheckoutRecommendation({ ...checkout, sportWorkload: { pitches } }, { ...training, type: 'Game' }, null, { now: new Date(`${today}T08:40:00`), profile: { age } }).message.todo
+    expect(pitched(70, 17)).toContain('You threw 70 pitches, so don’t pitch for 3 days.')
+    expect(pitched(76, 16)).toContain('4 days')
+    expect(pitched(35, 17)).toContain('1 day.')
+    expect(pitched(20, 17)).not.toContain('pitch')
+    expect(pitched(70, 30)).not.toContain('pitch')
+  })
+
+  it('says what to do about cramps', () => {
+    expect(getCheckoutRecommendation({ ...checkout, cramping: true }, training, null, { now: new Date(`${today}T08:40:00`) }).message.todo).toContain('You cramped')
+  })
 })

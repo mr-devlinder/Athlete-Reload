@@ -2,10 +2,8 @@
 import { format } from 'date-fns'
 import { getEventDetails } from '../../domain/events/eventDetails'
 import { eventTitle, theEvent, whenIs } from '../../domain/voice/words'
-import { estimatePlannedMinutes, getCheckoutForEvent, isCheckInFor, isEventActionable, parseEventDateTime } from '../../utils/events'
+import { canCheckIn, estimatePlannedMinutes, getCheckoutForEvent, isCheckInFor, isEventActionable, parseEventDateTime } from '../../utils/events'
 
-const HOUR = 3_600_000
-const CHECK_IN_WINDOW_MS = 3 * HOUR
 const EVENING_HOUR = 18
 
 export function getHeadline({ chain = new Map(), checkouts = [], history = [], now = new Date(), schedule = [] }) {
@@ -38,9 +36,8 @@ export function getHeadline({ chain = new Map(), checkouts = [], history = [], n
   const { event, start } = chosen
   const message = plan?.message
   const aboutTraining = message?.kinds?.includes('training')
-  const canCheckIn = !checkIn && start > now && start - now <= CHECK_IN_WINDOW_MS
   return {
-    action: canCheckIn ? 'check-in' : null,
+    action: canCheckIn(event, now) ? (checkIn ? 'update' : 'check-in') : null,
     event,
     isSoFar: Boolean(readiness?.plan) && !readiness.checkedIn,
     // The reason already names the last session when that's what it's about.

@@ -7,9 +7,8 @@ function dateOffset(days) {
   return format(addDays(today, days), 'yyyy-MM-dd')
 }
 
-export const todayLabel = format(today, 'EEEE, MMMM d')
-
 export const checkInDefaults = {
+  ready: null,
   energy: null,
   soreness: null,
   pain: 0,
@@ -19,7 +18,6 @@ export const checkInDefaults = {
   legHeaviness: null,
   illnessSymptoms: null,
   painConcern: null,
-  symptomConcern: null,
   sleep: null,
   sleepQuality: null,
   stress: null,

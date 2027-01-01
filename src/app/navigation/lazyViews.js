@@ -7,7 +7,7 @@ const loaders = {
   Schedule: () => load('schedule', () => import('../../components/schedule/ScheduleView')),
   Body: () => load('body', () => import('../../components/body/BodyView')),
   Trends: () => load('trends', () => import('../../components/trends/TrendsView')),
-  CheckIn: () => load('checkIn', () => import('../../components/check-in/CheckInView')),
+  CheckIn: () => import('../../components/check-in/CheckInView'),
   Account: () => load('account', () => import('../../components/account/AccountPrivacyView')),
   Auth: () => load('auth', () => import('../../components/auth/AuthGate')),
 }

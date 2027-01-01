@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { getCheckoutQuestionSchema } from '../domain/events/checkoutQuestionSchema'
 import { getTurnaround } from '../domain/readiness/turnaround'
 import { createRecurringEvents, emptyEvent } from '../components/schedule/scheduleHelpers'
 import { getDefaultLoad, isCompetition } from './events'
@@ -11,11 +10,6 @@ describe('what counts as a competition', () => {
   })
 
   it.each(['Team practice', 'Short game practice', 'Gym session', 'Ground work'])('%s is not', (type) => expect(isCompetition({ type })).toBe(false))
-
-  it('asks golf questions that fit', () => {
-    expect(getCheckoutQuestionSchema({ type: 'Round' }, { sport: 'Golf' }).kind).toBe('competition')
-    expect(getCheckoutQuestionSchema({ type: 'Short game practice' }, { sport: 'Golf' }).kind).toBe('training')
-  })
 
   it('flags a short turnaround after a match as well as a game', () => {
     const evening = { id: 'b', date: '2026-12-31', time: '19:00', type: 'Team training' }

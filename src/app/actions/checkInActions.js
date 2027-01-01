@@ -1,10 +1,10 @@
 import { getPainReportsWithResolutions, normalizePainMapScale } from '../../data/bodyPainMap'
 import { eventTitle } from '../../domain/voice/words'
-import { getSleepAlreadyLogged } from '../../domain/wellness/progressiveFlow'
+import { getSleepAlreadyLogged } from '../../domain/wellness/questions'
 import { createRecommendationRecord, saveCheckInWithPainReports, upsertAthleteBaselines } from '../../repositories'
 import { getPersonalBaseline, getRollingBaselineRecords } from '../../utils/baselines'
 import { clearDraft } from '../../utils/draftStorage'
-import { isCheckInFor } from '../../utils/events'
+import { canCheckIn, isCheckInFor } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import {
   applyPainMapToCheckIn,
@@ -14,7 +14,7 @@ import {
   getSharedSleepContext,
   normalizeFivePointValue,
 } from '../helpers/checkIn'
-import { getNextTodayEventAfter, isInsideCheckInWindow } from '../helpers/schedule'
+import { getNextTodayEventAfter } from '../helpers/schedule'
 import { getReadinessContext } from '../helpers/readiness'
 import { getHydrationStatus } from '../helpers/wellness'
 
@@ -24,7 +24,6 @@ export function createCheckInActions(ctx) {
     checkIn,
     checkouts,
     currentEntry,
-    currentTodayCheckInEvent,
     dailyWellness,
     history,
     isEditingToday,
@@ -53,7 +52,7 @@ export function createCheckInActions(ctx) {
   } = ctx
 
   function updateField(field, value) {
-    if (['energy', 'soreness', 'fatigue', 'legHeaviness', 'sleepQuality'].includes(field)) {
+    if (['ready', 'energy', 'soreness', 'fatigue', 'legHeaviness', 'sleepQuality'].includes(field)) {
       setCheckIn((current) => ({
         ...current,
         [field]: normalizeFivePointValue(value, field === 'energy' || field === 'sleepQuality' ? 5 : 0),
@@ -282,14 +281,16 @@ export function createCheckInActions(ctx) {
     }
   }
 
+  // Opening one that's already answered starts from those answers.
   function openPreCheckIn(event) {
-    if (!isInsideCheckInWindow(event)) return
-    if (event?.id !== currentTodayCheckInEvent?.id) return
+    if (!canCheckIn(event)) return
+    const entry = history.find((item) => isCheckInFor(item, event))
+    const fresh = { ...getFreshCheckInDefaults(), ...getSharedSleepContext(history, todayIso) }
 
-    setSelectedCheckInEventId(event?.id ?? null)
-    setIsEditingToday(false)
+    setSelectedCheckInEventId(event.id)
+    setIsEditingToday(Boolean(entry))
     setCheckIn({
-      ...getFreshCheckInDefaults(),
+      ...checkInFromHistoryEntry(entry, fresh),
       hydration: getHydrationStatus(dailyWellness.hydrationMl, athleteProfile, schedule, todayIso),
       hydrationMl: dailyWellness.hydrationMl,
     })

@@ -47,14 +47,10 @@ export function isEventActionable(event) {
   return Boolean(event) && !isAllDayEvent(event) && !isCanceled(event)
 }
 
-export function getAllDayCheckInOpenTime(event) {
-  if (!isAllDayEvent(event) || !event?.date) return null
-  return new Date(`${event.date}T12:00:00`)
-}
-
-export function isAllDayCheckInOpen(event, now = new Date()) {
-  const openTime = getAllDayCheckInOpenTime(event)
-  return Boolean(openTime && openTime <= now)
+// Any time that day until it starts. After that it's a checkout.
+export function canCheckIn(event, now = new Date()) {
+  const start = isEventActionable(event) && parseEventDateTime(event)
+  return Boolean(start) && start > now && start.toDateString() === now.toDateString()
 }
 
 export function parseEventDateTime(event) {
