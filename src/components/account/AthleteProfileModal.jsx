@@ -21,14 +21,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
   function toggleListValue(field, value) {
     setDraft((current) => {
       const values = current[field] ?? []
-      if (field === 'dietaryPreferences') {
-        if (value === 'No preference') {
-          return { ...current, [field]: values.includes(value) ? [] : ['No preference'] }
-        }
-
-        const withoutNoPreference = values.filter((item) => item !== 'No preference')
-        return { ...current, [field]: withoutNoPreference.includes(value) ? withoutNoPreference.filter((item) => item !== value) : [...withoutNoPreference, value] }
-      }
       return { ...current, [field]: values.includes(value) ? values.filter((item) => item !== value) : [...values, value] }
     })
   }

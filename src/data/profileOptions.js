@@ -18,5 +18,7 @@ export const dietaryOptions = [
   'Gluten-free',
   'Halal',
   'Kosher',
-  'No preference',
 ]
+
+// Saved by earlier versions. Picking nothing says the same thing.
+export const withoutNoPreference = (preferences) => (preferences ?? []).filter((item) => item !== 'No preference')

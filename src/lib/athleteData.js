@@ -1,3 +1,5 @@
+import { dropImpossibleNutrients } from '../../supabase/functions/_shared/nutrientLimits'
+import { withoutNoPreference } from '../data/profileOptions'
 import { format, parseISO } from 'date-fns'
 import { supabase } from './supabaseClient'
 import { estimatePlannedMinutes, isAllDayEvent, isCompetition, isOtherActivityEvent } from '../utils/events'
@@ -378,7 +380,7 @@ function fromAthleteProfileRow(row) {
     dateOfBirth: row.date_of_birth ?? '',
     displayName: row.display_name ?? '',
     dominantSide: row.dominant_side ?? 'Right',
-    dietaryPreferences: row.dietary_preferences ?? [],
+    dietaryPreferences: withoutNoPreference(row.dietary_preferences),
     goals: row.goals ?? [],
     heightCm: Number(row.height_cm ?? inchesToCentimeters(row.height_inches)) || null,
     onboardingCompleted: Boolean(row.onboarding_completed),
@@ -420,7 +422,7 @@ function fromDailyWellnessRow(row) {
     hydrationLogged: Boolean(row.hydration_logged),
     id: row.id,
     mealTiming: row.meal_timing_json ?? {},
-    nutritionEntries: row.nutrition_entries ?? [],
+    nutritionEntries: (row.nutrition_entries ?? []).map(dropImpossibleNutrients),
     nutritionGoalOverride: row.nutrition_goal_override ?? {},
     nutritionLastLoggedAt: row.nutrition_last_logged_at ?? null,
     updatedAt: row.updated_at,

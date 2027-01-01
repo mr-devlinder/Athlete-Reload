@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.110.9'
+import { dropImpossibleNutrients } from '../_shared/nutrientLimits.js'
 import { getRequestedBarcode, normalizeBarcode, resolveOpenNutritionBarcodeFood } from './barcode.ts'
 
 const corsHeaders = {
@@ -126,10 +127,10 @@ export function normalizeOpenNutrition(food: Food = {}): Food {
   const factor = gramWeight / 100
   const scaled = (key: string, aliases: string[] = []) => {
     const raw = [key, ...aliases].map((name) => nutrients[name]).find((value) => Number.isFinite(Number(value)))
-    return Math.round(Number(raw ?? 0) * factor * 10) / 10
+    return raw === undefined || raw === null ? null : Math.round(Number(raw) * factor * 10) / 10
   }
   const source = Array.isArray(food.source) ? food.source[0] ?? {} : food.source ?? {}
-  return {
+  return dropImpossibleNutrients({
     name: String(food.name ?? 'Unnamed food').trim(),
     brand: String(food.brand ?? source.brand ?? '').trim(),
     barcode: normalizeBarcode(food.ean_13),
@@ -143,10 +144,10 @@ export function normalizeOpenNutrition(food: Food = {}): Food {
     servingWeightUnit: 'g',
     servingOptions: serving.options,
     nutrientBasis: 'serving',
-    calories: Math.round(scaled('calories', ['energy_kcal'])),
-    protein: scaled('protein'),
-    carbohydrates: scaled('carbohydrates'),
-    fats: scaled('total_fat', ['fat']),
+    calories: Math.round(scaled('calories', ['energy_kcal']) ?? 0),
+    protein: scaled('protein') ?? 0,
+    carbohydrates: scaled('carbohydrates') ?? 0,
+    fats: scaled('total_fat', ['fat']) ?? 0,
     fiber: scaled('dietary_fiber', ['fiber']),
     sugar: scaled('total_sugars', ['sugars']),
     saturatedFat: scaled('saturated_fats'),
@@ -165,7 +166,7 @@ export function normalizeOpenNutrition(food: Food = {}): Food {
     vitaminK: scaled('vitamin_k'),
     labels: food.labels ?? [],
     alternateNames: food.alternate_names ?? [],
-  }
+  })
 }
 
 function normalizeServing(value: Food | undefined) {
