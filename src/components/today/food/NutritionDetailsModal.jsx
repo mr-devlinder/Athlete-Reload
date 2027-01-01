@@ -1,10 +1,23 @@
 import { formatHydration } from '../../../utils/units'
 import { FuelingTimeline } from './FuelingTimeline'
-import { SectionHeading } from '../../ui/SectionHeading'
+import { nutrientFields } from './nutrientFields'
 import { describeNutrient } from './servingOptions'
 
-export function NutritionDetailsModal({ entries, hydrationMl, onClose, targets, totals, unitSystem }) {
+export function NutritionDetailsModal({ entries, hydrationMl, targets, totals, unitSystem }) {
   const mealTotals = Object.entries(entries.reduce((result, entry) => { const meal = entry.meal || 'Other'; result[meal] = (result[meal] || 0) + Number(entry.calories || 0); return result }, {})).map(([name, calories]) => ({ name, calories })).filter((item) => item.calories > 0)
-  const nutrients = [['Fiber', 'fiber', totals.fiber, 'g'], ['Sugar', 'sugar', totals.sugar, 'g'], ['Saturated fat', 'saturatedFat', totals.saturatedFat, 'g'], ['Polyunsaturated fat', 'polyunsaturatedFat', totals.polyunsaturatedFat, 'g'], ['Monounsaturated fat', 'monounsaturatedFat', totals.monounsaturatedFat, 'g'], ['Trans fat', 'transFat', totals.transFat, 'g'], ['Cholesterol', 'cholesterol', totals.cholesterol, 'mg'], ['Sodium', 'sodium', totals.sodium, 'mg'], ['Potassium', 'potassium', totals.potassium, 'mg'], ['Vitamin A', 'vitaminA', totals.vitaminA, 'mcg RAE'], ['Vitamin C', 'vitaminC', totals.vitaminC, 'mg'], ['Vitamin D', 'vitaminD', totals.vitaminD, 'mcg'], ['Vitamin E', 'vitaminE', totals.vitaminE, 'mg'], ['Vitamin K', 'vitaminK', totals.vitaminK, 'mcg'], ['Calcium', 'calcium', totals.calcium, 'mg'], ['Iron', 'iron', totals.iron, 'mg']]
-  return <div className="modal-backdrop" onClick={onClose}><section className="nutrition-details-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><SectionHeading eyebrow="Nutrition details" title="Your day at a glance." /><button className="ghost-close" onClick={onClose} type="button">Close</button></div><div className="nutrition-detail-list"><span>Calories<strong>{totals.calories} / {targets.calories ?? 'Target not set'}</strong></span><span>Protein<strong>{totals.protein}g / {targets.protein == null ? 'Target not set' : `${targets.protein}g`}</strong></span><span>Carbohydrates<strong>{totals.carbohydrates}g / {targets.carbohydrates == null ? 'Target not set' : `${targets.carbohydrates}g`}</strong></span><span>Fat<strong>{totals.fats}g / {targets.fats == null ? 'Target not set' : `${targets.fats}g`}</strong></span><span>Water<strong>{formatHydration(hydrationMl, unitSystem)}</strong></span><span>Foods logged<strong>{entries.length}</strong></span></div><div className="nutrition-meal-chart"><h3>Fuel logged across the day</h3>{mealTotals.length ? <FuelingTimeline data={mealTotals} /> : <p>No fuel logged yet.</p>}</div><div className="nutrition-detail-list expanded">{nutrients.map(([label, key, value, unit]) => <span key={label}>{label}<strong>{describeNutrient(entries, key, value, unit)}</strong></span>)}</div></section></div>
+  const of = (value, target, unit = '') => `${Math.round(value)}${target == null ? '' : ` of ${Math.round(target)}`}${unit}`
+
+  return (
+    <div className="meal-summary">
+      <dl className="macro-row">
+        <div><dt>Calories</dt><dd>{of(totals.calories, targets.calories)}</dd></div>
+        <div className="carbs"><dt>Carbs</dt><dd>{of(totals.carbohydrates, targets.carbohydrates, ' g')}</dd></div>
+        <div className="protein"><dt>Protein</dt><dd>{of(totals.protein, targets.protein, ' g')}</dd></div>
+        <div className="fat"><dt>Fat</dt><dd>{of(totals.fats, targets.fats, ' g')}</dd></div>
+        <div><dt>Water</dt><dd>{formatHydration(hydrationMl, unitSystem)}</dd></div>
+      </dl>
+      {mealTotals.length > 0 && <FuelingTimeline data={mealTotals} />}
+      <div className="nutrient-details"><dl>{nutrientFields.map(([label, key, unit]) => <div key={key}><dt>{label}</dt><dd>{describeNutrient(entries, key, totals[key], unit)}</dd></div>)}</dl></div>
+    </div>
+  )
 }
