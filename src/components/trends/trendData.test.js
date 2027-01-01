@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { shiftDay } from '../../domain/painTrail'
 import { READINESS_VERSION } from '../../domain/readiness/weights'
-import { filterHistory, getHistoryList } from './historyList'
+import { getHistoryDays } from '../../domain/history/days'
+import { filterHistory } from './historyList'
 import { getTrends } from './trendData'
 
 const today = '2026-12-30'
@@ -54,14 +55,14 @@ describe('trends', () => {
 
 describe('history filters', () => {
   const schedule = [{ id: 'e1', association: 'Club', type: 'Game' }, { id: 'e9', association: 'School', type: 'Team practice' }]
-  const items = getHistoryList({ checkouts: [checkout(1, 90)], history: [checkIn(1, 80), checkIn(9, 80)], schedule })
+  const items = getHistoryDays({ checkouts: [checkout(1, 90)], history: [checkIn(1, 80), checkIn(9, 80)], schedule })
   const count = (filters) => filterHistory(items, { date: 'any', day: '', team: 'all', type: 'all', ...filters }, today).length
 
   it('filters by team, type and date together', () => {
-    expect(count({})).toBe(3)
-    expect(count({ team: 'Club' })).toBe(2)
+    expect(count({})).toBe(2)
+    expect(count({ team: 'Club' })).toBe(1)
     expect(count({ type: 'Team practice' })).toBe(1)
-    expect(count({ date: '7' })).toBe(2)
+    expect(count({ date: '7' })).toBe(1)
     expect(count({ date: 'day', day: ago(9) })).toBe(1)
     expect(count({ date: '7', team: 'School' })).toBe(0)
   })

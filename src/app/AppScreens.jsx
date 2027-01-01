@@ -101,13 +101,12 @@ function BodyScreen({ app }) {
 function TrendsScreen({ app }) {
   return (
     <TrendsView
+      athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
       history={app.correctedHistory}
       nutritionHistory={app.nutritionHistory}
       painReports={app.painReports}
       recoveryCompletions={app.completedMobilityRoutines}
-      recoveryPlans={app.recoveryPlans}
-      savedRoutines={app.savedRoutines}
       schedule={app.schedule}
       todayIso={app.todayIso}
       weekStartsOn={app.displayPreferences.weekStartsOn}
