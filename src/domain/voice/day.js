@@ -1,6 +1,7 @@
 // The lines on Today's list. The top card already says what the next event is and when, so
 // these only say what to do.
 import { isDrainingEvent } from '../nutrition/dailyEnergy'
+import { getBodyUse } from '../readiness/bodyUse'
 import { isCompetition } from '../../utils/events'
 import { proteinText } from './checkout'
 import { clock, daysApart, eventWord, foodIdeas, mealName, pastEvent, capitalize, pick, theEvent, theEventShort } from './words'
@@ -81,9 +82,9 @@ export const checkOut = ({ event }) => ({
   detail: `Check out while it’s fresh. What you should eat and do next depends on how hard ${theEventShort(event)} was.`,
 })
 
-export const betweenSessions = ({ meal, napBy }) => (napBy
+export const betweenSessions = ({ legs, meal, napBy }) => (napBy
   ? { title: 'Rest, and nap if you can', detail: `There’s time for 30 minutes. Be up by ${clock(napBy)} at the latest.` }
-  : { title: 'Stay off your feet', detail: `You don’t need to do anything until you eat at ${clock(meal)}.` })
+  : { title: legs ? 'Stay off your feet' : 'Take a breather', detail: `You don’t need to do anything until you eat at ${clock(meal)}.` })
 
 export const doneForToday = ({ event, now, profile }) => ({
   title: 'You’re done for today',
@@ -106,12 +107,13 @@ export function tonight({ next, now, profile }) {
 }
 
 export function dayOffMorning({ last, now, profile }) {
+  const legs = last && getBodyUse(last.event, profile?.sport).legs >= 0.5
   const minutes = Number(last?.checkout?.actualMinutes)
   const tired = Number(last?.checkout?.postFatigue) >= 4 || Number(last?.checkout?.postSoreness) >= 4 || minutes >= 75
   if (!last) return { title: 'Nothing to do today', detail: `Get outside or move a little if you feel like it.` }
   const before = `${capitalize(pastEvent(last.event, last.end, now))}${minutes ? ` was ${minutes} minutes` : ' is behind you'}`
   return tired
-    ? { title: 'Let your legs recover', detail: `${before}, so a walk is plenty. Have ${foodIdeas('breakfast', profile, now)} and take your time.` }
+    ? { title: legs ? 'Let your legs recover' : 'Let yourself recover', detail: `${before}, so a walk is plenty. Have ${foodIdeas('breakfast', profile, now)} and take your time.` }
     : { title: 'Move a little', detail: `${before}, so you’ve got some energy left. A walk or an easy ride would feel good.` }
 }
 

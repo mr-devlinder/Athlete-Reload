@@ -88,6 +88,7 @@ export function checkInFromHistoryEntry(entry, fallback) {
     sleep: entry.sleep,
     sleepQuality: entry.sleepQuality,
     soreness: entry.soreness,
+    soreArea: entry.soreArea,
     stress: entry.stress,
   })
 }
@@ -119,6 +120,7 @@ function getComparableCheckIn(checkIn) {
     sleep: Number(checkIn.sleep),
     sleepQuality: Number(checkIn.sleepQuality ?? 5),
     soreness: Number(checkIn.soreness),
+    soreArea: checkIn.soreArea ?? '',
     stress: Number(checkIn.stress ?? 0),
     yesterdayLoad: checkIn.yesterdayLoad ?? '',
   }

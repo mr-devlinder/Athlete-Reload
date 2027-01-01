@@ -26,7 +26,7 @@ Written by voice.test.js. After changing any wording, run `npm test -- -u` and r
 
 *Wednesday, 6:10 AM*
 
-**Practice** (Today, 7:00 AM) **Mostly ready, 77 of 100.** Last night’s game vs Riverside was 90 minutes at 9 out of 10 effort, and you’re sore (3 out of 5). Give yourself ten extra minutes to warm up for practice.
+**Practice** (Today, 7:00 AM) **Ready, 80 of 100.** Last night’s game vs Riverside was 90 minutes at 9 out of 10 effort, and you’re sore (3 out of 5). Give yourself ten extra minutes to warm up for practice.
 
 **Now: Eat something small.** It’s too early for a real breakfast. Have a banana or toast with honey around 6:15 AM with some water, and eat properly when you’re back.
 
@@ -118,7 +118,7 @@ Written by voice.test.js. After changing any wording, run `npm test -- -u` and r
 
 *Wednesday, 12:00 PM*
 
-**Final vs Northside** (Today, 7:00 PM · Home) **Mostly ready so far, 69 of 100.** This morning’s practice (90 minutes) is still in your legs, and you said you’re tired (4 out of 5). You’ve got 7 hours until the final, so eat well and stay off your feet when you can.
+**Final vs Northside** (Today, 7:00 PM · Home) **Mostly ready so far, 73 of 100.** This morning’s practice (90 minutes) is still in your legs, and you said you’re tired (4 out of 5). You’ve got 7 hours until the final, so eat well and stay off your feet when you can.
 
 **Now: Rest, and nap if you can.** There’s time for 30 minutes. Be up by 4 PM at the latest.
 
@@ -132,7 +132,7 @@ Written by voice.test.js. After changing any wording, run `npm test -- -u` and r
 
 *Wednesday, 1:45 PM*
 
-**Practice** (Thursday, Oct 15, 7:00 AM) **Ready so far, 84 of 100.** This afternoon’s game vs Eastlake was 90 minutes at 9 out of 10 effort. Give yourself ten extra minutes to warm up for practice.
+**Practice** (Thursday, Oct 15, 7:00 AM) **Ready so far, 87 of 100.** This afternoon’s game vs Eastlake was 90 minutes at 9 out of 10 effort. Give yourself ten extra minutes to warm up for practice.
 
 **Now: That was an all-out 90-minute game vs Eastlake, and you’re wiped and sore.** Eat in the next hour: salmon and rice or a tofu rice bowl, with 18–28 g of protein. You’ve got a quick turnaround, so get to bed on time tonight.
 

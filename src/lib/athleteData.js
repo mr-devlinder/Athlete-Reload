@@ -203,6 +203,7 @@ export function fromCheckInRow(row) {
     sleep: row.sleep == null ? null : Number(row.sleep),
     sleepQuality: normalizeFivePointValue(row.sleep_quality, null),
     soreness: normalizeFivePointValue(row.soreness, null),
+    soreArea: row.recommendation_json?._soreArea ?? null,
     stress: row.stress == null ? null : normalizeStressValue(row.stress),
     yesterdayLoad: row.yesterday_load,
     expectedDifficulty: row.expected_difficulty == null ? null : Math.max(1, Math.min(10, Math.round(Number(row.expected_difficulty)))),
@@ -233,7 +234,8 @@ export function toCheckInRow(checkIn, recommendation) {
     pain_type: hasPain ? checkIn.painType ?? null : null,
     planned_intensity: checkIn.plannedIntensity ?? checkIn.session,
     ready: normalizeFivePointValue(checkIn.ready, null),
-    recommendation_json: recommendation,
+    // Where it's sore rides along with the plan, which already has a column.
+    recommendation_json: Number(checkIn.soreness) >= 3 && checkIn.soreArea ? { ...recommendation, _soreArea: checkIn.soreArea } : recommendation,
     recovery_actions: checkIn.recoveryActions ?? [],
     schedule_event_id: checkIn.eventId ?? null,
     score: Number.isFinite(Number(recommendation.score)) ? Math.round(Number(recommendation.score)) : null,
@@ -281,6 +283,7 @@ function fromCheckoutRow(row) {
     plannedType: row.planned_type,
     postFatigue: row.post_fatigue ?? null,
     postSoreness: row.post_soreness ?? null,
+    postSoreArea: row.recommendation_json?._soreArea ?? null,
     performanceRating: row.performance_rating ?? null,
     recommendation: row.recommendation_json,
     title: row.session_title,
@@ -325,7 +328,7 @@ function toCheckoutRow(event, checkout, options = {}) {
 
   if (options.includeRecommendation !== false) {
     row.recommendation_json = checkout.recommendation
-      ? { ...checkout.recommendation, _sportWorkload: checkout.sportWorkload ?? {}, _workloadUnits: 'canonical-v1' }
+      ? { ...checkout.recommendation, _sportWorkload: checkout.sportWorkload ?? {}, _workloadUnits: 'canonical-v1', _soreArea: checkout.postSoreArea ?? null }
       : null
   }
 
