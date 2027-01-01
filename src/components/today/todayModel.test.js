@@ -120,11 +120,10 @@ describe('food on the list', () => {
     expect(behind.action).toEqual({ meal: 'Snack', type: 'log' })
   })
 
-  it('keeps to the athlete’s diet and allergies on a day off too', () => {
+  it('says what kind of food, never a particular dish, on a day off too', () => {
     const yesterday = { ...early, date: '2026-10-13', id: 'yesterday', time: '18:00' }
-    const say = (extra) => getTimedCards({ athleteProfile: { ...profile, ...extra }, checkouts: [checkout(yesterday)], now: at('10:00'), schedule: [yesterday] }).current.detail
-    expect(say({ dietaryPreferences: ['Vegan'] })).not.toMatch(/egg/)
-    expect(say({ allergies: ['Peanuts'] })).toContain('safe for your allergies')
+    const said = getTimedCards({ athleteProfile: profile, checkouts: [checkout(yesterday)], now: at('10:00'), schedule: [yesterday] }).current.detail
+    expect(said).not.toMatch(/egg|oatmeal|toast|banana|rice|burrito/)
   })
 })
 

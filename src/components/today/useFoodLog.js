@@ -6,6 +6,7 @@ export function useFoodLog(today) {
   const [selectedDate, setSelectedDate] = useState(today)
   const [loggingMeal, setLoggingMeal] = useState(null)
   const [eatenAt, setEatenAt] = useState('')
+  const [recipesOpen, setRecipesOpen] = useState(false)
 
   function startLogging(meal, date = selectedDate) {
     setSelectedDate(date)
@@ -13,5 +14,5 @@ export function useFoodLog(today) {
     setLoggingMeal(meal)
   }
 
-  return { eatenAt, loggingMeal, selectedDate, setEatenAt, setSelectedDate, startLogging, stopLogging: () => setLoggingMeal(null) }
+  return { eatenAt, loggingMeal, recipesOpen, selectedDate, setEatenAt, setRecipesOpen, setSelectedDate, startLogging, stopLogging: () => setLoggingMeal(null) }
 }

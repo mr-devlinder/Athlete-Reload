@@ -4,7 +4,7 @@ import { isDrainingEvent } from '../nutrition/dailyEnergy'
 import { getBodyUse } from '../readiness/bodyUse'
 import { isCompetition } from '../../utils/events'
 import { proteinText } from './checkout'
-import { clock, daysApart, eventWord, foodIdeas, mealName, pastEvent, capitalize, pick, theEvent, theEventShort } from './words'
+import { clock, daysApart, eventWord, foodKind, mealName, pastEvent, capitalize, pick, theEvent, theEventShort } from './words'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -27,16 +27,16 @@ export const sleepIn = ({ start }) => ({
   detail: `Being up by ${clock(start - 90 * MINUTE)} is early enough.`,
 })
 
-export const smallBreakfast = ({ now, profile, snack, start }) => (snack
+export const smallBreakfast = ({ now, snack, start }) => (snack
   ? { title: 'You’ve had something', detail: `That’s enough until ${clock(start)}. Eat a proper breakfast when you’re back.` }
-  : { title: 'Eat something small', detail: `It’s too early for a real breakfast. Have ${foodIdeas('snack', profile, now)} around ${clock(start - 45 * MINUTE)} with some water, and eat properly when you’re back.` })
+  : { title: 'Eat something small', detail: `It’s too early for a real breakfast. Have ${foodKind('snack', now)} around ${clock(start - 45 * MINUTE)} with some water, and eat properly when you’re back.` })
 
-export function beforeMainMeal({ behind, event, meals, now, profile, start }) {
+export function beforeMainMeal({ behind, event, meals, now, start }) {
   const main = start - 3 * HOUR
   const name = theEventShort(event)
   if (mealName(main) === 'breakfast') return { title: 'Sleep in a little', detail: `Breakfast is your big meal before ${name}, so be up in time to finish it by ${clock(main + HOUR / 2)}.` }
-  if (behind) return { action: log('Snack'), title: 'Have something now', detail: `That’s not much for a day like this. Have ${foodIdeas('snack', profile, now)} to hold you until ${clock(main)}.` }
-  if (now.getHours() < 11 && !meals.some((meal) => meal.meal === 'Breakfast')) return { action: log('Breakfast'), title: 'Have a normal breakfast', detail: `Something like ${foodIdeas('breakfast', profile, now)}. Your big meal before ${name} comes later.` }
+  if (behind) return { action: log('Snack'), title: 'Have something now', detail: `That’s not much for a day like this. Have ${foodKind('snack', now)} to hold you until ${clock(main)}.` }
+  if (now.getHours() < 11 && !meals.some((meal) => meal.meal === 'Breakfast')) return { action: log('Breakfast'), title: 'Have a normal breakfast', detail: `Go for ${foodKind('breakfast', now)}. Your big meal before ${name} comes later.` }
   return pick([
     { title: `Nothing to do until ${clock(main)}`, detail: 'Drink water through the day and go about it like normal.' },
     { title: `You’re clear until ${clock(main)}`, detail: 'Keep a water bottle with you and go about your day.' },
@@ -50,15 +50,15 @@ export function mainMeal({ ate, event, now, profile, start }) {
   const carbs = weight && isDrainingEvent(event, profile) ? ` Aim for ${weight}–${weight * 2} g of carbs.` : ''
   return {
     title: `Eat before ${name}`,
-    detail: `Have ${foodIdeas(new Date(start - 3 * HOUR).getHours() < 10 ? 'breakfast' : 'meal', profile, now)}, and finish by ${clock(start - 2 * HOUR)} so it settles.${carbs}`,
+    detail: `Have ${foodKind(new Date(start - 3 * HOUR).getHours() < 10 ? 'breakfast' : 'meal', now)}, and finish by ${clock(start - 2 * HOUR)} so it settles.${carbs}`,
   }
 }
 
-export const lastHour = ({ event, now, profile, start }) => ({
+export const lastHour = ({ event, now, start }) => ({
   title: `Get ready for ${theEventShort(event)}`,
   detail: pick([
-    `If you’re hungry, have ${foodIdeas('snack', profile, now)}. Start warming up by ${clock(start - 20 * MINUTE)}.`,
-    `Sip some water and be warming up by ${clock(start - 20 * MINUTE)}. ${capitalize(foodIdeas('snack', profile, now))} is plenty if you’re hungry.`,
+    `If you’re hungry, have ${foodKind('snack', now)}. Start warming up by ${clock(start - 20 * MINUTE)}.`,
+    `Sip some water and be warming up by ${clock(start - 20 * MINUTE)}. ${capitalize(foodKind('snack', now))} is plenty if you’re hungry.`,
   ], now),
 })
 
@@ -73,7 +73,7 @@ export function eatAfter({ end, event, now, profile }) {
   const late = new Date(end).getHours() >= 21
   return {
     title: `Eat ${meal} after ${theEventShort(event)}`,
-    detail: late ? `Keep it light this late, but still get ${proteinText(profile, now)}.` : `Something like ${foodIdeas(meal === 'breakfast' ? 'breakfast' : 'meal', profile, end, 2)}, with ${proteinText(profile, now)}.`,
+    detail: late ? `Keep it light this late, but still get ${proteinText(profile, now)}.` : `Have ${foodKind(meal === 'breakfast' ? 'breakfast' : 'meal', end, 2)}, with ${proteinText(profile, now)}.`,
   }
 }
 
@@ -91,7 +91,7 @@ export const doneForToday = ({ event, now, profile }) => ({
   detail: `${pick(['Take it easy', 'Put your feet up'], now)} after ${theEvent(event)}. Have ${proteinText(profile, now)} with dinner.`,
 })
 
-export function tonight({ next, now, profile }) {
+export function tonight({ next, now }) {
   if (!next || daysApart(now, next.start) !== 1) return { title: 'Wind down', detail: 'Nothing is planned tomorrow, so sleep in if you can.' }
   const early = startsEarly(next.start)
   const game = isCompetition(next.event)
@@ -99,7 +99,7 @@ export function tonight({ next, now, profile }) {
   return {
     title: `Get ready for tomorrow’s ${eventWord(next.event)}`,
     detail: [
-      early || game ? `Make dinner count: ${foodIdeas('meal', profile, now)}.` : '',
+      early || game ? `Make dinner count: ${foodKind('meal', now)}.` : '',
       `${early ? 'Pack your bag tonight and be' : 'Be'} in bed by ${clock(wake - 8 * HOUR)}.`,
       game ? 'If nerves keep you up, put your phone in another room and read something.' : '',
     ].filter(Boolean).join(' '),
@@ -113,7 +113,7 @@ export function dayOffMorning({ last, now, profile }) {
   if (!last) return { title: 'Nothing to do today', detail: `Get outside or move a little if you feel like it.` }
   const before = `${capitalize(pastEvent(last.event, last.end, now))}${minutes ? ` was ${minutes} minutes` : ' is behind you'}`
   return tired
-    ? { title: legs ? 'Let your legs recover' : 'Let yourself recover', detail: `${before}, so a walk is plenty. Have ${foodIdeas('breakfast', profile, now)} and take your time.` }
+    ? { title: legs ? 'Let your legs recover' : 'Let yourself recover', detail: `${before}, so a walk is plenty. Have ${foodKind('breakfast', now)} and take your time.` }
     : { title: 'Move a little', detail: `${before}, so you’ve got some energy left. A walk or an easy ride would feel good.` }
 }
 

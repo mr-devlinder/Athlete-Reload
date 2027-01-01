@@ -3,7 +3,7 @@ import { areaLabel } from '../painTrail'
 import { calculateAge } from '../age'
 import { getPitchingRest } from './pitching'
 import { isCompetition } from '../../utils/events'
-import { amountOf, capitalize, clock, daysApart, foodIdeas, theEvent, timeUntil, whenIs } from './words'
+import { amountOf, capitalize, clock, daysApart, foodKind, theEvent, timeUntil, whenIs } from './words'
 
 const HOUR = 3_600_000
 const known = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null
@@ -46,10 +46,10 @@ function eat({ brief, checkout, end, event, next, now, profile }) {
   const gap = next ? next.start - end : Infinity
   const left = next ? next.start - now : Infinity
   const nextName = next && theEvent(next.event)
-  if (left < 1.5 * HOUR) return `${capitalize(nextName)} is in ${timeUntil(left)}, so have ${foodIdeas('snack', profile, now)} and some water now. Save the big meal for after${proteinText(profile, now, ', with')}.`
+  if (left < 1.5 * HOUR) return `${capitalize(nextName)} is in ${timeUntil(left)}, so have ${foodKind('snack', now)} and some water now. Save the big meal for after${proteinText(profile, now, ', with')}.`
 
   const lead = now - end > 2 * HOUR ? 'If you haven’t eaten since, do it now' : 'Eat in the next hour'
-  const meal = `${lead}: ${foodIdeas(now.getHours() < 10 ? 'breakfast' : 'meal', profile, now)}${proteinText(profile, now, ', with')}.`
+  const meal = `${lead}: ${foodKind(now.getHours() < 10 ? 'breakfast' : 'meal', now)}${proteinText(profile, now, ', with')}.`
   if (!next) return `${meal} Nothing else is planned, so take the rest of the day easy.`
   if (daysApart(now, next.start) === 0) {
     const carbs = gap < 4 * HOUR && isHard(event, checkout) && isHard(next.event) ? hourlyCarbs(profile, now) : ''

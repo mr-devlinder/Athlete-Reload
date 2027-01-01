@@ -10,6 +10,7 @@ export function NowCard({ card, onAction }) {
       <h2>{card.title}</h2>
       <p>{card.detail.replace(/(\d) g\b/g, '$1\u00a0g')}</p>
       {card.action && <button className="secondary-button" onClick={() => onAction(card.action)} type="button">{labelFor(card.action)}</button>}
+      {card.action?.type === 'log' && <button className="text-button" onClick={() => onAction({ type: 'recipes' })} type="button">See good picks</button>}
     </section>
   )
 }

@@ -2,7 +2,7 @@
 import { parseEventDateTime } from '../../utils/events'
 import { areaLabel } from '../painTrail'
 import { getBodyUse } from '../readiness/bodyUse'
-import { capitalize, clock, daysApart, foodIdeas, pastEvent, pick, theEvent, theEventShort, timeUntil, whenIs } from './words'
+import { capitalize, clock, daysApart, foodKind, pastEvent, pick, theEvent, theEventShort, timeUntil, whenIs } from './words'
 
 const HOUR = 3_600_000
 
@@ -63,9 +63,9 @@ const sentences = {
       ready: value >= 3 ? 'you only feel kind of ready' : 'you said you don’t feel ready',
       stress: `you’re stressed (${outOf(value, 5)})`,
     })[answer],
-    todo: ({ answer }, { left, name, now, profile }) => {
+    todo: ({ answer }, { left, name, now }) => {
       if (answer === 'stress') return `Take five quiet minutes to yourself before ${name}.`
-      if (left != null && left > 0 && left < 3 * HOUR) return `Have ${foodIdeas('snack', profile, now)} now and take the first ten minutes of ${name} easy.`
+      if (left != null && left > 0 && left < 3 * HOUR) return `Have ${foodKind('snack', now)} now and take the first ten minutes of ${name} easy.`
       return `Take the first ten minutes of ${name} easy and build from there.`
     },
   },
@@ -95,10 +95,10 @@ const sentences = {
   },
   fuel: {
     why: ({ calories, sinceSession }) => (sinceSession ? 'you haven’t logged any food since your last session' : calories ? `you’ve only logged ${Math.round(calories)} calories today` : 'you haven’t logged much water today'),
-    todo: ({ calories, sinceSession }, { left, name, now, profile, start }) => {
+    todo: ({ calories, sinceSession }, { left, name, now, start }) => {
       if (!calories && !sinceSession) return `Have a big glass of water now and another before ${name}.`
-      if (left == null || left < 1.5 * HOUR) return `Have ${foodIdeas('snack', profile, now)} now. Save the real meal for after ${name}.`
-      return `Eat ${foodIdeas(now.getHours() < 10 ? 'breakfast' : 'meal', profile, now)} by ${clock(Math.max(now.getTime() + HOUR / 2, start - 3 * HOUR))}.`
+      if (left == null || left < 1.5 * HOUR) return `Have ${foodKind('snack', now)} now. Save the real meal for after ${name}.`
+      return `Eat ${foodKind(now.getHours() < 10 ? 'breakfast' : 'meal', now)} by ${clock(Math.max(now.getTime() + HOUR / 2, start - 3 * HOUR))}.`
     },
   },
 }
