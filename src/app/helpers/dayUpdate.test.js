@@ -116,7 +116,7 @@ describe('when the schedule changes', () => {
     const off = { ...canceled, cancelReason }
     const alone = getTimedCards({ athleteProfile: profile, now: at('09:00'), schedule: [off] }).current
     expect(alone.detail).toContain(words)
-    expect(getTimedCards({ athleteProfile: profile, now: at('09:00'), schedule: [off, game] }).current.detail).toContain('Your game vs Northside is still on at 7 PM')
+    expect(getTimedCards({ athleteProfile: profile, now: at('09:00'), schedule: [off, game] }).current.detail).toContain('before you decide about your game')
   })
 
   it('says when something moved or changed', () => {

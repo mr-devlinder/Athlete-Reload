@@ -1,27 +1,12 @@
-import NumberFlow from '@number-flow/react'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
-import { readinessLine } from '../../app/helpers/chain'
-import { getEventDetails } from '../../domain/events/eventDetails'
-import { eventTitle } from '../../domain/voice/words'
-import { READINESS_VERSION } from '../../domain/readiness/weights'
-import { getCheckoutForEvent, hasEventStarted, isCheckInFor } from '../../utils/events'
+import { getTimedCards } from '../../domain/timedCards'
 import { AppIcon } from '../ui/AppIcon'
-import { PlanSummary } from '../check-in/PlanSummary'
-import { ActionRunway } from '../ui/layout/ActionRunway'
 import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
+import { DayList, NowCard } from './DayList'
 import { FoodAndWater } from './FoodAndWater'
-import { TimedPlan } from './TimedPlan'
-import {
-  formatTimeLabel,
-  getCheckInReminder,
-  getNextEvent,
-  getRelevantCheckIn,
-  getTodayPlan,
-} from './todayModel'
-
-const momentIcons = { fueling: 'nutrition', hydration: 'water', recovery: 'recovery' }
-const momentTones = { complete: 'positive', warning: 'warning' }
+import { getHeadline } from './todayModel'
+import { useFoodLog } from './useFoodLog'
 
 export function TodayView({
   athleteProfile,
@@ -35,110 +20,72 @@ export function TodayView({
   schedule,
   showTargets,
   onGoCheckIn,
+  onOpenBody,
   onOpenCheckout,
   onOpenSchedule,
   onSaveWellness,
 }) {
   const [now, setNow] = useState(() => new Date())
-  const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
+  const today = format(now, 'yyyy-MM-dd')
+  const foodLog = useFoodLog(today)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000)
     return () => window.clearInterval(timer)
   }, [])
 
-  const today = format(now, 'yyyy-MM-dd')
-  const dueCheckout = schedule.find((event) => event.date === today && hasEventStarted(event, now)
-    && history.some((entry) => isCheckInFor(entry, event))
-    && !getCheckoutForEvent(checkouts, event.id))
-  const checkInReminder = getCheckInReminder(schedule, history, now)
-  const nextEvent = getNextEvent(schedule.filter((event) => !getCheckoutForEvent(checkouts, event.id)), now)
-  const primaryEvent = dueCheckout ?? checkInReminder ?? nextEvent
-  const todayCheckIn = getRelevantCheckIn(history, primaryEvent, now)
-  // An event that hasn't started is scored live, so a checkout changes it at once.
-  const live = primaryEvent && !dueCheckout ? eventChain.get(primaryEvent.id) : null
-  const plan = live?.plan ?? todayCheckIn?.recommendation ?? null
-  const action = dueCheckout ? { label: 'Check out', onClick: () => onOpenCheckout(dueCheckout) }
-    : checkInReminder ? { label: 'Check in', onClick: () => onGoCheckIn(checkInReminder) } : null
-  const score = plan?.score == null ? null : Math.round(Number(plan.score))
-  const safety = plan?.override || plan?.headNote || plan?.redFlag
-  const planCard = plan && <PlanCard plan={plan} />
-  const moments = getTodayPlan(schedule, history, checkouts, dailyWellness, recoveryCompletions, now, unitSystem).map((moment) => ({
-    action: moment.action === 'pre'
-      ? { label: 'Check in', onClick: () => onGoCheckIn(moment) }
-      : moment.action === 'post' ? { label: 'Check out', onClick: () => onOpenCheckout(moment) } : undefined,
-    complete: moment.statusTone === 'complete',
-    detail: [moment.status, readinessLine(eventChain.get(moment.id)), eventChain.get(moment.id)?.turnaround].filter(Boolean).join(' · '),
-    icon: momentIcons[moment.kind] ?? 'sessions',
-    id: moment.id,
-    time: moment.timeLabel ?? (formatTimeLabel(moment.time) || 'All day'),
-    title: moment.kind?.startsWith('event') ? eventTitle(moment) : moment.title ?? eventTitle(moment),
-    tone: momentTones[moment.statusTone] ?? 'neutral',
-  }))
+  const headline = getHeadline({ chain: eventChain, checkouts, history, now, schedule })
+  const day = getTimedCards({
+    athleteProfile,
+    checkouts,
+    history: correctedHistory,
+    meals: dailyWellness?.date === today ? dailyWellness.nutritionEntries : [],
+    now,
+    plan: headline.plan,
+    routines: recoveryCompletions,
+    schedule,
+  })
+
+  function act(action) {
+    if (action.type === 'log') foodLog.startLogging(action.meal, today)
+    else if (action.type === 'checkout') onOpenCheckout(schedule.find((event) => event.id === action.eventId))
+    else onOpenBody()
+  }
+
+  const top = <TopCard headline={headline} isSafety={day.current.isSafety} key="top" onCheckIn={() => onGoCheckIn(headline.event)} onOpenSchedule={onOpenSchedule} />
+  const nowCard = <NowCard card={day.current} key="now" onAction={act} />
 
   return (
     <DestinationCanvas id="today" title="Today">
-      <DestinationSection className="today-hero card" destinationId="today" id="next" label="Next up">
-        <div className="today-hero-copy">
-          <time>{primaryEvent ? describeEvent(primaryEvent, now) : format(now, 'EEEE, MMMM d')}</time>
-          <h2>{primaryEvent ? eventTitle(primaryEvent) : 'Nothing planned yet'}</h2>
-          {!primaryEvent && <p>Add a practice, game or workout to get started.</p>}
-          {!plan?.override && live?.change && <p role="status">{live.change}</p>}
-          {!plan?.override && live?.turnaround && <p>{live.turnaround}</p>}
-          {plan?.readinessVersion === READINESS_VERSION && <Readiness label={plan.readinessState ?? plan.label} plan={plan} score={score} soFar={Boolean(live?.plan) && !live.checkedIn} />}
-          {action
-            ? <button className="primary-button" onClick={action.onClick} type="button">{action.label}<AppIcon name="arrow" size={18} /></button>
-            : <button className="primary-button" onClick={onOpenSchedule} type="button">{primaryEvent ? 'View schedule' : 'Add an event'}<AppIcon name="arrow" size={18} /></button>}
-        </div>
-        {plan?.readinessVersion !== READINESS_VERSION && <Readiness label={plan?.readinessState ?? plan?.label} plan={plan} score={score} />}
-      </DestinationSection>
-
-      {safety && planCard}
-      {!plan?.override && <TimedPlan history={correctedHistory} now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} />}
-      {!safety && planCard}
-
-      <DestinationSection destinationId="today" id="day" label="Your day">
-        <h2 className="section-title">Events and logs</h2>
-        {moments.length ? <ActionRunway items={moments} label="Today’s events and logs" /> : <p className="empty-note">Nothing on the schedule today.</p>}
+      <DestinationSection className="today-plan" destinationId="today" id="plan" label="Your day">
+        {day.current.isSafety ? [nowCard, top] : [top, nowCard]}
+        <DayList chain={eventChain} headlineId={headline.event?.id} onAction={act} rows={day.later} title="Later" />
+        <DayList chain={eventChain} headlineId={headline.event?.id} onAction={act} rows={day.earlier} title="Earlier" />
       </DestinationSection>
 
       <DestinationSection destinationId="today" id="food" label="Food and water">
-        <FoodAndWater athleteProfile={athleteProfile} nutritionHistory={nutritionHistory} onSaveWellness={onSaveWellness} schedule={schedule} showTargets={showTargets} />
+        <FoodAndWater athleteProfile={athleteProfile} log={foodLog} nutritionHistory={nutritionHistory} onSaveWellness={onSaveWellness} schedule={schedule} showTargets={showTargets} />
       </DestinationSection>
     </DestinationCanvas>
   )
 }
 
-function Readiness({ label, plan, score, soFar }) {
-  // Words come first; the number sits under them.
-  if (plan?.readinessVersion === READINESS_VERSION) {
-    return (
-      <div className={`today-verdict ${plan.tone}`}>
-        <strong>{label}</strong>
-        {!plan.override && <span>{score} of 100 · {soFar ? 'So far' : plan.certainty}</span>}
-        {!plan.override && !soFar && plan.certainty === 'Less certain' && <span>{plan.ask}</span>}
-      </div>
-    )
-  }
+function TopCard({ headline, isSafety, onCheckIn, onOpenSchedule }) {
+  const { action, event, isSoFar, note, plan, title, todo, when, why } = headline
   return (
-    <div className={`today-readiness${score == null ? ' empty' : ''}`} style={{ '--readiness': `${(score ?? 0) * 3.6}deg` }}>
-      <div>{score == null ? <AppIcon name="readiness" size={26} /> : <NumberFlow value={score} />}</div>
-      <strong>{score == null ? 'Check in to see readiness' : label}</strong>
-    </div>
+    <section aria-label="Next up" className="top-card">
+      <time>{when}</time>
+      <h2>{title}</h2>
+      {/* A safety message replaces the score. It has its own card above this one. */}
+      {event && !isSafety && (plan
+        ? <p className={`top-card-verdict ${plan.tone}`}><strong>{plan.label}{isSoFar ? ' so far' : ''}</strong><span>{Math.round(plan.score)} of 100</span></p>
+        : action && <p>Check in to see how ready you are.</p>)}
+      {event && !isSafety && why && <p>{why}</p>}
+      {event && !isSafety && todo && <p>{todo}</p>}
+      {!isSafety && note && <p>{note}</p>}
+      {action
+        ? <button className="primary-button" onClick={onCheckIn} type="button">Check in<AppIcon name="arrow" size={18} /></button>
+        : !event && !note && <button className="primary-button" onClick={onOpenSchedule} type="button">Add an event<AppIcon name="arrow" size={18} /></button>}
+    </section>
   )
-}
-
-function PlanCard({ plan }) {
-  return (
-    <DestinationSection className="today-plan card" destinationId="today" id="plan" label="Your plan">
-      <h2 className="section-title">Your plan</h2>
-      <PlanSummary plan={plan} showVerdict={plan.redFlag || !plan.message} showScore={false} />
-    </DestinationSection>
-  )
-}
-
-function describeEvent(event, now) {
-  const day = event.date === format(now, 'yyyy-MM-dd') ? 'Today' : format(new Date(`${event.date}T12:00:00`), 'EEEE, MMM d')
-  const time = event.time ? formatTimeLabel(event.time) : 'All day'
-  return [`${day}, ${time}`, getEventDetails(event)].filter(Boolean).join(' · ')
 }

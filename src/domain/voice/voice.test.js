@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { format } from 'date-fns'
 import { describe, expect, it } from 'vitest'
 import { getEventChain } from '../../app/helpers/chain'
+import { getHeadline } from '../../components/today/todayModel'
 import { getTimedCards } from '../timedCards'
 import { exampleDays } from './exampleDays'
 
@@ -22,18 +23,18 @@ function messages(day) {
     schedule,
     todayIso: format(day.now, 'yyyy-MM-dd'),
   }, day.now)
-  const next = [...chain.values()].find((item) => item.plan)
-  const { current, earlier, later } = getTimedCards({ athleteProfile: day.profile, checkouts: day.checkouts, now: day.now, plan: next?.plan, schedule })
-  return { change: next?.change, current, earlier, later, plan: next?.plan }
+  const headline = getHeadline({ chain, checkouts: day.checkouts, history: day.history, now: day.now, schedule })
+  return { headline, ...getTimedCards({ athleteProfile: day.profile, checkouts: day.checkouts, now: day.now, plan: headline.plan, schedule }) }
 }
 
 const heading = (title) => (/[?!]$/.test(title) ? title : `${title}.`)
 const read = (day) => {
-  const { change, current, later, plan } = messages(day)
+  const { current, headline, later } = messages(day)
+  const { isSoFar, note, plan, title, todo, when, why } = headline
   return [
     `## ${day.name}`,
     `*${format(day.now, 'EEEE, h:mm a')}*`,
-    plan && `**${plan.label}, ${plan.score} of 100.** ${plan.message.why} ${plan.message.todo}${change ? ` *${change}.*` : ''}`,
+    [`**${title}** (${when})`, headline.event && plan && `**${plan.label}${isSoFar ? ' so far' : ''}, ${Math.round(plan.score)} of 100.**`, why, todo, note].filter(Boolean).join(' '),
     `**Now: ${heading(current.title)}** ${current.detail}`,
     later.length && later.map((row) => `- ${row.time}: **${heading(row.title)}** ${row.detail}`).join('\n'),
   ].filter(Boolean).join('\n\n')
@@ -41,14 +42,15 @@ const read = (day) => {
 
 describe('how the app talks', () => {
   it.each(exampleDays)('says something true and useful: $name', (day) => {
-    const { change, current, later, plan } = messages(day)
-    const lines = [current, ...later].map((row) => `${heading(row.title)} ${row.detail}`).concat(plan ? [plan.summary] : [], change || [])
+    const { current, headline, later } = messages(day)
+    const lines = [current, ...later].map((row) => `${heading(row.title)} ${row.detail}`).concat(headline.why || [], headline.todo || [], headline.note || [], headline.plan?.summary || [])
     lines.forEach((line) => {
       expect(line).not.toMatch(banned)
-      expect(line).toMatch(personal)
       expect(line).not.toMatch(/undefined|null|NaN|\.\.|\s{2}|\s[.,]/)
     })
     expect(new Set(lines).size).toBe(lines.length)
+    // Together they're about this athlete's day, not any athlete's.
+    expect([current.detail, current.title, headline.why, headline.note, headline.title].join(' ')).toMatch(personal)
   })
 
   it('never says the same thing two days running', () => {

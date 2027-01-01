@@ -49,16 +49,14 @@ export function writeUpdate({ calories, cause, score }) {
 }
 
 // After canceling because of being sick or hurt, today is about that.
-export function recoverToday({ canceled, next, now, pending }) {
+export function recoverToday({ canceled, pending }) {
   const sick = canceled.cancelReason === 'sick'
   const what = theEventShort(canceled)
-  const later = pending ? `${capitalize(theEvent(pending.event))} is still on at ${clock(pending.start)}. Tell your coach how you feel before you decide.` : ''
-  const after = !pending && next ? `Next is ${theEvent(next.event)} ${whenIs(next.start, now)}.` : ''
   return {
     title: sick ? 'Rest today' : 'Give it a rest today',
     detail: [
       sick ? `You’re sick, so skipping ${what} was the right call. Drink water through the day, eat what you can and get to bed early.` : `You’re hurt, so skipping ${what} was the right call. Log where it hurts on Body, and show your trainer before you train again.`,
-      later || after,
+      pending && `Tell your coach how you feel before you decide about ${theEventShort(pending.event)}.`,
     ].filter(Boolean).join(' '),
   }
 }
