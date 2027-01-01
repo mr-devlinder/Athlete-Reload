@@ -64,7 +64,7 @@ export function TodayView({
       </DestinationSection>
 
       <DestinationSection destinationId="today" id="food" label="Food and water">
-        <FoodAndWater athleteProfile={athleteProfile} log={foodLog} nutritionHistory={nutritionHistory} onSaveWellness={onSaveWellness} schedule={schedule} showTargets={showTargets} />
+        <FoodAndWater athleteProfile={athleteProfile} checkouts={checkouts} log={foodLog} nutritionHistory={nutritionHistory} onSaveWellness={onSaveWellness} schedule={schedule} showTargets={showTargets} />
       </DestinationSection>
     </DestinationCanvas>
   )

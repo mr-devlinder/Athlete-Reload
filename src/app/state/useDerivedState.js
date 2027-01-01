@@ -89,12 +89,12 @@ export function useDerivedState(state) {
       hasFoodLogs: entries.length > 0,
       hasHydrationLogs: hydrationMl > 0,
       hydrationMl,
-      hydrationTargetMl: getHydrationTarget(athleteProfile, schedule, todayIso),
+      hydrationTargetMl: getHydrationTarget(athleteProfile, schedule, todayIso, checkouts),
       mealBreakdown: getMealNutritionBreakdown(entries),
-      targets: getNutritionTargets(athleteProfile, schedule, todayIso),
+      targets: getNutritionTargets(athleteProfile, schedule, todayIso, checkouts),
       totals: entries.length > 0 ? getNutritionTotals(entries) : null,
     }
-  }, [athleteProfile, dailyWellness?.hydrationMl, dailyWellness?.nutritionEntries, schedule, todayIso])
+  }, [athleteProfile, checkouts, dailyWellness?.hydrationMl, dailyWellness?.nutritionEntries, schedule, todayIso])
 
   const localRecommendation = useMemo(
     () => getRecommendation(scheduleDrivenCheckIn, getReadinessContext({ athleteProfile, checkouts, dailyWellness, event: selectedCheckInEvent, history, painIssues, painReports, recoveryCompletions, schedule, todayIso })),

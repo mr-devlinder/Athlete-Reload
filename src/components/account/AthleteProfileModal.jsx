@@ -98,14 +98,6 @@ export function AthleteProfileModal({ profile, onClose, onSave }) {
           </label>
           <SportFields onChange={(change) => setDraft((current) => ({ ...current, ...change }))} profile={draft} />
           <label className="select-field">
-            Training style
-            <select value={draft.trainingStyle ?? 'Team and individual'} onChange={(event) => setDraft((current) => ({ ...current, trainingStyle: event.target.value }))}>
-              <option>Team and individual</option>
-              <option>Mostly team training</option>
-              <option>Mostly individual</option>
-            </select>
-          </label>
-          <label className="select-field">
             Biological sex (optional)
             <small className="field-description">Only used to estimate how much energy you need.</small>
             <select value={draft.physiologySex ?? draft.biologicalSex ?? ''} onChange={(event) => setDraft((current) => ({ ...current, physiologySex: event.target.value }))}>

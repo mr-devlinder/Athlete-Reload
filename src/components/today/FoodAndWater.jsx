@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { stampIntake } from '../../domain/nutrition/eatenAt'
 import { changeWaterLog } from '../../domain/nutrition/waterLog'
+import { getFoodReason } from '../../domain/voice/food'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters, formatHydration } from '../../utils/units'
 import { AppIcon } from '../ui/AppIcon'
@@ -18,7 +19,7 @@ const metricWaterAmounts = [250, 500, 750]
 
 const mealCards = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
 
-export function FoodAndWater({ athleteProfile, log, nutritionHistory = [], onSaveWellness, schedule, showTargets = true }) {
+export function FoodAndWater({ athleteProfile, checkouts, log, nutritionHistory = [], onSaveWellness, schedule, showTargets = true }) {
   const today = format(new Date(), 'yyyy-MM-dd')
   const { eatenAt, loggingMeal, selectedDate, setEatenAt, setSelectedDate, startLogging, stopLogging } = log
   const [isDateOpen, setIsDateOpen] = useState(false)
@@ -30,9 +31,10 @@ export function FoodAndWater({ athleteProfile, log, nutritionHistory = [], onSav
   const entries = wellness.nutritionEntries ?? []
   const hasHydrationLogs = Number(wellness.hydrationMl) >= 1
   const totals = getNutritionTotals(entries)
-  const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate), [athleteProfile, schedule, selectedDate])
+  const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate, checkouts), [athleteProfile, checkouts, schedule, selectedDate])
   const visibleTargets = showTargets ? targets : {}
-  const hydrationGuidance = getHydrationGuidance(athleteProfile, schedule, selectedDate)
+  const hydrationGuidance = getHydrationGuidance(athleteProfile, schedule, selectedDate, checkouts)
+  const reason = showTargets && selectedDate === today ? getFoodReason(targets.day, { eaten: totals.calories, goal: targets.calories }) : ''
   const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
   const quickWaterAmounts = unitSystem === 'metric' ? metricWaterAmounts : imperialWaterAmounts
   const hydrationGoalMl = hydrationGuidance.midpointMl
@@ -85,6 +87,7 @@ export function FoodAndWater({ athleteProfile, log, nutritionHistory = [], onSav
             <p><strong>{Math.round(totals.calories)}</strong> {visibleTargets.calories > 0 ? `of ${Math.round(visibleTargets.calories)} kcal` : 'kcal'}</p>
             <button className="text-button" onClick={() => setDetailsOpen(true)} type="button">Nutrients</button>
           </div>
+          {reason && <p className="food-reason">{reason}</p>}
           <div className="food-macros">
             <Macro label="Carbs" target={visibleTargets.carbohydrates} value={totals.carbohydrates} />
             <Macro label="Protein" target={visibleTargets.protein} value={totals.protein} />

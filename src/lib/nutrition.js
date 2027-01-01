@@ -1,4 +1,3 @@
-import { isEventActionable } from '../utils/events'
 import { calculateDailyEnergyContext } from '../domain/nutrition/dailyEnergy'
 import { getHydrationResult } from '../domain/nutrition/hydration'
 import { calculateAge } from '../domain/age'
@@ -17,7 +16,7 @@ export function formatNutritionProgress(value, target, showTarget = true) {
   return progress.target == null ? progress.current : `${progress.current} / ${progress.target}`
 }
 
-export function getNutritionTargets(profile = {}, schedule = [], date = getLocalDate()) {
+export function getNutritionTargets(profile = {}, schedule = [], date = getLocalDate(), checkouts = []) {
   profile = profile ?? {}
   const weightKg = Number(profile.weightKg)
   const heightCm = Number(profile.heightCm)
@@ -27,15 +26,8 @@ export function getNutritionTargets(profile = {}, schedule = [], date = getLocal
     return { calories: null, carbohydrates: null, fats: null, protein: null }
   }
 
-  const energy = calculateDailyEnergyContext({ ...profile, age }, schedule, date)
-  const calories = energy.midpointKcal
-  const selectedGoals = (profile.goals ?? []).map((goal) => ({ name: goal.name ?? goal }))
-  const proteinGoal = selectedGoals.some((goal) => ['Gain muscle', 'Improve strength'].includes(goal.name))
-  const protein = Math.round(weightKg * (proteinGoal ? 1.8 : 1.5))
-  const fats = Math.round((calories * 0.28) / 9)
-  const carbohydrates = Math.round(Math.max(0, (calories - (protein * 4) - (fats * 9)) / 4))
-
-  return { calories, calorieRange: energy.rangeKcal, carbohydrates, fats, protein }
+  const { carbohydratesG, day, fatG, midpointKcal, proteinG } = calculateDailyEnergyContext({ ...profile, age }, schedule, date, checkouts)
+  return { calories: midpointKcal, carbohydrates: carbohydratesG, day, fats: fatG, protein: proteinG }
 }
 
 export function getNutritionTotals(entries = []) {
@@ -58,13 +50,13 @@ export function getLocalDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-export function getHydrationTarget(profile = {}, schedule = [], date = getLocalDate()) {
-  const result = getHydrationResult({ profile, schedule, date })
+export function getHydrationTarget(profile = {}, schedule = [], date = getLocalDate(), checkouts = []) {
+  const result = getHydrationResult({ checkouts, profile, schedule, date })
   return Math.round((result.baselineRangeMl.low + result.baselineRangeMl.high + result.eventAdjustmentRangeMl.low + result.eventAdjustmentRangeMl.high) / 2)
 }
 
-export function getHydrationGuidance(profile = {}, schedule = [], date = getLocalDate()) {
-  const result = getHydrationResult({ profile, schedule, date })
+export function getHydrationGuidance(profile = {}, schedule = [], date = getLocalDate(), checkouts = []) {
+  const result = getHydrationResult({ checkouts, profile, schedule, date })
   const minimumMl = result.baselineRangeMl.low + result.eventAdjustmentRangeMl.low
   const maximumMl = result.baselineRangeMl.high + result.eventAdjustmentRangeMl.high
   return {
@@ -72,6 +64,5 @@ export function getHydrationGuidance(profile = {}, schedule = [], date = getLoca
     minimumMl,
     maximumMl,
     midpointMl: Math.round((minimumMl + maximumMl) / 2),
-    sessionMinutes: schedule.filter((event) => event.date === date && isEventActionable(event)).reduce((sum, event) => sum + Number(event.expectedDuration ?? event.plannedMinutes ?? 0), 0),
   }
 }

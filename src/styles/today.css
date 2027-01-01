@@ -45,6 +45,7 @@
 .water-buttons button:disabled { opacity: .45; cursor: default; }
 .water-buttons button:hover:enabled { border-color: var(--ui-accent); }
 
+.food-reason { margin: 4px 0 0; color: var(--ui-ink-soft); font-size: .92rem; line-height: 1.5; }
 .food-note { margin: 14px 0 0; color: var(--ui-muted); font-size: .8rem; }
 
 @media (max-width: 860px) { .food-grid { grid-template-columns: minmax(0, 1fr); } }
