@@ -1,118 +1,60 @@
+// What the top card on Today is about.
 import { format } from 'date-fns'
-import { hasEventStarted, isAllDayEvent, isCanceled, isCheckInFor, isEventActionable, parseEventDateTime } from '../../utils/events'
-import { getCanceledNote } from '../../domain/events/eventDetails'
-import { formatHydration } from '../../utils/units'
+import { getEventDetails } from '../../domain/events/eventDetails'
+import { eventTitle, theEvent, whenIs } from '../../domain/voice/words'
+import { canCheckIn, estimatePlannedMinutes, getCheckoutForEvent, isCheckInFor, isEventActionable, parseEventDateTime } from '../../utils/events'
 
-const CHECK_IN_WINDOW_MS = 3 * 60 * 60 * 1000
+const EVENING_HOUR = 18
 
-export function formatTimeLabel(value) {
-  if (!value) return ''
-  if (!/^\d{2}:\d{2}$/.test(value)) return value
+export function getHeadline({ chain = new Map(), checkouts = [], history = [], now = new Date(), schedule = [] }) {
+  const today = format(now, 'yyyy-MM-dd')
+  const sessions = schedule.filter((event) => isEventActionable(event) && !getCheckoutForEvent(checkouts, event.id))
+    .map((event) => ({ end: endOf(event), event, start: parseEventDateTime(event) }))
+    .filter(({ start }) => start)
+    .sort((first, second) => first.start - second.start)
+  const todays = sessions.filter(({ event }) => event.date === today)
+  const upcoming = sessions.find(({ start }) => start > now)
+  const isDayOff = !schedule.some((event) => event.date === today && isEventActionable(event))
+  const chosen = todays.find(({ end, start }) => start <= now && now < end)
+    ?? todays.find(({ start }) => start > now)
+    // Over, but nobody has said how it went.
+    ?? todays.at(-1)
+    ?? (isDayOff && now.getHours() < EVENING_HOUR ? null : upcoming)
+  const readiness = upcoming && chain.get((chosen ?? upcoming).event.id)
+  const checkIn = chosen && latestCheckIn(history, chosen.event)
+  const plan = readiness?.plan ?? checkIn?.recommendation ?? null
 
-  const [hourText, minuteText] = value.split(':')
-  const hour = Number(hourText)
-  const suffix = hour >= 12 ? 'PM' : 'AM'
-  const displayHour = hour % 12 || 12
+  if (!chosen) return {
+    action: null,
+    event: null,
+    note: isDayOff && upcoming ? `Next is ${theEvent(upcoming.event)} ${whenIs(upcoming.start, now)}.` : '',
+    plan,
+    title: isDayOff ? 'Day off' : 'You’re done for today',
+    when: format(now, 'EEEE, MMMM d'),
+  }
 
-  return `${displayHour}:${minuteText} ${suffix}`
+  const { event, start } = chosen
+  const message = plan?.message
+  const aboutTraining = message?.kinds?.includes('training')
+  return {
+    action: canCheckIn(event, now) ? (checkIn ? 'update' : 'check-in') : null,
+    event,
+    isSoFar: Boolean(readiness?.plan) && !readiness.checkedIn,
+    // The reason already names the last session when that's what it's about.
+    note: aboutTraining ? '' : [readiness?.change, readiness?.turnaround].filter(Boolean).map((line) => `${line}.`).join(' '),
+    plan,
+    title: eventTitle(event),
+    // Food has its own place on the list.
+    todo: message?.kinds?.length && message.kinds[0] !== 'fuel' && start > now ? message.todo : '',
+    when: [event.date === today ? `Today, ${format(start, 'h:mm a')}` : format(start, 'EEEE, MMM d, h:mm a'), getEventDetails(event)].filter(Boolean).join(' · '),
+    why: message?.short ?? message?.why ?? '',
+  }
 }
 
-export function getTodayPlan(schedule, history, checkouts, dailyWellness, recoveryCompletions, now, unitSystem) {
-  const todayIso = toIsoDate(now)
-  const todayEvents = schedule
-    .filter((event) => event.date === todayIso && !isAllDayEvent(event))
-    .sort((first, second) => parseEventDateTime(first) - parseEventDateTime(second))
-  const activeEvent = todayEvents.find((event) =>
-    isEventActionable(event) && !checkouts.some((checkout) => checkout.eventId === event.id)
-  )
-
-  const eventMoments = todayEvents.map((event) => {
-      if (isCanceled(event)) return { ...event, action: null, kind: 'event', status: getCanceledNote(event), statusTone: 'canceled' }
-      const hasPre = history.some((entry) => isCheckInFor(entry, event))
-      const hasPost = checkouts.some((checkout) => checkout.eventId === event.id)
-      const eventStarted = hasEventStarted(event)
-      const isActiveEvent = event.id === activeEvent?.id
-
-      if (hasPost) return { ...event, action: null, kind: 'event complete', status: 'Done', statusTone: 'complete' }
-      if (isActiveEvent && eventStarted && hasPre) {
-        return { ...event, action: 'post', kind: 'event checkout-due', status: 'Ready to check out', statusTone: 'warning' }
-      }
-      if (hasPre || !isActiveEvent) return { ...event, action: null, kind: 'event', status: hasPre ? 'Checked in' : event.plannedMinutes ? `${event.plannedMinutes} min` : '', statusTone: 'ready' }
-
-      const eventTime = parseEventDateTime(event)
-      if (eventTime && eventTime - now > CHECK_IN_WINDOW_MS) {
-        return { ...event, action: null, kind: 'event', status: `Check-in opens at ${format(new Date(eventTime - CHECK_IN_WINDOW_MS), 'h:mm a')}`, statusTone: 'ready' }
-      }
-      return { ...event, action: 'pre', kind: 'event checkin-due', status: 'Check-in is open', statusTone: 'pending' }
-    })
-
-  const nutritionEntries = dailyWellness?.date === todayIso ? (dailyWellness.nutritionEntries ?? []) : []
-  const fuelingMoments = nutritionEntries.length ? [{
-    id: 'home-fueling',
-    kind: 'fueling',
-    sortValue: latestTimeValue(nutritionEntries.map((entry) => entry.loggedAt), 8 * 60),
-    timeLabel: getLatestTimeLabel(nutritionEntries.map((entry) => entry.loggedAt), 'Today'),
-    title: `${nutritionEntries.length} fueling item${nutritionEntries.length === 1 ? '' : 's'} logged`,
-    status: summarizeLoggedMeals(nutritionEntries),
-  }] : []
-  const hydrationMoments = Number(dailyWellness?.hydrationMl) >= 1 && dailyWellness?.date === todayIso ? [{
-    id: 'home-hydration',
-    kind: 'hydration',
-    sortValue: latestTimeValue((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 8 * 60 + 1),
-    timeLabel: getLatestTimeLabel((dailyWellness.mealTiming?.waterEntries ?? []).map((entry) => entry.loggedAt), 'Today'),
-    title: `${formatHydration(dailyWellness.hydrationMl, unitSystem)} of water`,
-    status: '',
-  }] : []
-  const recoveryMoments = (recoveryCompletions ?? []).filter((entry) => String(entry.completedAt ?? '').slice(0, 10) === todayIso).slice(0, 1).map((entry) => ({
-    id: `home-recovery-${entry.id}`,
-    kind: 'recovery',
-    sortValue: latestTimeValue([entry.completedAt], 22 * 60),
-    timeLabel: getLatestTimeLabel([entry.completedAt], 'Today'),
-    title: 'Recovery routine completed',
-    status: entry.details?.plan?.routine?.title ?? '',
-  }))
-
-  return [...fuelingMoments, ...hydrationMoments, ...eventMoments.map((event) => ({ ...event, sortValue: getEventMinute(event) })), ...recoveryMoments]
-    .sort((first, second) => first.sortValue - second.sortValue)
+const endOf = (event) => {
+  const start = parseEventDateTime(event)
+  return start && new Date(start.getTime() + (Number(event.plannedMinutes ?? event.expectedDuration) || estimatePlannedMinutes(event.load)) * 60_000)
 }
 
-export function getRelevantCheckIn(history, event, now) {
-  const todayIso = toIsoDate(now)
-  if (event?.id) return history.filter((entry) => isCheckInFor(entry, event)).sort((first, second) => String(second.createdAt ?? second.date).localeCompare(String(first.createdAt ?? first.date)))[0] ?? null
-  return history.filter((entry) => entry.date === todayIso && entry.checkInType !== 'post_event').sort((first, second) => String(second.createdAt ?? '').localeCompare(String(first.createdAt ?? '')))[0] ?? null
-}
-
-function getEventMinute(event) { const [hours = 23, minutes = 59] = String(event?.time ?? '23:59').split(':').map(Number); return hours * 60 + minutes }
-
-function latestTimeValue(values, fallback) { const dates = values.map((value) => new Date(value)).filter((value) => !Number.isNaN(value.getTime())); return dates.length ? Math.max(...dates.map((value) => value.getHours() * 60 + value.getMinutes())) : fallback }
-
-function getLatestTimeLabel(values, fallback) { const dates = values.map((value) => new Date(value)).filter((value) => !Number.isNaN(value.getTime())); return dates.length ? format(new Date(Math.max(...dates.map(Number))), 'h:mm a') : fallback }
-
-function summarizeLoggedMeals(entries) { const meals = [...new Set(entries.map((entry) => entry.meal).filter(Boolean))]; return meals.length ? `${meals.join(', ')}` : '' }
-
-export function getNextEvent(schedule, now) {
-  return schedule
-    .filter((event) => isEventActionable(event) && parseEventDateTime(event) > now)
-    .sort((first, second) => parseEventDateTime(first) - parseEventDateTime(second))[0]
-}
-
-export function getCheckInReminder(schedule, history, now) {
-  const threeHoursFromNow = new Date(now.getTime() + CHECK_IN_WINDOW_MS)
-
-  return schedule.find((event) => {
-    if (!isEventActionable(event)) return false
-    const eventDate = parseEventDateTime(event)
-    const hasPreCheckIn = history.some((entry) => isCheckInFor(entry, event))
-    const isToday = event.date === toIsoDate(now)
-
-    return isToday && eventDate && eventDate > now && eventDate <= threeHoursFromNow && !hasPreCheckIn
-  })
-}
-
-function toIsoDate(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-')
-}
+const latestCheckIn = (history, event) => history.filter((entry) => isCheckInFor(entry, event))
+  .sort((first, second) => String(second.createdAt ?? second.date).localeCompare(String(first.createdAt ?? first.date)))[0] ?? null

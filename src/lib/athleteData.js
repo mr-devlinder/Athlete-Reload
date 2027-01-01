@@ -166,18 +166,18 @@ function fromShareAuditRow(row) {
   }
 }
 
-function fromCheckInRow(row) {
+export function fromCheckInRow(row) {
   return {
     affectedMovement: row.affected_movement,
     checkInType: row.check_in_type ?? 'pre_event',
     createdAt: row.created_at,
     date: row.check_in_date,
     day: format(parseISO(row.check_in_date), 'EEE'),
-    energy: normalizeFivePointValue(row.energy, 5),
+    energy: normalizeFivePointValue(row.energy, null),
     eventId: row.schedule_event_id,
     eventTime: row.event_time ?? '',
     eventTitle: row.session_title ?? row.session_type,
-    fatigue: normalizeFivePointValue(row.fatigue, 0),
+    fatigue: normalizeFivePointValue(row.fatigue, null),
     illnessSymptoms: normalizeIllnessValue(row.illness_symptoms),
     legHeaviness: normalizeFivePointValue(row.leg_heaviness, null),
     hurtsWhen: row.hurts_when,
@@ -193,28 +193,29 @@ function fromCheckInRow(row) {
     painTrend: row.pain_trend,
     painType: row.pain_type,
     plannedIntensity: row.planned_intensity ?? row.session_type,
+    ready: normalizeFivePointValue(row.ready, null),
     recommendation: row.recommendation_json,
     recoveryActions: row.recovery_actions ?? [],
     score: row.score,
     session: row.session_type,
     sleep: row.sleep == null ? null : Number(row.sleep),
     sleepQuality: normalizeFivePointValue(row.sleep_quality, null),
-    soreness: normalizeFivePointValue(row.soreness, 0),
+    soreness: normalizeFivePointValue(row.soreness, null),
     stress: row.stress == null ? null : normalizeStressValue(row.stress),
     yesterdayLoad: row.yesterday_load,
     expectedDifficulty: row.expected_difficulty == null ? null : Math.max(1, Math.min(10, Math.round(Number(row.expected_difficulty)))),
   }
 }
 
-function toCheckInRow(checkIn, recommendation) {
+export function toCheckInRow(checkIn, recommendation) {
   const hasPain = Number(checkIn.pain) > 0 || Object.values(checkIn.painMap ?? {}).some((value) => Number(value) > 0)
   return {
     affected_movement: hasPain ? checkIn.affectedMovement ?? null : null,
     check_in_date: checkIn.eventDate ?? format(new Date(), 'yyyy-MM-dd'),
     check_in_type: checkIn.checkInType ?? 'pre_event',
-    energy: normalizeFivePointValue(checkIn.energy, 5),
+    energy: normalizeFivePointValue(checkIn.energy, null),
     event_time: checkIn.eventTime ?? '',
-    fatigue: normalizeFivePointValue(checkIn.fatigue, 0),
+    fatigue: normalizeFivePointValue(checkIn.fatigue, null),
     illness_symptoms: String(checkIn.illnessSymptoms ?? 0),
     leg_heaviness: normalizeFivePointValue(checkIn.legHeaviness, null),
     hurts_when: hasPain ? checkIn.hurtsWhen ?? null : null,
@@ -229,6 +230,7 @@ function toCheckInRow(checkIn, recommendation) {
     pain_location: hasPain ? checkIn.location ?? null : null,
     pain_type: hasPain ? checkIn.painType ?? null : null,
     planned_intensity: checkIn.plannedIntensity ?? checkIn.session,
+    ready: normalizeFivePointValue(checkIn.ready, null),
     recommendation_json: recommendation,
     recovery_actions: checkIn.recoveryActions ?? [],
     schedule_event_id: checkIn.eventId ?? null,
@@ -237,7 +239,7 @@ function toCheckInRow(checkIn, recommendation) {
     session_type: checkIn.session,
     sleep: checkIn.sleep ?? null,
     sleep_quality: normalizeFivePointValue(checkIn.sleepQuality, null),
-    soreness: normalizeFivePointValue(checkIn.soreness, 0),
+    soreness: normalizeFivePointValue(checkIn.soreness, null),
     stress: checkIn.stress == null ? null : String(checkIn.stress),
     yesterday_load: checkIn.yesterdayLoad,
     expected_difficulty: checkIn.expectedDifficulty == null ? null : Number(checkIn.expectedDifficulty),
@@ -277,7 +279,7 @@ function fromCheckoutRow(row) {
     plannedType: row.planned_type,
     postFatigue: row.post_fatigue ?? null,
     postSoreness: row.post_soreness ?? null,
-    performanceRating: row.performance_rating ?? 'Normal',
+    performanceRating: row.performance_rating ?? null,
     recommendation: row.recommendation_json,
     title: row.session_title,
     sessionContent: row.session_content ?? [],
@@ -299,7 +301,7 @@ function toCheckoutRow(event, checkout, options = {}) {
     mental_focus: checkout.mentalFocus == null ? null : Number(checkout.mentalFocus),
     motivation: checkout.motivation == null ? null : Number(checkout.motivation),
     movement_changed: Boolean(checkout.movementChanged),
-    new_pain: Boolean(checkout.painConcern || checkout.newPain),
+    new_pain: Boolean(checkout.newPain),
     notes: checkout.notes ?? '',
     pain_change: checkout.painChange,
     pain_details: checkout.painDetails ?? {},
@@ -310,7 +312,7 @@ function toCheckoutRow(event, checkout, options = {}) {
     planned_type: event.type ?? 'Training',
     post_fatigue: checkout.postFatigue == null ? null : Number(checkout.postFatigue),
     post_soreness: checkout.postSoreness == null ? null : Number(checkout.postSoreness),
-    performance_rating: checkout.performanceRating ?? 'Normal',
+    performance_rating: checkout.performanceRating ?? null,
     schedule_event_id: event.id,
     session_date: event.date,
     session_title: event.type || 'Training',
@@ -1575,7 +1577,7 @@ export function isCheckoutAtomicWritePermissionError(error) {
 
 export function withoutUnknownCheckInFields(row) {
   const compatibleRow = { ...row }
-  for (const field of ['leg_heaviness', 'stress', 'expected_difficulty']) {
+  for (const field of ['leg_heaviness', 'ready', 'stress', 'expected_difficulty']) {
     if (compatibleRow[field] == null) delete compatibleRow[field]
   }
   return compatibleRow

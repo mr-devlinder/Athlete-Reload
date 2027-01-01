@@ -1,6 +1,5 @@
-import { todayLabel } from '../data/appData'
 import { useEventChain } from './state/useEventChain'
-import { isCheckInFor, isRestDayEvent } from '../utils/events'
+import { isCheckInFor } from '../utils/events'
 import { AccountPrivacyView, BodyView, CheckInView, ScheduleView, TodayView, TrendsView } from './navigation/lazyViews'
 
 const screens = {
@@ -33,6 +32,7 @@ function TodayScreen({ app }) {
       schedule={app.schedule}
       showTargets={app.displayPreferences.showNutritionTargets}
       onGoCheckIn={app.openPreCheckIn}
+      onOpenBody={() => app.setActiveView('Body')}
       onOpenCheckout={app.openCheckout}
       onOpenSchedule={() => app.setActiveView('Schedule')}
       onSaveWellness={app.saveDailyWellness}
@@ -76,26 +76,24 @@ function ScheduleScreen({ app }) {
 function BodyScreen({ app }) {
   return (
     <BodyView
+      athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
-      generatedRoutine={app.generatedMobilityRoutine}
       history={app.history}
-      mobilityGenerationStatus={app.mobilityRoutineStatus}
       painIssues={app.painIssues}
       painReports={app.painReports}
-      recentCompletion={app.completedMobilityRoutines[0] ?? null}
       savedRoutines={app.savedRoutines}
       schedule={app.schedule}
       todayIso={app.todayIso}
       weekStartsOn={app.displayPreferences.weekStartsOn}
-      onCompleteRoutine={app.completeMobilityRoutine}
-      onGenerateMobilityRoutine={app.generateMobilityRoutine}
+      onComplete={app.completeMobilityRoutine}
+      onBuild={app.buildMobilityRoutine}
       onLogPain={app.logPain}
       onRemovePainLog={app.removePainLog}
-      onReportRoutinePain={app.reportRoutinePain}
+      onReportPain={app.reportRoutinePain}
       onSavePainIssue={app.savePainIssue}
-      onSaveRoutine={app.saveMobilityRoutine}
+      onSave={app.saveMobilityRoutine}
       onSharePainIssue={app.recordPainIssueShare}
-      onStartRoutine={app.startMobilityRoutine}
+      onStart={app.startMobilityRoutine}
     />
   )
 }
@@ -124,19 +122,13 @@ function CheckInScreen({ app }) {
   return (
     <CheckInView
       checkIn={app.scheduleDrivenCheckIn}
-      checkouts={app.checkouts}
-      dailyWellness={app.dailyWellness}
-      isFirstEventToday={app.todayEvents[0]?.id === event?.id}
+      history={app.history}
       isSavedToday={app.isCheckInSavedToday}
       isSaving={app.isSavingCheckIn}
-      restDayPlanned={app.todayEvents.some(isRestDayEvent)}
-      savedEntry={app.history.find((entry) => event?.id ? isCheckInFor(entry, event) : entry.date === app.todayIso)}
+      nextEvent={app.nextEvent}
+      savedEntry={app.history.find((entry) => isCheckInFor(entry, event))}
       selectedEvent={event}
-      todayEvents={app.todayEvents}
-      todayLabel={todayLabel}
-      unitSystem={app.athleteProfile?.unitSystem ?? app.displayPreferences.unitSystem}
       onEditToday={app.editTodayCheckIn}
-      onOpenCheckout={app.openCheckout}
       onSave={app.saveCheckIn}
       onUpdate={app.updateField}
     />

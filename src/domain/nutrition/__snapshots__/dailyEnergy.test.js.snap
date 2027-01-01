@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the line that says why > reads like someone who knows the day 1`] = `
+{
+  "a day off": "Nothing’s planned, so this is a normal day’s food. It goes up when you train.",
+  "a final tonight": "You’ve got the final today, so that’s about 900 kcal more than a day off.",
+  "a light practice": "You’ve got practice today, so that’s about 200 kcal more than a day off.",
+  "after the final": "The final was 70 minutes, so that’s about 800 kcal more than a day off.",
+  "canceled": "Practice is canceled, so today is a normal day’s food.",
+  "canceled after eating": "Practice is canceled, so today is a normal day’s food. What you’ve already eaten is fine, and it’ll help tomorrow.",
+  "losing weight, day off": "Nothing’s planned, so this is a little less than usual. It goes back up as soon as you train.",
+  "practice the day before": "Your game vs Lakeview is tomorrow, so most of today’s extra is carbs. They’re what you’ll run on.",
+  "sat out": "You sat out practice, so today is a normal day’s food.",
+  "the day after": "Your game yesterday took a lot out of you, so carbs stay high today to fill you back up.",
+  "the day before": "Your game vs Lakeview is tomorrow, so most of today’s extra is carbs. They’re what you’ll run on.",
+  "two sessions": "You’ve got practice and the final today, so that’s about 1,550 kcal more than a day off.",
+}
+`;

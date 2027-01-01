@@ -1,4 +1,4 @@
-// The shape every saved plan has. The words live in message: { why, todo }.
+// The shape every saved plan has. The words live in message: { why, todo }, plus a short why and what it's about.
 export const RECOMMENDATION_SCHEMA_VERSION = 3
 export const RECOMMENDATION_ENGINE_VERSION = 'deterministic-5.0.0'
 
@@ -16,14 +16,14 @@ export function getRecommendationConfidence({ answeredInputs = 0, baselineSample
 }
 
 export function createStructuredRecommendation(recommendation = {}, context = {}) {
-  const { todo = '', why = '' } = recommendation.message ?? {}
+  const { kinds = [], short, todo = '', why = '' } = recommendation.message ?? {}
   return {
     ...recommendation,
     schemaVersion: RECOMMENDATION_SCHEMA_VERSION,
     engineVersion: RECOMMENDATION_ENGINE_VERSION,
     status: recommendation.status ?? getRecommendationStatus(recommendation),
     confidence: recommendation.confidence ?? getRecommendationConfidence(context),
-    message: { todo, why },
+    message: { kinds, short: short ?? why, todo, why },
     summary: [why, todo].filter(Boolean).join(' '),
     reasons: (recommendation.reasons ?? []).map((reason, index) => (typeof reason === 'string' ? { id: `reason-${index + 1}`, label: reason } : reason)),
   }

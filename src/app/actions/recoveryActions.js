@@ -1,7 +1,7 @@
 import { bodyPainAreas } from '../../data/bodyPainMap'
 import { getPainTrails, getSoreAreaIds } from '../../domain/painTrail'
 import { createCheckoutRecoveryPlan, findRecoveryPlanForCheckout, getRecoveryPlanInputSignature } from '../../domain/recovery/recoveryPlanIdentity'
-import { buildDeterministicMobilityRoutine, normalizeRoutineType } from '../../domain/recovery/routineBuilder'
+import { buildRoutine } from '../../domain/recovery/routineBuilder'
 import {
   createPainReports,
   createRecoveryRoutineCompletion,
@@ -10,7 +10,7 @@ import {
   upsertRecoveryPlan,
 } from '../../repositories'
 import { normalizePainAreaName } from '../helpers/checkIn'
-import { getLatestRecord, hasRecoveryPlan, withoutNotes } from '../helpers/records'
+import { hasRecoveryPlan, withoutNotes } from '../helpers/records'
 
 export function createRecoveryActions(ctx) {
   const {
@@ -22,11 +22,8 @@ export function createRecoveryActions(ctx) {
     nutritionContext,
     painReports,
     recoveryPlans,
-    savedRoutines,
     setDataStatus,
-    setGeneratedMobilityRoutine,
     setGuidanceNotice,
-    setMobilityRoutineStatus,
     setPainReports,
     setRecoveryCompletions,
     setRecoveryPlans,
@@ -88,38 +85,12 @@ export function createRecoveryActions(ctx) {
     }
   }
 
-  function generateMobilityRoutine({ equipmentAvailable = [], routineType = 'session_recovery', targetBodyParts = [], timeAvailableMinutes = 10 } = {}) {
-    const type = normalizeRoutineType(routineType)
-    const latestCheckout = getLatestRecord(checkouts)
-    if (type === 'session_recovery' && !latestCheckout) {
-      setMobilityRoutineStatus('error')
-      return
-    }
-
-    const painRegions = getSoreAreaIds(getPainTrails({ checkouts, history, painReports, today: todayIso }), todayIso)
-    const previousMovementIds = [
-      ...savedRoutines.map((item) => item?.routine?.routine?.exercises ?? item?.routine?.exercises ?? []),
-      ...completedMobilityRoutines.map((item) => item?.details?.routineSnapshot?.exercises ?? []),
-    ].flat().map((exercise) => exercise?.movementId ?? exercise?.id).filter(Boolean)
-    const routine = buildDeterministicMobilityRoutine({
-      equipmentAvailable,
-      painSensitiveRegions: painRegions,
-      previousMovementIds,
-      requestedDurationSeconds: Math.max(5, Math.min(30, Number(timeAvailableMinutes) || 10)) * 60,
-      routineType: type,
-      targetBodyParts,
-    })
-    if (!routine.exercises.length) {
-      setGeneratedMobilityRoutine(null)
-      setMobilityRoutineStatus('error')
-      return
-    }
-    setGeneratedMobilityRoutine({
-      ...routine,
-      generatedAt: new Date().toISOString(),
-      generationContext: { checkoutId: type === 'session_recovery' ? latestCheckout.id : null, equipmentAvailable, painRegions, targetBodyParts },
-    })
-    setMobilityRoutineStatus('ready')
+  // Null when nothing fits around what hurts.
+  function buildMobilityRoutine(choice) {
+    const recentIds = completedMobilityRoutines.slice(0, 2).flatMap((item) => item?.details?.routineSnapshot?.exercises ?? []).map((exercise) => exercise?.id ?? exercise?.movementId)
+    const painAreas = getSoreAreaIds(getPainTrails({ checkouts, history, painReports, today: todayIso }), todayIso)
+    const routine = buildRoutine({ ...choice, painAreas, recentIds })
+    return routine.exercises.length ? { ...routine, generatedAt: new Date().toISOString() } : null
   }
 
   async function startMobilityRoutine(sessionData) {
@@ -164,7 +135,7 @@ export function createRecoveryActions(ctx) {
   }
 
   async function saveMobilityRoutine(entry) {
-    const routine = { ...entry, isFavorite: true, catalogVersion: entry.routine?.exercises?.[0]?.catalogVersion ?? 'mobility-catalog-3.0.0' }
+    const routine = { ...entry, isFavorite: true, catalogVersion: entry.routine?.catalogVersion }
     if (!isSupabaseSession) {
       const local = { ...routine, id: `saved-routine-${Date.now()}` }
       setSavedRoutines((current) => [local, ...current])
@@ -214,7 +185,7 @@ export function createRecoveryActions(ctx) {
   return {
     persistLivingRecoveryPlan,
     ensureCheckoutRecoveryPlan,
-    generateMobilityRoutine,
+    buildMobilityRoutine,
     startMobilityRoutine,
     completeMobilityRoutine,
     saveMobilityRoutine,

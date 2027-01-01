@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the routine for today > says why, without claiming stretching speeds up recovery 1`] = `
+{
+  "after practice": "Loosen up after practice. You just put 90 minutes into your groin, hamstrings and hips. These are slow and easy.",
+  "before a game": "Warm up for your game. Your game vs Lakeview starts at 7 PM. Do this right before, to get your groin, hamstrings and hips ready.",
+  "day off, game tomorrow": "Stay loose. Your game vs Lakeview is tomorrow at 7 PM. This keeps your groin, hamstrings and hips moving without tiring them out.",
+  "free for days": "Get stronger. Your game vs Lakeview isn’t until Sunday, so you’ve got time to work on your groin, hamstrings and hips.",
+  "nothing planned": "Get stronger. Nothing is planned, so you’ve got time to work on your groin, hamstrings and hips.",
+  "sore swimmer": "Keep it easy today. Last night’s practice left you worn out, so this just gets your shoulders, upper back and chest moving.",
+  "with a sore knee": "Loosen up after practice. You just put 90 minutes into your groin, hamstrings and hips. These are slow and easy. It skips your left knee.",
+}
+`;

@@ -101,12 +101,12 @@ const snacks = [
 ]
 
 // Two ideas that fit the athlete's diet. With an allergy on file, no food is named.
-export function foodIdeas(kind, profile, now) {
+export function foodIdeas(kind, profile, now, offset = 0) {
   const allergies = [profile?.allergies, profile?.foodAllergies].flat().filter(Boolean)
   if (allergies.length) return kind === 'snack' ? 'a small snack you know is safe for your allergies' : 'a meal you know is safe for your allergies'
   const diet = [profile?.dietaryPreferences].flat().filter(Boolean).join(' ').toLowerCase()
   const options = { breakfast: breakfasts, meal: meals, snack: snacks }[kind].filter((food) => !food.not.some((name) => diet.includes(name.toLowerCase())))
-  return `${pick(options, now).name} or ${pick(options, now, 1).name}`
+  return `${pick(options, now, offset).name} or ${pick(options, now, offset + 1).name}`
 }
 
 export const joinWords = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] ?? '')

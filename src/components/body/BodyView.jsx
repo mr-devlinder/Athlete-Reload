@@ -7,9 +7,10 @@ import { LogPainDialog } from './LogPainDialog'
 import { PainArea } from './PainArea'
 import { AskAboutToday, TrailKey, TrailRow } from './PainTrail'
 import { dateValue } from './recovery/recoveryRecords'
-import { MobilityRoutines } from './recovery/MobilityRoutines'
+import { Routines } from './recovery/Routines'
 
 export function BodyView({
+  athleteProfile,
   checkouts = [],
   history = [],
   painIssues = [],
@@ -25,6 +26,7 @@ export function BodyView({
 }) {
   const [openArea, setOpenArea] = useState(null)
   const [logging, setLogging] = useState(null)
+  const [isPlaying, setIsPlaying] = useState(false)
   const trails = useMemo(() => getPainTrails({ checkouts, history, painReports, today: todayIso }), [checkouts, history, painReports, todayIso])
   const latestCheckout = useMemo(() => [...checkouts].sort((a, b) => dateValue(b) - dateValue(a))[0] ?? null, [checkouts])
   const latestEvent = schedule.find((event) => event.id === latestCheckout?.eventId)
@@ -73,11 +75,12 @@ export function BodyView({
 
   return (
     <DestinationCanvas
-      action={<button className="primary-button compact-action" onClick={() => setLogging({ areaId: null })} type="button"><AppIcon name="plus" size={18} />Log pain</button>}
+      action={!isPlaying && <button className="primary-button compact-action" onClick={() => setLogging({ areaId: null })} type="button"><AppIcon name="plus" size={18} />Log pain</button>}
       id="body"
       title="Body"
     >
-      <DestinationSection className="body-pain" destinationId="body" id="pain" label="Pain and injuries">
+      {/* A routine gets the whole screen while it runs. */}
+      {!isPlaying && <DestinationSection className="body-pain" destinationId="body" id="pain" label="Pain and injuries">
         {asking.length > 0 && <AskAboutToday onChange={(areaId) => setLogging({ areaId })} onLog={onLogPain} today={todayIso} trails={asking} />}
         <div className="body-figures">
           {['front', 'back'].map((view) => <BodyFigure key={view} onSelect={open} severities={severities} view={view} />)}
@@ -87,10 +90,10 @@ export function BodyView({
             ? <p className="empty-note">Nothing is hurting right now. Tap the body to log something.</p>
             : <>{listed.map((trail) => <TrailRow key={trail.id} onOpen={() => open(trail.id)} today={todayIso} trail={trail} />)}<TrailKey /></>}
         </div>
-      </DestinationSection>
+      </DestinationSection>}
 
-      <DestinationSection destinationId="body" id="mobility" label="Comfort and mobility">
-        <MobilityRoutines latestCheckout={latestCheckout} latestEvent={latestEvent} skippedAreas={getSoreAreaIds(trails, todayIso)} {...routineProps} />
+      <DestinationSection destinationId="body" id="mobility" label="Routines">
+        <Routines checkouts={checkouts} latestCheckout={latestCheckout} latestEvent={latestEvent} painAreas={getSoreAreaIds(trails, todayIso)} profile={athleteProfile} schedule={schedule} onPlayingChange={setIsPlaying} {...routineProps} />
       </DestinationSection>
       {logDialog}
     </DestinationCanvas>

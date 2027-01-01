@@ -1,7 +1,8 @@
 import { format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
-import { guessEatenAt, stampIntake } from '../../domain/nutrition/eatenAt'
+import { stampIntake } from '../../domain/nutrition/eatenAt'
 import { changeWaterLog } from '../../domain/nutrition/waterLog'
+import { getFoodReason } from '../../domain/voice/food'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters, formatHydration } from '../../utils/units'
 import { AppIcon } from '../ui/AppIcon'
@@ -18,12 +19,10 @@ const metricWaterAmounts = [250, 500, 750]
 
 const mealCards = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
 
-export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWellness, schedule, showTargets = true }) {
+export function FoodAndWater({ athleteProfile, checkouts, log, nutritionHistory = [], onSaveWellness, schedule, showTargets = true }) {
   const today = format(new Date(), 'yyyy-MM-dd')
-  const [selectedDate, setSelectedDate] = useState(today)
+  const { eatenAt, loggingMeal, selectedDate, setEatenAt, setSelectedDate, startLogging, stopLogging } = log
   const [isDateOpen, setIsDateOpen] = useState(false)
-  const [loggingMeal, setLoggingMeal] = useState(null)
-  const [eatenAt, setEatenAt] = useState('')
   const [waterTime, setWaterTime] = useState(null)
   const [selectedFood, setSelectedFood] = useState(null)
   const [openMeal, setOpenMeal] = useState(null)
@@ -32,9 +31,10 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
   const entries = wellness.nutritionEntries ?? []
   const hasHydrationLogs = Number(wellness.hydrationMl) >= 1
   const totals = getNutritionTotals(entries)
-  const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate), [athleteProfile, schedule, selectedDate])
+  const targets = useMemo(() => getNutritionTargets(athleteProfile, schedule, selectedDate, checkouts), [athleteProfile, checkouts, schedule, selectedDate])
   const visibleTargets = showTargets ? targets : {}
-  const hydrationGuidance = getHydrationGuidance(athleteProfile, schedule, selectedDate)
+  const hydrationGuidance = getHydrationGuidance(athleteProfile, schedule, selectedDate, checkouts)
+  const reason = showTargets && selectedDate === today ? getFoodReason(targets.day, { eaten: totals.calories, goal: targets.calories }) : ''
   const unitSystem = athleteProfile?.unitSystem ?? 'imperial'
   const quickWaterAmounts = unitSystem === 'metric' ? metricWaterAmounts : imperialWaterAmounts
   const hydrationGoalMl = hydrationGuidance.midpointMl
@@ -52,14 +52,9 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
     save(changeWaterLog(wellness, amountMl, stamp.loggedAt, stamp.addedAt))
   }
 
-  function startLogging(meal) {
-    setEatenAt(guessEatenAt(meal, selectedDate))
-    setLoggingMeal(meal)
-  }
-
   function addFood(food) {
     save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, ...stampIntake(selectedDate, eatenAt) }] })
-    setLoggingMeal(null)
+    stopLogging()
     setSelectedFood(null)
   }
 
@@ -92,13 +87,14 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
             <p><strong>{Math.round(totals.calories)}</strong> {visibleTargets.calories > 0 ? `of ${Math.round(visibleTargets.calories)} kcal` : 'kcal'}</p>
             <button className="text-button" onClick={() => setDetailsOpen(true)} type="button">Nutrients</button>
           </div>
+          {reason && <p className="food-reason">{reason}</p>}
           <div className="food-macros">
             <Macro label="Carbs" target={visibleTargets.carbohydrates} value={totals.carbohydrates} />
             <Macro label="Protein" target={visibleTargets.protein} value={totals.protein} />
             <Macro label="Fat" target={visibleTargets.fats} value={totals.fats} />
           </div>
           <ul className="food-meals">
-            {mealCards.map((meal) => <MealRow entries={entries} key={meal} meal={meal} onLog={startLogging} onOpen={setOpenMeal} />)}
+            {mealCards.map((meal) => <MealRow entries={entries} key={meal} meal={meal} onLog={(name) => startLogging(name)} onOpen={setOpenMeal} />)}
           </ul>
         </section>
 
@@ -120,7 +116,7 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
 
       <p className="food-note">Food data from <a href="https://www.opennutrition.app" rel="noreferrer" target="_blank">OpenNutrition</a>.</p>
 
-      {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => setLoggingMeal(null)} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} eatenAt={eatenAt} onEatenAt={setEatenAt} onSave={addFood} /></Sheet>}
+      {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => stopLogging()} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => stopLogging()} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} eatenAt={eatenAt} onEatenAt={setEatenAt} onSave={addFood} /></Sheet>}
       {selectedFood && <Dialog className="nutrition-overlay-dialog" onClose={() => setSelectedFood(null)} open title={selectedFood.food.name}><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} eatenAt={eatenAt} onEatenAt={setEatenAt} onSave={selectedFood.entryId ? changeFood : addFood} /></Dialog>}
       {openMeal && <Dialog className="nutrition-overlay-dialog" onClose={() => setOpenMeal(null)} open title={openMeal === 'Snack' ? 'Snacks' : openMeal}><MealDetailModal date={selectedDate} entries={entries} meal={openMeal} onClose={() => setOpenMeal(null)} onDateChange={setSelectedDate} onDelete={removeFood} onEdit={(entry) => { setOpenMeal(null); setEatenAt(timeOf(entry)); setSelectedFood({ food: entry, meal: openMeal, entryId: entry.id }) }} /></Dialog>}
       {detailsOpen && <Dialog className="nutrition-overlay-dialog" onClose={() => setDetailsOpen(false)} open title="Nutrition details"><NutritionDetailsModal entries={entries} hydrationMl={wellness.hydrationMl} onClose={() => setDetailsOpen(false)} targets={visibleTargets} totals={totals} unitSystem={unitSystem} /></Dialog>}

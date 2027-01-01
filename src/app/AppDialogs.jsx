@@ -27,10 +27,8 @@ function CheckoutDialog({ app, event }) {
       checkout={app.checkouts.find((checkout) => checkout.id === event.checkoutId || checkout.eventId === event.id)}
       event={event}
       preCheckIn={preCheckIn}
-      preCheckInPainReports={app.painReports.filter((report) => report.sourceType === 'check_in' && report.sourceId === preCheckIn?.id)}
       onClose={() => app.setCheckoutEvent(null)}
       onSave={app.saveCheckout}
-      onSeeToday={() => { app.setCheckoutEvent(null); app.setActiveView('Today') }}
     />
   )
 }

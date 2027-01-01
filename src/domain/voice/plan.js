@@ -14,7 +14,13 @@ export function writePlan({ checkIn = {}, event, now = new Date(), profile, read
     ? `${capitalize(second ? `${first}, and ${second}` : first)}.`
     : `${feelingGood(checkIn)} for ${event ? theEvent(event) : 'today'}${start ? ` ${whenIs(start, now)}` : ''}.`
   const todo = about.left < 0 ? `${capitalize(about.name)} has already started, so check out when you’re done.` : facts[0] ? sentences[facts[0].kind].todo(facts[0], about) : keepGoing(about)
-  return { todo: [todo, facts[0]?.kind !== 'pain' && painNote(checkIn)].filter(Boolean).join(' '), why }
+  return {
+    kinds: facts.map((fact) => fact.kind),
+    // For where the event's name and time are already on screen.
+    short: first ? why : feelingGood(checkIn, '.'),
+    todo: [todo, facts[0]?.kind !== 'pain' && painNote(checkIn)].filter(Boolean).join(' '),
+    why,
+  }
 }
 
 // Any pain gets a mention, even when it isn't what the plan is about.
@@ -24,9 +30,9 @@ function painNote({ pain, painMap }) {
   return `Tell your coach about your ${area ? areaLabel(area).toLowerCase() : 'pain'}, and stop if it gets worse.`
 }
 
-function feelingGood({ energy, sleep }) {
-  if (Number(sleep) >= 7.5 && Number(energy) >= 4) return `You slept ${Number(sleep)} hours and your energy is good, so you’re set`
-  return 'Nothing you’ve logged is holding you back'
+function feelingGood({ energy, sleep }, ending = ', so you’re set') {
+  if (Number(sleep) >= 7.5 && Number(energy) >= 4) return `You slept ${Number(sleep)} hours and your energy is good${ending}`
+  return ending === '.' ? '' : 'Nothing you’ve logged is holding you back'
 }
 
 const outOf = (value, most) => `${value} out of ${most}`
@@ -50,7 +56,7 @@ const sentences = {
     why: ({ answer, value }) => ({
       energy: `your energy is ${outOf(value, 5)}`,
       fatigue: `you said you’re tired (${outOf(value, 5)})`,
-      ready: 'you said you don’t feel ready',
+      ready: value >= 3 ? 'you only feel kind of ready' : 'you said you don’t feel ready',
       stress: `you’re stressed (${outOf(value, 5)})`,
     })[answer],
     todo: ({ answer }, { left, name, now, profile }) => {

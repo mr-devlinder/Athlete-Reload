@@ -1,7 +1,8 @@
 // One tap to choose, instead of opening a list.
-export function Chips({ label, onChange, options, showLabel = true, value }) {
+// Even keeps the choices on one row, for short scales.
+export function Chips({ even = false, label, onChange, options, showLabel = true, value }) {
   return (
-    <fieldset className="chips">
+    <fieldset className={even ? 'chips chips-even' : 'chips'}>
       <legend className={showLabel ? '' : 'sr-only'}>{label}</legend>
       <div>
         {options.map((option) => {

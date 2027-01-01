@@ -22,12 +22,12 @@ export function SavedRecoveryPlan({ plan }) {
                   </summary>
                   <div className="saved-recovery-exercise-plan">
                     <div className="saved-recovery-exercise-meta">
-                      <span>{exercise.type ?? 'Mobility'}</span>
-                      <em>{exercise.side ?? 'Both sides'}{exercise.durationSeconds ? ` · ${exercise.durationSeconds}s` : exercise.reps ? ` · ${exercise.reps} reps` : ''}</em>
+                      <span>{exercise.area ?? exercise.bodyRegion ?? 'Mobility'}</span>
+                      <em>{amountOf(exercise)}</em>
                     </div>
-                    {exercise.instruction && <p>{exercise.instruction}</p>}
-                    {exercise.feel && <small><strong>You Should Feel:</strong> {formatRecoveryCue(exercise.feel)}</small>}
-                    {exercise.avoid && <small><strong>Avoid:</strong> {formatRecoveryCue(exercise.avoid)}</small>}
+                    <p>{exercise.steps?.length > 2 ? exercise.steps.join(' ') : exercise.instruction}</p>
+                    {exercise.feel && <small><strong>Where you’ll feel it:</strong> {formatRecoveryCue(exercise.feel)}</small>}
+                    {(exercise.mistake || exercise.avoid) && <small><strong>Watch out for:</strong> {exercise.mistake ?? formatRecoveryCue([exercise.avoid].flat()[0])}</small>}
                     {exercise.why && <small><strong>Why it is included:</strong> {exercise.why}</small>}
                   </div>
                 </details>
@@ -38,4 +38,9 @@ export function SavedRecoveryPlan({ plan }) {
       )}
     </section>
   )
+}
+
+function amountOf({ durationSeconds, eachSide, reps, seconds, sets, side }) {
+  const time = seconds ?? durationSeconds
+  return [sets > 1 && `${sets} sets`, time ? `${time} seconds` : reps && `${reps} reps`, eachSide ? 'each side' : side].filter(Boolean).join(', ')
 }
