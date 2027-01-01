@@ -1,5 +1,6 @@
 // The lines on Today's list. The top card already says what the next event is and when, so
 // these only say what to do.
+import { isDrainingEvent } from '../nutrition/dailyEnergy'
 import { isCompetition } from '../../utils/events'
 import { proteinText } from './checkout'
 import { clock, daysApart, eventWord, foodIdeas, mealName, pastEvent, capitalize, pick, theEvent, theEventShort } from './words'
@@ -45,7 +46,7 @@ export function mainMeal({ ate, event, now, profile, start }) {
   const name = theEventShort(event)
   if (ate) return { title: `You’ve eaten for ${name}`, detail: `${ate.meal} at ${clock(new Date(ate.loggedAt))} will have settled by the time you start. Sip water until then.` }
   const weight = weightOf(profile)
-  const carbs = isCompetition(event) && weight ? ` Aim for ${weight}–${weight * 2} g of carbs.` : ''
+  const carbs = weight && isDrainingEvent(event, profile) ? ` Aim for ${weight}–${weight * 2} g of carbs.` : ''
   return {
     title: `Eat before ${name}`,
     detail: `Have ${foodIdeas(new Date(start - 3 * HOUR).getHours() < 10 ? 'breakfast' : 'meal', profile, now)}, and finish by ${clock(start - 2 * HOUR)} so it settles.${carbs}`,
@@ -118,7 +119,7 @@ export function dayOffMorning({ last, now, profile }) {
 export function dayOffAfternoon({ next, now, profile }) {
   const isTomorrow = next && daysApart(now, next.start) === 1
   const weight = weightOf(profile)
-  if (isTomorrow && isCompetition(next.event)) return {
+  if (isTomorrow && isDrainingEvent(next.event, profile)) return {
     action: log('Lunch'),
     title: `Start eating for tomorrow’s ${eventWord(next.event)}`,
     detail: `Put pasta, rice, bread or potatoes in every meal and snack from lunch on.${weight ? ` That gets you to about ${weight * 6}–${weight * 8} g of carbs for the day.` : ''}`,

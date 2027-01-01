@@ -10,7 +10,7 @@ const NOTICEABLE_KCAL = 50
 export function describeUpdate({ after, always = false, before, cause, now = new Date() }) {
   if (!cause) return ''
   const score = upcomingScore(before, after, now) ?? correctedScore(before, after)
-  const goal = (data) => getNutritionTargets(data.athleteProfile, data.schedule, data.todayIso).calories
+  const goal = (data) => getNutritionTargets(data.athleteProfile, data.schedule, data.todayIso, data.checkouts).calories
   const [from, to] = [goal(before), goal(after)]
   const calories = from && to && Math.abs(to - from) >= NOTICEABLE_KCAL ? { from, to } : null
   return score || calories || always ? writeUpdate({ calories, cause, score }) : ''

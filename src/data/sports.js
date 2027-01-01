@@ -20,12 +20,16 @@ const kindsByType = {
 }
 const minutesByType = { Practice: 90, Workout: 60, Lift: 60, Run: 45, Ride: 75 }
 
+// Energy is how hard the sport works you at a hard effort, in METs, from the 2024 Adult
+// Compendium of Physical Activities (pacompendium.com). Rowing and swimming are in between
+// its easy and racing values. Football is lower, since most of a game is between plays.
 // The first type is what the sport competes in, except where nobody competes.
-function sport({ competition, distance = [], kinds = {}, minutes = {}, opponent = false, surfaces = [], types = ['Practice', 'Workout', 'Lift'], uses = LEGS }) {
+function sport({ competition, distance = [], energy = 7, kinds = {}, minutes = {}, opponent = false, surfaces = [], types = ['Practice', 'Workout', 'Lift'], uses = LEGS }) {
   const competitionKinds = opponent ? GAME_KINDS : MEET_KINDS
   return {
     competition,
     distance,
+    energy,
     kinds: { ...kindsByType, ...(competition ? { [competition]: competitionKinds } : {}), ...kinds },
     minutes: { ...minutesByType, ...minutes },
     opponent,
@@ -39,28 +43,28 @@ const field = ['Grass', 'Turf', 'Indoor']
 const court = ['Indoor court', 'Outdoor court']
 
 export const sports = {
-  Baseball: sport({ competition: 'Game', kinds: { Practice: ['Normal', 'Batting', 'Fielding', 'Bullpen', 'Light'] }, minutes: { Game: 180, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
-  Basketball: sport({ competition: 'Game', minutes: { Game: 60 }, opponent: true, surfaces: court }),
-  'Cross country': sport({ competition: 'Race', distance: ['Race', 'Run'], minutes: { Race: 30, Practice: 75 }, kinds: { Practice: ['Normal', 'Intervals', 'Hills', 'Long run', 'Light'] }, surfaces: ['Grass', 'Trail', 'Road', 'Track'], types: ['Practice', 'Run', 'Lift'] }),
-  Cycling: sport({ competition: 'Race', distance: ['Race', 'Ride'], minutes: { Race: 90 }, surfaces: ['Road', 'Trail', 'Track', 'Trainer'], types: ['Ride', 'Workout', 'Lift'] }),
-  Football: sport({ competition: 'Game', kinds: { Practice: ['Normal', 'Full contact', 'Walkthrough', 'Conditioning', 'Light'] }, minutes: { Game: 150, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
-  'General fitness': sport({ types: ['Workout', 'Run', 'Lift'], kinds: { Workout: ['Cardio', 'Class', 'Conditioning', 'Mobility'] }, distance: ['Run'], uses: WHOLE_BODY }),
-  Golf: sport({ competition: 'Round', kinds: { Round: ['Casual', 'Tournament', 'Final'], Practice: ['Range', 'Short game', 'Putting', 'On course'] }, minutes: { Round: 240 }, uses: WHOLE_BODY }),
-  Gymnastics: sport({ competition: 'Meet', kinds: { Practice: ['Normal', 'Routines', 'Skills', 'Conditioning', 'Light'] }, minutes: { Meet: 180, Practice: 180 }, uses: WHOLE_BODY }),
-  Hockey: sport({ competition: 'Game', minutes: { Game: 75, Practice: 60 }, opponent: true, surfaces: ['Ice', 'Turf', 'Indoor'] }),
-  Lacrosse: sport({ competition: 'Game', minutes: { Game: 75 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
-  'Martial arts': sport({ competition: 'Match', kinds: { Practice: FIGHT_PRACTICE }, minutes: { Match: 20 }, opponent: true, uses: WHOLE_BODY }),
-  Rowing: sport({ competition: 'Race', distance: ['Race'], kinds: { Practice: ['Normal', 'Long', 'Intervals', 'Technique', 'Light'] }, minutes: { Race: 20 }, surfaces: ['Water', 'Rowing machine'], uses: WHOLE_BODY }),
-  Rugby: sport({ competition: 'Match', kinds: { Practice: ['Normal', 'Tactical', 'Full contact', 'Conditioning', 'Light'] }, minutes: { Match: 80 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
-  Running: sport({ competition: 'Race', distance: ['Race', 'Run'], minutes: { Race: 60 }, surfaces: ['Road', 'Trail', 'Track', 'Grass', 'Treadmill'], types: ['Run', 'Workout', 'Lift'] }),
-  Soccer: sport({ competition: 'Game', minutes: { Game: 90 }, opponent: true, surfaces: field }),
-  Softball: sport({ competition: 'Game', kinds: { Practice: ['Normal', 'Batting', 'Fielding', 'Pitching', 'Light'] }, minutes: { Game: 105, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
-  Swimming: sport({ competition: 'Meet', kinds: { Practice: ['Normal', 'Sprints', 'Distance', 'Technique', 'Light'] }, minutes: { Meet: 120 }, surfaces: ['Pool', 'Open water'], uses: ARMS }),
-  Tennis: sport({ competition: 'Match', kinds: { Practice: ['Normal', 'Drills', 'Match play', 'Light'] }, minutes: { Match: 100 }, opponent: true, surfaces: ['Hard court', 'Clay', 'Grass', 'Indoor'], uses: WHOLE_BODY }),
-  'Track and field': sport({ competition: 'Meet', kinds: { Practice: ['Normal', 'Sprints', 'Hurdles', 'Distance', 'Jumps', 'Throws', 'Light'] }, minutes: { Meet: 120 }, surfaces: ['Track', 'Indoor track', 'Grass', 'Road'] }),
-  Volleyball: sport({ competition: 'Match', opponent: true, surfaces: ['Indoor court', 'Sand', 'Outdoor court'], uses: WHOLE_BODY }),
-  'Weight training': sport({ competition: 'Meet', minutes: { Meet: 120 }, types: ['Lift', 'Workout'], uses: WHOLE_BODY }),
-  Wrestling: sport({ competition: 'Match', kinds: { Practice: FIGHT_PRACTICE }, minutes: { Match: 10 }, opponent: true, uses: WHOLE_BODY }),
+  Baseball: sport({ energy: 5, competition: 'Game', kinds: { Practice: ['Normal', 'Batting', 'Fielding', 'Bullpen', 'Light'] }, minutes: { Game: 180, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
+  Basketball: sport({ energy: 8, competition: 'Game', minutes: { Game: 60 }, opponent: true, surfaces: court }),
+  'Cross country': sport({ energy: 10, competition: 'Race', distance: ['Race', 'Run'], minutes: { Race: 30, Practice: 75 }, kinds: { Practice: ['Normal', 'Intervals', 'Hills', 'Long run', 'Light'] }, surfaces: ['Grass', 'Trail', 'Road', 'Track'], types: ['Practice', 'Run', 'Lift'] }),
+  Cycling: sport({ energy: 10, competition: 'Race', distance: ['Race', 'Ride'], minutes: { Race: 90 }, surfaces: ['Road', 'Trail', 'Track', 'Trainer'], types: ['Ride', 'Workout', 'Lift'] }),
+  Football: sport({ energy: 6, competition: 'Game', kinds: { Practice: ['Normal', 'Full contact', 'Walkthrough', 'Conditioning', 'Light'] }, minutes: { Game: 150, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
+  'General fitness': sport({ energy: 7, types: ['Workout', 'Run', 'Lift'], kinds: { Workout: ['Cardio', 'Class', 'Conditioning', 'Mobility'] }, distance: ['Run'], uses: WHOLE_BODY }),
+  Golf: sport({ energy: 4.5, competition: 'Round', kinds: { Round: ['Casual', 'Tournament', 'Final'], Practice: ['Range', 'Short game', 'Putting', 'On course'] }, minutes: { Round: 240 }, uses: WHOLE_BODY }),
+  Gymnastics: sport({ energy: 3.8, competition: 'Meet', kinds: { Practice: ['Normal', 'Routines', 'Skills', 'Conditioning', 'Light'] }, minutes: { Meet: 180, Practice: 180 }, uses: WHOLE_BODY }),
+  Hockey: sport({ energy: 10, competition: 'Game', minutes: { Game: 75, Practice: 60 }, opponent: true, surfaces: ['Ice', 'Turf', 'Indoor'] }),
+  Lacrosse: sport({ energy: 8, competition: 'Game', minutes: { Game: 75 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
+  'Martial arts': sport({ energy: 10, competition: 'Match', kinds: { Practice: FIGHT_PRACTICE }, minutes: { Match: 20 }, opponent: true, uses: WHOLE_BODY }),
+  Rowing: sport({ energy: 10, competition: 'Race', distance: ['Race'], kinds: { Practice: ['Normal', 'Long', 'Intervals', 'Technique', 'Light'] }, minutes: { Race: 20 }, surfaces: ['Water', 'Rowing machine'], uses: WHOLE_BODY }),
+  Rugby: sport({ energy: 8.3, competition: 'Match', kinds: { Practice: ['Normal', 'Tactical', 'Full contact', 'Conditioning', 'Light'] }, minutes: { Match: 80 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
+  Running: sport({ energy: 10, competition: 'Race', distance: ['Race', 'Run'], minutes: { Race: 60 }, surfaces: ['Road', 'Trail', 'Track', 'Grass', 'Treadmill'], types: ['Run', 'Workout', 'Lift'] }),
+  Soccer: sport({ energy: 9.5, competition: 'Game', minutes: { Game: 90 }, opponent: true, surfaces: field }),
+  Softball: sport({ energy: 5, competition: 'Game', kinds: { Practice: ['Normal', 'Batting', 'Fielding', 'Pitching', 'Light'] }, minutes: { Game: 105, Practice: 120 }, opponent: true, surfaces: field, uses: WHOLE_BODY }),
+  Swimming: sport({ energy: 8, competition: 'Meet', kinds: { Practice: ['Normal', 'Sprints', 'Distance', 'Technique', 'Light'] }, minutes: { Meet: 120 }, surfaces: ['Pool', 'Open water'], uses: ARMS }),
+  Tennis: sport({ energy: 8, competition: 'Match', kinds: { Practice: ['Normal', 'Drills', 'Match play', 'Light'] }, minutes: { Match: 100 }, opponent: true, surfaces: ['Hard court', 'Clay', 'Grass', 'Indoor'], uses: WHOLE_BODY }),
+  'Track and field': sport({ energy: 6, competition: 'Meet', kinds: { Practice: ['Normal', 'Sprints', 'Hurdles', 'Distance', 'Jumps', 'Throws', 'Light'] }, minutes: { Meet: 120 }, surfaces: ['Track', 'Indoor track', 'Grass', 'Road'] }),
+  Volleyball: sport({ energy: 6, competition: 'Match', opponent: true, surfaces: ['Indoor court', 'Sand', 'Outdoor court'], uses: WHOLE_BODY }),
+  'Weight training': sport({ energy: 5, competition: 'Meet', minutes: { Meet: 120 }, types: ['Lift', 'Workout'], uses: WHOLE_BODY }),
+  Wrestling: sport({ energy: 6, competition: 'Match', kinds: { Practice: FIGHT_PRACTICE }, minutes: { Match: 10 }, opponent: true, uses: WHOLE_BODY }),
 }
 
 const otherSport = sport({ competition: 'Game', opponent: true, surfaces: ['Indoor', 'Outdoor'], uses: WHOLE_BODY })
@@ -83,6 +87,13 @@ export function getAfterQuestion(name, { eventSubtype, type } = {}) {
   if (contactSports.includes(name) && type === 'Practice') return { key: 'contact', label: 'How much contact was there?', options: ['None', 'Some', 'Full'] }
   if (getSport(name).distance.includes(type) && type !== 'Race') return { key: 'actualDistance', label: 'How far did you go?', measurement: 'distance' }
   return null
+}
+
+// Lifting costs less than it feels like, and a track or swim meet is mostly waiting.
+const energyByType = { Lift: 5, [OTHER_ACTIVITY]: 5, Ride: 10, Run: 10 }
+export function getEnergyCost(name, type) {
+  if (type === 'Meet' && getSport(name).energy > 4) return 4
+  return energyByType[type] ?? getSport(name).energy
 }
 
 // The athlete's main sport first, then any others.

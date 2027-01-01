@@ -13,7 +13,6 @@ export function OnboardingFlow({ initialDisplayName = '', onComplete }) {
     displayName: initialDisplayName,
     sport: '',
     sportProfiles: [],
-    trainingStyle: 'Team and individual',
     unitSystem: 'imperial',
     physiologySex: '',
     dateOfBirth: '',
@@ -132,14 +131,6 @@ export function OnboardingFlow({ initialDisplayName = '', onComplete }) {
               Date of birth
               <input max={new Date().toISOString().slice(0, 10)} required type="date" value={profile.dateOfBirth} onChange={(event) => updateProfile('dateOfBirth', event.target.value)} />
               <small className="field-description">You need to be 16 or older. It also sets your food goals.</small>
-            </label>
-            <label className="select-field">
-              Training style
-              <select value={profile.trainingStyle} onChange={(event) => updateProfile('trainingStyle', event.target.value)}>
-                <option>Team and individual</option>
-                <option>Mostly team training</option>
-                <option>Mostly individual</option>
-              </select>
             </label>
           </div>
           <button className="primary-button" type="submit">Continue</button>
