@@ -79,7 +79,7 @@ describe('a real week: three soccer days, then', () => {
 
   it('says how fresh each half of the body is', () => {
     expect(getBodyFreshness(real('upper'))).toMatchObject({ upper: { word: 'Fresh' }, legs: { word: 'Tired' } })
-    expect(getBodyFreshness({})).toEqual({ upper: { word: 'Fresh', value: 100 }, legs: { word: 'Fresh', value: 100 } })
+    expect(getBodyFreshness({})).toEqual({ upper: { causes: [], word: 'Fresh', value: 100 }, legs: { causes: [], word: 'Fresh', value: 100 } })
   })
 })
 

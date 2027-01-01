@@ -71,7 +71,13 @@ export function getBodyFreshness(input = {}) {
       + (!where || where === part ? sorePoints(checkIn) : 0)
       + sum(pain.filter((area) => areas.test(area.id)).map((area) => area.severity * weights.pain.perSeverityPoint))
     const value = Math.round(clamp(100 - lost * config.perPointOfFresh, 0, 100))
-    return { word: value >= config.freshAt ? 'Fresh' : value >= config.tiredAt ? 'Tired' : 'Worn', value }
+    const causes = [
+      ...sessions.filter((session) => session.points * carried(session.use[part]) >= 3).sort((first, second) => second.points - first.points).slice(0, 2)
+        .map(({ entry, hours }) => `${reasonLabel({ event: entry.event ?? { title: entry.title, type: entry.plannedType }, hours, kind: 'training' })}${entry.actualMinutes ? `, ${entry.actualMinutes} minutes` : ''}`),
+      ...((!where || where === part) && checkIn.soreness >= 3 ? [`Sore ${checkIn.soreness} out of 5`] : []),
+      ...pain.filter((area) => areas.test(area.id)).map((area) => `${areaLabel(area.id)} ${area.severity} out of 10`),
+    ]
+    return { causes, word: value >= config.freshAt ? 'Fresh' : value >= config.tiredAt ? 'Tired' : 'Worn', value }
   }
   return { upper: fresh('upper', upperAreas), legs: fresh('legs', lowerAreas) }
 }

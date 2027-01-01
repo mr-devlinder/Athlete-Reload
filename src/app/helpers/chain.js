@@ -7,6 +7,7 @@ import { getTurnaround } from '../../domain/readiness/turnaround'
 import { chain as config, training } from '../../domain/readiness/weights'
 import { pastEvent } from '../../domain/voice/words'
 import { isEventActionable, parseEventDateTime } from '../../utils/events'
+import { getBodyFreshness } from '../../domain/readiness/readinessScore'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn } from './checkIn'
 import { getReadinessContext } from './readiness'
@@ -95,8 +96,9 @@ function scoreEvent(event, data, always = false) {
     painMap: { ...createEmptyPainMap(), ...answers.painMap },
     session: getSessionFromEvent(event),
   })
-  const plan = getRecommendation(input, getReadinessContext({ ...data, event, schedule }))
-  return { checkedIn: Boolean(own), plan }
+  const context = getReadinessContext({ ...data, event, schedule })
+  const plan = getRecommendation(input, context)
+  return { body: getBodyFreshness({ ...context, checkIn: input }), checkedIn: Boolean(own), plan, sleep: answers.sleep }
 }
 
 // The latest report for each area in the last few days, unless it has cleared since.

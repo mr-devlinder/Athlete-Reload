@@ -38,11 +38,13 @@ export function getHeadline({ chain = new Map(), checkouts = [], history = [], n
   const aboutTraining = message?.kinds?.includes('training')
   return {
     action: canCheckIn(event, now) ? (checkIn ? 'update' : 'check-in') : null,
+    body: readiness?.body ?? null,
     event,
     isSoFar: Boolean(readiness?.plan) && !readiness.checkedIn,
     // The reason already names the last session when that's what it's about.
     note: aboutTraining ? '' : [readiness?.change, readiness?.turnaround].filter(Boolean).map((line) => `${line}.`).join(' '),
     plan,
+    sleep: readiness?.sleep ?? null,
     title: eventTitle(event),
     // Food has its own place on the list.
     todo: message?.kinds?.length && message.kinds[0] !== 'fuel' && start > now ? message.todo : '',
