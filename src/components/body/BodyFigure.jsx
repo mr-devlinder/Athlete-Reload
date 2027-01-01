@@ -1,6 +1,7 @@
 import Body from 'react-muscle-highlighter'
 import { bodyPainAreas } from '../../data/bodyPainMap'
 import { painLevel } from '../../domain/painTrail'
+import { bodyParts } from './bodyFreshnessParts'
 
 // The front figure faces you, so its left is on your right. The library draws it the other way round.
 const drawnSide = (area) => {
@@ -9,7 +10,7 @@ const drawnSide = (area) => {
   return area.side === 'left' ? 'right' : 'left'
 }
 
-export function BodyFigure({ activeId, onSelect, scale = 1, severities = {}, view }) {
+export function BodyFigure({ activeId, freshness, onSelect, scale = 1, severities = {}, view }) {
   const areas = bodyPainAreas.filter((area) => area.view === view)
   const data = areas.flatMap((area) => {
     const severity = Number(severities[area.id]) || 0
@@ -24,6 +25,14 @@ export function BodyFigure({ activeId, onSelect, scale = 1, severities = {}, vie
         stroke: 'var(--ui-line-strong)',
       },
     }]
+  })
+
+  // Muscles still tired from training, under anything that hurts.
+  const hurting = new Set(data.map((item) => item.slug))
+  Object.entries(bodyParts).forEach(([half, slugs]) => {
+    const word = freshness?.[half]?.word
+    if (!word || word === 'Fresh') return
+    slugs.filter((slug) => !hurting.has(slug)).forEach((slug) => data.push({ slug, styles: { fill: `var(--body-${word.toLowerCase()})`, stroke: 'var(--ui-line-strong)' } }))
   })
 
   function select(part, side) {

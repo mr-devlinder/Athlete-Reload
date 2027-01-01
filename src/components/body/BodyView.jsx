@@ -12,6 +12,7 @@ import { Routines } from './recovery/Routines'
 export function BodyView({
   athleteProfile,
   checkouts = [],
+  freshness,
   history = [],
   painIssues = [],
   painReports = [],
@@ -83,8 +84,9 @@ export function BodyView({
       {!isPlaying && <DestinationSection className="body-pain" destinationId="body" id="pain" label="Pain and injuries">
         {asking.length > 0 && <AskAboutToday onChange={(areaId) => setLogging({ areaId })} onLog={onLogPain} today={todayIso} trails={asking} />}
         <div className="body-figures">
-          {['front', 'back'].map((view) => <BodyFigure key={view} onSelect={open} severities={severities} view={view} />)}
+          {['front', 'back'].map((view) => <BodyFigure freshness={freshness} key={view} onSelect={open} severities={severities} view={view} />)}
         </div>
+        <p className="body-key"><span className="tired">Tired</span><span className="worn">Worn out</span><span className="hurts">Hurts</span></p>
         <div className="card body-trails">
           {listed.length === 0
             ? <p className="empty-note">Nothing is hurting right now. Tap the body to log something.</p>

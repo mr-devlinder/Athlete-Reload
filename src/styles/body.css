@@ -7,8 +7,8 @@
 .pain-ask button { min-height: 46px; flex: 1; border: 1px solid rgba(247, 243, 234, .3); border-radius: 999px; padding: 0 12px; background: none; color: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
 .pain-ask .pain-ask-same { border-color: transparent; background: #f3e7cb; color: #0b121b; }
 
-.body-figures { display: flex; justify-content: center; gap: clamp(8px, 3vw, 28px); }
-.body-figures svg { width: auto; height: clamp(230px, 34vw, 340px); }
+.body-figures { display: flex; justify-content: center; gap: clamp(8px, 3vw, 28px); border-radius: var(--ar-radius-xl); padding: 16px 8px; background: var(--ui-surface); }
+.body-figures svg { width: auto; height: clamp(320px, 42vw, 440px); max-width: 44vw; }
 .body-figures svg path { cursor: pointer; }
 
 .body-trails { align-self: stretch; padding-block: 6px 18px; }
@@ -62,3 +62,9 @@
 @media (max-width: 480px) {
   .log-pain-scale { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+.body-key { display: flex; justify-content: center; gap: 18px; margin: 10px 0 16px; color: var(--ui-muted); font-size: .84rem; }
+.body-key span { display: inline-flex; align-items: center; gap: 6px; }
+.body-key span::before { width: 12px; height: 12px; border-radius: 4px; background: var(--pain-3); content: ''; }
+.body-key .tired::before { background: var(--body-tired); }
+.body-key .worn::before { background: var(--body-worn); }
