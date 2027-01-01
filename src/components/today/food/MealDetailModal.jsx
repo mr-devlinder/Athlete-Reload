@@ -1,10 +1,45 @@
 import { getNutritionTotals } from '../../../lib/nutrition'
-import { Icon } from './FoodLogModal'
+import { AppIcon } from '../../ui/AppIcon'
+import { BookmarkButton } from './BookmarkButton'
+import { nutrientFields } from './nutrientFields'
 import { describeNutrient, parseStoredServing, roundNutrient } from './servingOptions'
+import { useSavedFoods } from './useSavedFoods'
 
-export function MealDetailModal({ date, entries, meal, onClose, onDateChange, onDelete, onEdit }) {
+export function MealDetailModal({ date, entries, meal, onDateChange, onDelete, onEdit }) {
   const mealEntries = entries.filter((entry) => entry.meal === meal)
   const totals = getNutritionTotals(mealEntries)
-  const nutrientRows = [['Fiber', 'fiber', 'g'], ['Sugar', 'sugar', 'g'], ['Saturated fat', 'saturatedFat', 'g'], ['Sodium', 'sodium', 'mg'], ['Potassium', 'potassium', 'mg'], ['Calcium', 'calcium', 'mg'], ['Iron', 'iron', 'mg'], ['Vitamin A', 'vitaminA', 'mcg RAE'], ['Vitamin C', 'vitaminC', 'mg'], ['Vitamin D', 'vitaminD', 'mcg'], ['Vitamin E', 'vitaminE', 'mg'], ['Vitamin K', 'vitaminK', 'mcg']]
-  return <div className="modal-backdrop" onClick={onClose}><section className="meal-detail-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><div><span className="meal-detail-eyebrow">{meal === 'Snack' ? 'Snacks' : meal}</span><label className="meal-detail-date"><input type="date" value={date} onChange={(event) => onDateChange(event.target.value)} /><Icon name="chevron" /></label></div><button className="ghost-close" onClick={onClose} type="button">Close</button></div><div className="meal-detail-totals"><span>Calories<strong>{Math.round(totals.calories)}</strong></span><span>Protein<strong>{roundNutrient(totals.protein)}g</strong></span><span>Carbs<strong>{roundNutrient(totals.carbohydrates)}g</strong></span><span>Fat<strong>{roundNutrient(totals.fats)}g</strong></span></div>{mealEntries.length > 0 && <details className="meal-nutrition-details"><summary>Nutrition details</summary><div>{nutrientRows.map(([label, key, unit]) => <span key={key}>{label}<strong>{describeNutrient(mealEntries, key, totals[key], unit)}</strong></span>)}</div></details>}<div className="meal-detail-list">{mealEntries.length === 0 ? <p>No foods logged for this meal.</p> : mealEntries.map((entry) => { const serving = parseStoredServing(entry); return <article key={entry.id}><button className="meal-entry-main" onClick={() => onEdit(entry)} type="button"><strong>{entry.name}</strong><span>{serving.servingSize} · {serving.servings} serving{serving.servings === 1 ? '' : 's'}</span><em>{entry.calories} calories · P {entry.protein}g · C {entry.carbohydrates}g · F {entry.fats}g</em></button><div><button onClick={() => onEdit(entry)} type="button">Edit</button><button className="remove" onClick={() => onDelete(entry.id)} type="button">Delete</button></div></article> })}</div></section></div>
+  const { error, isSaved, toggleSaved } = useSavedFoods()
+
+  return (
+    <div className="meal-detail">
+      <label className="serving-field">Day<input onChange={(event) => onDateChange(event.target.value)} type="date" value={date} /></label>
+      <dl className="macro-row">
+        <div><dt>Calories</dt><dd>{Math.round(totals.calories)}</dd></div>
+        <div className="carbs"><dt>Carbs</dt><dd>{roundNutrient(totals.carbohydrates)} g</dd></div>
+        <div className="protein"><dt>Protein</dt><dd>{roundNutrient(totals.protein)} g</dd></div>
+        <div className="fat"><dt>Fat</dt><dd>{roundNutrient(totals.fats)} g</dd></div>
+      </dl>
+      {error && <p className="form-message" role="alert">{error}</p>}
+      {mealEntries.length === 0 ? <p className="empty-note">No foods logged for this meal.</p> : <ul className="food-results">
+        {mealEntries.map((entry) => {
+          const serving = parseStoredServing(entry)
+          return (
+            <li key={entry.id}>
+              <button className="food-result-main" onClick={() => onEdit(entry)} type="button">
+                <strong>{entry.name}</strong>
+                <small>{serving.servingSize} · {serving.servings} serving{serving.servings === 1 ? '' : 's'}</small>
+                <span><b>{entry.calories} kcal</b> C {entry.carbohydrates} g · P {entry.protein} g · F {entry.fats} g</span>
+              </button>
+              <BookmarkButton food={entry} isSaved={isSaved(entry)} onToggle={toggleSaved} />
+              <button aria-label={`Delete ${entry.name}`} className="icon-button" onClick={() => onDelete(entry.id)} type="button"><AppIcon name="close" size={20} /></button>
+            </li>
+          )
+        })}
+      </ul>}
+      {mealEntries.length > 0 && <details className="nutrient-details">
+        <summary>All nutrients</summary>
+        <dl>{nutrientFields.map(([label, key, unit]) => <div key={key}><dt>{label}</dt><dd>{describeNutrient(mealEntries, key, totals[key], unit)}</dd></div>)}</dl>
+      </details>}
+    </div>
+  )
 }

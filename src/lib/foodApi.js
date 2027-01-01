@@ -120,7 +120,7 @@ function normalizeFoodRecord(food = {}) {
 
 function stripFoodState(food) {
   const value = { ...food }
-  for (const field of ['isSaved', 'savedFoodId', 'isVerified', 'isRecent', 'meal', 'id', 'loggedAt', 'date', 'completed']) delete value[field]
+  for (const field of ['isSaved', 'savedFoodId', 'isVerified', 'isRecent', 'meal', 'id', 'loggedAt', 'addedAt', 'date', 'completed']) delete value[field]
   return value
 }
 

@@ -4,28 +4,28 @@ import {
   findFoodByBarcode,
   getFoodCuratorStatus,
   loadFoodDetails,
-  loadSavedFoods,
   recordFoodUsage,
-  removeSavedFood,
-  saveFood,
   searchFoods,
   verifyFood,
 } from '../../../lib/foodApi'
 import { attachFoodBarcode, normalizeFoodBarcode } from '../../../lib/foodBarcode'
 import { getCanonicalServing } from '../../../lib/foodServing'
 import { mealOptions } from '../../../lib/nutrition'
+import { BookmarkButton } from './BookmarkButton'
+import { useSavedFoods } from './useSavedFoods'
 import { AppIcon } from '../../ui/AppIcon'
 import { ManualFoodForm } from './ManualFoodForm'
 
-export function FoodLogModal({ eatenAt, initialMeal, onClose, onEatenAt, onSave, onSelectFood }) {
+export function FoodLogModal({ eatenAt, initialMeal, onEatenAt, onSave, onSelectFood }) {
   const [meal, setMeal] = useState(initialMeal)
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
+  // Null until something is searched or scanned, so saved foods are the first thing offered.
+  const [results, setResults] = useState(null)
   const [message, setMessage] = useState('')
   const [scannerStatus, setScannerStatus] = useState('idle')
   const [pendingBarcode, setPendingBarcode] = useState('')
   const [isManualEntryOpen, setIsManualEntryOpen] = useState(false)
-  const [savedFoods, setSavedFoods] = useState([])
+  const { error: savedError, isSaved, savedFoods, toggleSaved } = useSavedFoods()
   const [isFoodCurator, setIsFoodCurator] = useState(false)
   const videoRef = useRef(null)
   const streamRef = useRef(null)
@@ -43,7 +43,7 @@ export function FoodLogModal({ eatenAt, initialMeal, onClose, onEatenAt, onSave,
   voiceRecorderRef.current = voiceRecorder
 
   useEffect(() => {
-    Promise.all([loadSavedFoods(), getFoodCuratorStatus()]).then(([foods, isCurator]) => { setSavedFoods(foods); setIsFoodCurator(isCurator) }).catch(() => {})
+    getFoodCuratorStatus().then(setIsFoodCurator).catch(() => {})
     return () => {
       mountedRef.current = false
       stopScanner(false)
@@ -141,11 +141,6 @@ export function FoodLogModal({ eatenAt, initialMeal, onClose, onEatenAt, onSave,
     }
   }
 
-  function closeModal() {
-    stopScanner(false)
-    onClose()
-  }
-
   async function search(searchValue = query) {
     try {
       setMessage(pendingBarcode ? `Select the matching food to link barcode ${pendingBarcode}.` : '')
@@ -175,29 +170,73 @@ export function FoodLogModal({ eatenAt, initialMeal, onClose, onEatenAt, onSave,
     await voiceRecorder.start()
   }
 
-  async function toggleSaved(food) {
-    try {
-      if (food.isSaved) {
-        await removeSavedFood(food.savedFoodId)
-        setSavedFoods((current) => current.filter((item) => item.savedFoodId !== food.savedFoodId))
-        setResults((current) => current.map((item) => item.savedFoodId === food.savedFoodId ? { ...item, isSaved: false, savedFoodId: undefined } : item))
-      } else {
-        const saved = await saveFood(food)
-        setSavedFoods((current) => [saved, ...current.filter((item) => foodResultKey(item) !== foodResultKey(saved))])
-        setResults((current) => current.map((item) => foodResultKey(item) === foodResultKey(food) ? saved : item))
-      }
-    } catch (error) { console.error(error); setMessage('That saved food could not be updated right now. Please try again.') }
-  }
-
   async function promoteFood(food) {
     try {
       const verified = await verifyFood(food)
-      setResults((current) => current.map((item) => foodResultKey(item) === foodResultKey(food) ? { ...item, ...verified, isVerified: true } : item))
+      setResults((current) => current?.map((item) => foodResultKey(item) === foodResultKey(food) ? { ...item, ...verified, isVerified: true } : item))
       setMessage(`${food.name} added to verified foods.`)
     } catch (error) { console.error(error); setMessage('That verified food could not be saved right now. Please try again.') }
   }
 
-  return <div className="modal-backdrop" onClick={closeModal}><section className="food-log-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><div className="food-meal-select-wrap"><span>Log food to</span><label><select value={meal} onChange={(event) => setMeal(event.target.value)}>{mealOptions.filter((option) => option !== 'Custom').map((option) => <option key={option} value={option}>{option === 'Snack' ? 'Snacks' : option}</option>)}</select><Icon name="chevron" /></label></div><button className="ghost-close" onClick={closeModal} type="button">Close</button></div><div className="food-modal-search"><Icon name="search" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="Search foods, brands, and flavors..." /><button aria-label="Search" onClick={() => search()} type="button"><Icon name="search" /></button></div><div className="food-modal-actions"><button disabled={scannerStatus === 'retrying'} onClick={isScanning ? stopScanner : startScanner} type="button"><Icon name="barcode" />{getScannerButtonLabel(scannerStatus)}</button><button disabled={voiceRecorder.status === 'requesting'} onClick={toggleVoiceSearch} type="button"><Icon name="mic" />{voiceRecorder.isRecording ? `Stop (${formatRecordingTime(voiceRecorder.elapsedSeconds)})` : voiceRecorder.status === 'requesting' ? 'Waiting...' : 'Voice Search'}</button><button onClick={() => { setPendingBarcode(''); setQuery(''); setResults(savedFoods); setMessage(''); setIsManualEntryOpen(false) }} type="button"><Icon name="bookmark" />Saved Foods</button><button className={isManualEntryOpen ? 'active' : ''} onClick={() => { stopScanner(false); setPendingBarcode(''); setIsManualEntryOpen((current) => !current); setMessage('') }} type="button"><Icon name="plus" />Manual Add</button></div>{voiceRecorder.isRecording && <p className="recording-indicator" role="status"><span aria-hidden="true" />Recording {formatRecordingTime(voiceRecorder.elapsedSeconds)}</p>}{voiceRecorder.error && <p className="form-message">{voiceRecorder.error}</p>}{isManualEntryOpen && <label className="serving-field">When did you have it?<input onChange={(event) => onEatenAt(event.target.value)} type="time" value={eatenAt} /></label>}{isManualEntryOpen && <ManualFoodForm meal={meal} onCancel={() => setIsManualEntryOpen(false)} onSave={onSave} />}{isScanning && <div className={`barcode-scanner ${scannerStatus}`}><video autoPlay ref={videoRef} muted playsInline /><p>{message}</p></div>}{!isScanning && !isManualEntryOpen && message && <p className="form-message">{message}</p>}{!isManualEntryOpen && results.length > 0 && <div className="food-results">{results.map((food, index) => <FoodResult food={food} isCurator={isFoodCurator} key={`${foodResultKey(food)}-${index}`} onPromote={promoteFood} onSave={toggleSaved} onSelect={selectFood} />)}</div>}</section></div>
+  function showSaved() {
+    stopScanner(false)
+    setPendingBarcode('')
+    setQuery('')
+    setResults(null)
+    setMessage('')
+    setIsManualEntryOpen(false)
+  }
+
+  function toggleManual() {
+    stopScanner(false)
+    setPendingBarcode('')
+    setIsManualEntryOpen((current) => !current)
+    setMessage('')
+  }
+
+  const listed = results ?? savedFoods
+
+  return (
+    <div className="food-log">
+      <div aria-label="Meal" className="segmented" role="group">
+        {mealOptions.filter((option) => option !== 'Custom').map((option) => <button aria-pressed={meal === option} key={option} onClick={() => setMeal(option)} type="button">{option === 'Snack' ? 'Snacks' : option}</button>)}
+      </div>
+      <form className="food-search" onSubmit={(event) => { event.preventDefault(); search() }} role="search">
+        <input aria-label="Search foods" autoFocus enterKeyHint="search" onChange={(event) => setQuery(event.target.value)} placeholder="Search foods and brands" value={query} />
+        <button aria-label="Search" type="submit"><AppIcon name="search" size={20} /></button>
+      </form>
+      <div className="food-tools">
+        <ToolButton active={isScanning} disabled={scannerStatus === 'retrying'} icon="barcode" label={getScannerButtonLabel(scannerStatus)} onClick={isScanning ? stopScanner : startScanner} />
+        <ToolButton active={voiceRecorder.isRecording} disabled={voiceRecorder.status === 'requesting'} icon="mic" label={voiceRecorder.isRecording ? `Stop ${formatRecordingTime(voiceRecorder.elapsedSeconds)}` : 'Voice'} onClick={toggleVoiceSearch} />
+        <ToolButton active={!isManualEntryOpen && results === null} icon="bookmark" label="Saved" onClick={showSaved} />
+        <ToolButton active={isManualEntryOpen} icon="plus" label="Manual" onClick={toggleManual} />
+      </div>
+      {voiceRecorder.error && <p className="form-message" role="alert">{voiceRecorder.error}</p>}
+      {savedError && <p className="form-message" role="alert">{savedError}</p>}
+      {isManualEntryOpen && <label className="serving-field">When did you have it?<input onChange={(event) => onEatenAt(event.target.value)} type="time" value={eatenAt} /></label>}
+      {isManualEntryOpen && <ManualFoodForm meal={meal} onCancel={() => setIsManualEntryOpen(false)} onSave={onSave} />}
+      {isScanning && <div className={`barcode-scanner ${scannerStatus}`}><video autoPlay muted playsInline ref={videoRef} /><p>{message}</p></div>}
+      {!isScanning && !isManualEntryOpen && message && <p className="form-message" role="status">{message}</p>}
+      {!isManualEntryOpen && results?.length === 0 && !message && <p className="empty-note">Nothing matched. Try fewer words, or add it yourself with Manual.</p>}
+      {!isManualEntryOpen && listed.length > 0 && <ul className="food-results">
+        {listed.map((food, index) => (
+          <li key={`${foodResultKey(food)}-${index}`}>
+            <button className="food-result-main" onClick={() => selectFood(food)} type="button">
+              <strong>{food.name}{food.isVerified ? ' ✓' : ''}</strong>
+              <small>{[food.brand, getCanonicalServing(food).displayLabel].filter(Boolean).join(' · ')}</small>
+              <span><b>{food.calories} kcal</b> C {food.carbohydrates} g · P {food.protein} g · F {food.fats} g</span>
+            </button>
+            <BookmarkButton food={food} isSaved={isSaved(food)} onToggle={toggleSaved} />
+            {isFoodCurator && !food.isVerified && <button className="text-button" onClick={() => promoteFood(food)} type="button">Verify</button>}
+          </li>
+        ))}
+      </ul>}
+    </div>
+  )
+}
+
+function ToolButton({ active, disabled, icon, label, onClick }) {
+  return <button aria-pressed={active} disabled={disabled} onClick={onClick} type="button"><AppIcon name={icon} size={22} /><span>{label}</span></button>
 }
 
 async function waitForVideoElement(videoRef, sessionId, sessionRef) {
@@ -229,20 +268,10 @@ function getCameraErrorMessage(error) {
 }
 
 function getScannerButtonLabel(status) {
-  if (status === 'requesting') return 'Waiting for Permission'
-  if (status === 'starting') return 'Starting Camera'
-  if (status === 'retrying') return 'Retrying Camera'
-  if (status === 'scanning') return 'Stop Scan'
-  return 'Barcode Scan'
-}
-
-function FoodResult({ food, isCurator, onPromote, onSave, onSelect }) {
-  const servingMeta = getCanonicalServing(food).displayLabel
-  return <div className="food-result-row"><button className="food-result-main" onClick={() => onSelect(food)} type="button"><span className="food-result-heading"><strong>{food.name}{food.isVerified ? ' ✓' : ''}</strong>{food.brand && <small>{food.brand}</small>}</span><span className="food-result-serving">{servingMeta}</span><em><b>{food.calories} kcal</b><span>P {food.protein}g</span><span>C {food.carbohydrates}g</span><span>F {food.fats}g</span></em></button><div className="food-result-actions"><button onClick={() => onSave(food)} type="button">{food.isSaved ? 'Saved' : 'Save'}</button>{isCurator && !food.isVerified && <button onClick={() => onPromote(food)} type="button">Verify</button>}</div></div>
+  if (status === 'requesting') return 'Allow camera'
+  if (status === 'starting' || status === 'retrying') return 'Starting'
+  if (status === 'scanning') return 'Stop'
+  return 'Scan'
 }
 
 function foodResultKey(food) { return String(food.barcode || `${food.name}|${food.brand}|${food.servingSize}`).toLowerCase() }
-
-export function Icon({ name }) {
-  return <AppIcon name={name} size={20} />
-}
