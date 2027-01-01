@@ -9,10 +9,11 @@ const known = (value) => Number.isFinite(Number(value)) && Number(value) > 0 ? N
 
 export const athleteAge = (profile, now) => calculateAge(profile?.dateOfBirth, now) ?? known(profile?.age)
 
-export function writeCheckout({ checkout, event, end, next, now = new Date(), profile = {} }) {
+// Brief leaves out the next event, for where it's already on screen.
+export function writeCheckout({ brief = false, checkout, event, end, fed = false, next, now = new Date(), profile = {} }) {
   const skipped = (checkout.participation ?? checkout.completionLevel) === 'Did not participate'
   if (skipped) return { todo: next ? `Next up is ${theEvent(next.event)} ${whenIs(next.start, now)}.` : 'Nothing else is planned, so rest up.', why: `You sat out ${theEvent(event)}.` }
-  return { todo: [worsePain(checkout), eat({ checkout, end: end ?? now.getTime(), event, next, now, profile })].filter(Boolean).join(' '), why: howItWent(checkout, event) }
+  return { todo: [worsePain(checkout), fed ? rest({ brief, checkout, end: end ?? now.getTime(), next, now }) : eat({ brief, checkout, end: end ?? now.getTime(), event, next, now, profile })].filter(Boolean).join(' '), why: howItWent(checkout, event) }
 }
 
 function howItWent(checkout, event) {
@@ -34,7 +35,7 @@ function worsePain(checkout) {
   return `Tell your trainer about your ${area ? areaLabel(area).toLowerCase() : 'pain'} today.`
 }
 
-function eat({ checkout, end, event, next, now, profile }) {
+function eat({ brief, checkout, end, event, next, now, profile }) {
   const gap = next ? next.start - end : Infinity
   const left = next ? next.start - now : Infinity
   const nextName = next && theEvent(next.event)
@@ -45,9 +46,18 @@ function eat({ checkout, end, event, next, now, profile }) {
   if (!next) return `${meal} Nothing else is planned, so take the rest of the day easy.`
   if (daysApart(now, next.start) === 0) {
     const carbs = gap < 4 * HOUR && isHard(event, checkout) && isHard(next.event) ? hourlyCarbs(profile, now) : ''
-    return `${meal} ${capitalize(nextName)} is at ${clock(next.start)}${carbs ? `, so get ${carbs} until then` : ''}.`
+    return `${meal} ${brief ? (carbs ? `Then get ${carbs} until you start again.` : '') : `${capitalize(nextName)} is at ${clock(next.start)}${carbs ? `, so get ${carbs} until then` : ''}.`}`.trim()
   }
-  return `${meal} ${capitalize(nextName)} is ${whenIs(next.start, now)}, ${gap < (Number(checkout.postFatigue) >= 4 ? 24 : 14) * HOUR ? 'so get to bed on time tonight' : 'so you’ve got time to recover'}.`
+  return `${meal} ${rest({ brief, checkout, end, next, now })}`
+}
+
+// What's left to do once food is taken care of.
+function rest({ brief, checkout, end, next, now }) {
+  if (!next) return 'Nothing else is planned, so take the rest of the day easy.'
+  if (daysApart(now, next.start) === 0) return brief ? 'You’ve eaten, so get off your feet for a while.' : `${capitalize(theEvent(next.event))} is at ${clock(next.start)}, so rest until then.`
+  const soon = next.start - end < (Number(checkout.postFatigue) >= 4 ? 24 : 14) * HOUR
+  if (brief) return soon ? 'You’ve got a quick turnaround, so get to bed on time tonight.' : 'You’ve got time to recover, so take the rest of the day easy.'
+  return `${capitalize(theEvent(next.event))} is ${whenIs(next.start, now)}, ${soon ? 'so get to bed on time tonight' : 'so you’ve got time to recover'}.`
 }
 
 export function proteinText(profile, now, lead = '') {

@@ -33,6 +33,7 @@ function TodayScreen({ app }) {
       schedule={app.schedule}
       showTargets={app.displayPreferences.showNutritionTargets}
       onGoCheckIn={app.openPreCheckIn}
+      onOpenBody={() => app.setActiveView('Body')}
       onOpenCheckout={app.openCheckout}
       onOpenSchedule={() => app.setActiveView('Schedule')}
       onSaveWellness={app.saveDailyWellness}
