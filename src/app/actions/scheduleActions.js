@@ -11,7 +11,8 @@ import {
   updateAssociation,
   updateScheduleEvent,
 } from '../../repositories'
-import { getDefaultLoad, getEventDisplayName } from '../../utils/events'
+import { describeEventChange } from '../../domain/voice/updates'
+import { getDefaultLoad, parseEventDateTime } from '../../utils/events'
 import { getFreshCheckInDefaults } from '../helpers/checkIn'
 
 export function createScheduleActions(ctx) {
@@ -46,11 +47,10 @@ export function createScheduleActions(ctx) {
   async function addScheduleItem(event) {
     const eventToSave = {
       ...event,
-      activityKey: event.activityKey ?? athleteProfile?.sport ?? 'Other',
+      activityKey: event.activityKey || athleteProfile?.sport || 'Other',
       athleteId: athleteProfile?.athleteId ?? null,
-      demandSnapshot: getActivityDemandProfile({ sport: athleteProfile?.sport ?? 'Other', event }),
-      load: event.load ?? getDefaultLoad(event.type),
-      title: getEventDisplayName(event),
+      demandSnapshot: getActivityDemandProfile({ sport: event.activityKey || athleteProfile?.sport || 'Other', event }),
+      load: event.load ?? getDefaultLoad(event.type, event.eventSubtype),
     }
 
     if (isSupabaseSession) {
@@ -78,19 +78,39 @@ export function createScheduleActions(ctx) {
     return true
   }
 
+  // Cancels one or more events together, so the day changes once. A null time puts them back.
+  async function cancelEvents(ids, canceledAt, cancelReason = '') {
+    const events = schedule.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, canceledAt, cancelReason }))
+    const next = schedule.map((item) => events.find((event) => event.id === item.id) ?? item)
+    try {
+      const saved = isSupabaseSession ? await Promise.all(events.map((event) => updateScheduleEvent(event.id, event))) : events
+      setSchedule((current) => current.map((item) => saved.find((event) => event.id === item.id) ?? item))
+      if (isSupabaseSession) setDataStatus('synced')
+      const [first] = events
+      ctx.noteUpdate({ schedule: next }, describeEventChange(schedule.find((item) => item.id === first.id), first), { always: true, undo: canceledAt ? ids : null })
+      return true
+    } catch (error) {
+      console.error(error)
+      setDataStatus('error')
+      return false
+    }
+  }
+
   async function updateScheduleItem(id, updates) {
     const previousEvent = schedule.find((item) => item.id === id)
     const updatedEvent = { ...previousEvent, ...updates }
+    const noteChange = () => ctx.noteUpdate({ schedule: schedule.map((item) => (item.id === id ? updatedEvent : item)) }, describeEventChange(previousEvent, updatedEvent, parseEventDateTime(updatedEvent), new Date()))
     const contextualUpdates = {
       ...updates,
-      activityKey: updates.activityKey ?? previousEvent?.activityKey ?? athleteProfile?.sport ?? 'Other',
-      demandSnapshot: getActivityDemandProfile({ sport: athleteProfile?.sport ?? 'Other', event: updatedEvent }),
+      activityKey: updatedEvent.activityKey || athleteProfile?.sport || 'Other',
+      demandSnapshot: getActivityDemandProfile({ sport: updatedEvent.activityKey || athleteProfile?.sport || 'Other', event: updatedEvent }),
     }
     setSchedule((current) =>
       current.map((item) => (item.id === id ? { ...item, ...contextualUpdates } : item)),
     )
 
     if (!isSupabaseSession) {
+      noteChange()
       return true
     }
 
@@ -98,6 +118,7 @@ export function createScheduleActions(ctx) {
       const savedEvent = await updateScheduleEvent(id, contextualUpdates)
       setSchedule((current) => current.map((item) => item.id === id ? savedEvent : item))
       setDataStatus('synced')
+      noteChange()
       return true
     } catch (error) {
       console.error(error)
@@ -244,7 +265,6 @@ export function createScheduleActions(ctx) {
     const trimmedName = name.trim()
 
     if (!trimmedName) return
-    if (trimmedName.toLowerCase() === 'personal') return
     if (associations.some((item) => item.name.toLowerCase() === trimmedName.toLowerCase())) return
 
     if (isSupabaseSession) {
@@ -269,7 +289,6 @@ export function createScheduleActions(ctx) {
     const previousAssociations = associations
 
     if (!trimmedName) return
-    if (trimmedName.toLowerCase() === 'personal') return
 
     setAssociations((current) =>
       current.map((association) =>
@@ -298,7 +317,7 @@ export function createScheduleActions(ctx) {
     if (association) {
       setSchedule((current) =>
         current.map((event) =>
-          event.association === association.name ? { ...event, association: 'Personal' } : event,
+          event.association === association.name ? { ...event, association: '' } : event,
         ),
       )
     }
@@ -364,6 +383,7 @@ export function createScheduleActions(ctx) {
 
   return {
     addScheduleItem,
+    cancelEvents,
     updateScheduleItem,
     removeScheduleItem,
     addTournament,

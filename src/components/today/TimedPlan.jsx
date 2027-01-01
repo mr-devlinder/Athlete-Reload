@@ -2,8 +2,8 @@ import { format } from 'date-fns'
 import { getTimedCards } from '../../domain/timedCards'
 import { AppIcon } from '../ui/AppIcon'
 
-export function TimedPlan({ now, schedule, checkouts, athleteProfile, plan, wellness }) {
-  const { current, later, earlier } = getTimedCards({ now, schedule, checkouts, athleteProfile, plan })
+export function TimedPlan({ history, now, schedule, checkouts, athleteProfile, plan, wellness }) {
+  const { current, later, earlier } = getTimedCards({ history, now, schedule, checkouts, athleteProfile, plan })
   const day = wellness?.date === format(now, 'yyyy-MM-dd') ? wellness : {}
   const showLogs = !['During', 'After session', 'Safety'].includes(current.window)
 

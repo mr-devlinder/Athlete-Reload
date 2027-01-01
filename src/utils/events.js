@@ -11,10 +11,21 @@ export function isCompetition(event) {
   return /\b(game|match|meet|race|round|bout|competition|tournament)\b/i.test(text) && !/\bshort game\b/i.test(text)
 }
 
-export function getDefaultLoad(type) {
-  if (isCompetition({ type }) || type === 'Conditioning') return 'High'
-  return /^(recovery|recovery day|rest day)$/i.test(type) ? 'Low' : 'Medium'
+const hardKinds = /^(conditioning|scrimmage|full contact|sparring|intervals|hills|sprints|match play|power)$/i
+const easyKinds = /^(light|easy|walkthrough|mobility|range|short game|putting|technique)$/i
+
+export function getDefaultLoad(type, kind = '') {
+  if (isCompetition({ type }) || hardKinds.test(kind)) return 'High'
+  return easyKinds.test(kind) || isAllDayEvent({ type }) ? 'Low' : 'Medium'
 }
+
+// The ones worth preparing for differently.
+export const isBigGame = (event) => isCompetition(event) && /^(knockout|final|championship)$/i.test(event?.eventSubtype ?? '')
+
+// A check-in is for the day it was made, so moving an event to another day asks again.
+export const isCheckInFor = (entry, event) => Boolean(event) && entry.eventId === event.id && entry.checkInType !== 'post_event' && (!entry.date || !event.date || entry.date === event.date)
+
+export const isCanceled = (event) => Boolean(event?.canceledAt)
 
 export function isRestDayEvent(event) {
   return ['rest day', 'rest'].includes(String(event?.type ?? '').trim().toLowerCase())
@@ -33,7 +44,7 @@ export function isOtherActivityEvent(event) {
 }
 
 export function isEventActionable(event) {
-  return Boolean(event) && !isAllDayEvent(event)
+  return Boolean(event) && !isAllDayEvent(event) && !isCanceled(event)
 }
 
 export function getAllDayCheckInOpenTime(event) {
@@ -44,13 +55,6 @@ export function getAllDayCheckInOpenTime(event) {
 export function isAllDayCheckInOpen(event, now = new Date()) {
   const openTime = getAllDayCheckInOpenTime(event)
   return Boolean(openTime && openTime <= now)
-}
-
-export function getEventDisplayName(event) {
-  if (isOtherActivityEvent(event)) return event.customActivityName?.trim() || event.title?.trim() || 'Other activity'
-  if (isRestDayEvent(event)) return 'Rest Day'
-  if (isRecoveryDayEvent(event)) return 'Recovery Day'
-  return event?.title || event?.type || 'Training'
 }
 
 export function parseEventDateTime(event) {

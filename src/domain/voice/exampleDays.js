@@ -1,4 +1,4 @@
-// Twenty made-up moments. voice.test.js writes what the app would say for each to
+// Made-up moments. voice.test.js writes what the app would say for each to
 // exampleDays.md, so every wording change shows up in review the way an athlete would read it.
 const profile = { dateOfBirth: '2005-05-02', dietaryPreferences: [], heightCm: 178, sport: 'Soccer', weightKg: 70 }
 const today = '2026-10-14' // a Wednesday
@@ -42,5 +42,7 @@ export const exampleDays = [
   day('Barely eaten by mid-afternoon', '14:30', [final], { food: 350, history: [checkIn(final)] }),
   day('Day off after a match, game on Saturday', '10:00', [lastNight, saturday], { checkouts: [hardMatch] }),
   day('Day off with nothing coming up', '10:00', []),
+  day('Canceled 7 AM practice because of being sick', '08:00', [{ ...early, canceledAt: at('06:20').toISOString(), cancelReason: 'sick' }, saturday]),
+  day('Canceled morning practice hurt, final still on', '10:00', [{ ...early, canceledAt: at('06:20').toISOString(), cancelReason: 'hurt' }, final]),
   day('Allergies on file, lift this afternoon', '15:45', [lift], { profile: { ...profile, allergies: ['Peanuts'] } }),
 ]

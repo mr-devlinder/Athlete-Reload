@@ -60,7 +60,7 @@ function ReadinessPlot({ span, trend }) {
 
   return (
     <ChartCard
-      aside={<div className="chart-key"><span><i className="match-dot" />Match</span>{normal && <span><i className="normal-key" />Your normal</span>}</div>}
+      aside={<div className="chart-key"><span><i className="match-dot" />Game</span>{normal && <span><i className="normal-key" />Your normal</span>}</div>}
       id="readiness"
       title="Readiness"
     >
@@ -76,7 +76,7 @@ function ReadinessPlot({ span, trend }) {
       </div>
       {picked && <div aria-live="polite" className="chart-readout">
         <strong>{formatShortDay(picked.day)}, {picked.title}: {picked.words}, {picked.score}</strong>
-        <p>{picked.isOld ? 'Worked out with the old score.' : picked.reasons.length ? sentence(picked.reasons.join(', ')) : 'Nothing was holding you back.'}</p>
+        <p>{picked.isOld ? 'Worked out with the old score.' : picked.reasons.length ? `${sentence(picked.reasons.join(', '))}.` : 'Nothing was holding you back.'}{picked.correction ? ` It was ${picked.correction.from} when you checked in. ${picked.correction.because}` : ''}</p>
       </div>}
     </ChartCard>
   )

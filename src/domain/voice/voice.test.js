@@ -57,7 +57,7 @@ describe('how the app talks', () => {
   })
 
   it('keeps the reading sheet up to date', async () => {
-    const sheet = `# What the app says on 20 example days\n\nWritten by voice.test.js. After changing any wording, run \`npm test -- -u\` and read this top to bottom.\n\n${exampleDays.map(read).join('\n\n')}\n`
+    const sheet = `# What the app says on ${exampleDays.length} example days\n\nWritten by voice.test.js. After changing any wording, run \`npm test -- -u\` and read this top to bottom.\n\n${exampleDays.map(read).join('\n\n')}\n`
     await expect(sheet).toMatchFileSnapshot('./exampleDays.md')
   })
 

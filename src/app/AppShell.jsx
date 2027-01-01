@@ -1,6 +1,7 @@
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Suspense } from 'react'
+import { Suspense, useCallback } from 'react'
 import { GuidedTour } from '../components/onboarding/GuidedTour'
+import { UpdateNote } from '../components/ui/UpdateNote'
 import { AppErrorBoundary } from '../components/ui/AppErrorBoundary'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { getRoutePreset } from '../lib/motionPresets'
@@ -20,6 +21,8 @@ export function AppShell({ app }) {
   const isWide = useMediaQuery('(min-width: 761px)')
   const { activeView, dataStatus } = app
   const status = statusMessages[dataStatus]
+  const { setDayUpdate } = app
+  const closeUpdate = useCallback(() => setDayUpdate(null), [setDayUpdate])
 
   return (
     <div className="dashboard-shell">
@@ -35,6 +38,7 @@ export function AppShell({ app }) {
               {dataStatus === 'error' && <button className="secondary-button compact-action" onClick={() => window.location.reload()} type="button">Retry</button>}
             </div>
           )}
+          <UpdateNote onClose={closeUpdate} onUndo={(ids) => app.cancelEvents(ids, null)} update={['Today', 'Schedule'].includes(activeView) ? app.dayUpdate : null} />
           <AnimatePresence initial={false} mode="popLayout">
             <m.div className="destination-route" key={activeView} {...getRoutePreset(app.previousActiveViewRef.current, activeView, reduceMotion)}>
               <AppErrorBoundary feature={`view-${activeView.toLowerCase()}`}>

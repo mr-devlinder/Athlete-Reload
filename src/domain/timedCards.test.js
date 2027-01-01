@@ -23,7 +23,7 @@ describe('getTimedCards', () => {
   it('rebuilds a two-session timeline from breakfast to bedtime using actual minutes', () => {
     const breakfast = day('06:30')
     expect(breakfast.current.title).toBe('Eat before your game')
-    expect(breakfast.later).toContainEqual({ time: '4:00 PM', title: 'Get ready for training', detail: expect.any(String) })
+    expect(breakfast.later).toContainEqual({ time: '4:00 PM', title: 'Get ready for practice', detail: expect.any(String) })
     expect(day('10:20').current.window).toBe('During')
     const checkout = { checkouts: [matchCheckout] }
     expect(day('10:20', checkout).current).toMatchObject({
@@ -35,11 +35,11 @@ describe('getTimedCards', () => {
     expect(between.current.tasks).toBeUndefined()
     expect(between.earlier).toContainEqual({ time: '10:15 AM', title: 'Game', detail: expect.stringContaining('75 minutes') })
     expect(day('13:30', checkout).current.id).toBe(between.current.id)
-    expect(day('14:00', checkout).current.title).toBe('Eat before training')
+    expect(day('14:00', checkout).current.title).toBe('Eat before practice')
     expect(day('16:00', checkout).current.detail).not.toContain('nap')
     expect(day('18:05', checkout).current.window).toBe('During')
     const both = { checkouts: [matchCheckout, { eventId: practice.id, participation: 'Full', actualMinutes: 60 }] }
-    expect(day('18:10', both).current.title).toBe('That was a full 60 minutes of training')
+    expect(day('18:10', both).current.title).toBe('That was a full 60 minutes of practice')
     expect(day('20:00', both).current).toMatchObject({ window: 'Tonight', id: `${date}:day:tonight` })
   })
 

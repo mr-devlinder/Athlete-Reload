@@ -14,7 +14,7 @@ export function createOnboardingActions(ctx) {
     setOnboardingTour,
   } = ctx
 
-  async function completeOnboarding({ profile, association }) {
+  async function completeOnboarding({ profile, team }) {
     const profileToSave = {
       ...profile,
       onboardingCompleted: false,
@@ -27,17 +27,10 @@ export function createOnboardingActions(ctx) {
       setAthleteProfile(profileToSave)
     }
 
-    setOnboardingAssociation(association || 'Personal')
+    if (team) await ctx.addAssociation(team)
+    setOnboardingAssociation(team)
     setOnboardingTour('schedule')
     setActiveView('Schedule')
-  }
-
-  async function createOnboardingAssociation(name) {
-    const trimmedName = name.trim()
-    if (!trimmedName) return null
-
-    await ctx.addAssociation(trimmedName)
-    return { name: trimmedName }
   }
 
   async function finishOnboardingTour() {
@@ -67,7 +60,6 @@ export function createOnboardingActions(ctx) {
 
   return {
     completeOnboarding,
-    createOnboardingAssociation,
     finishOnboardingTour,
     completeOnboardingSetup,
     advanceOnboardingTour,

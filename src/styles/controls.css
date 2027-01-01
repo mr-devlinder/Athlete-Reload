@@ -41,3 +41,18 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   color: var(--ui-ink);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chips { min-width: 0; margin: 0; border: 0; padding: 0; }
+.chips legend { margin-bottom: 8px; padding: 0; color: var(--ui-ink); font-size: .84rem; font-weight: 600; }
+.chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 999px; padding: 0 16px; background: none; color: var(--ui-ink); font: inherit; font-size: .9rem; font-weight: 550; cursor: pointer; }
+.chips button:hover { border-color: var(--ui-accent); }
+.chips button[aria-pressed='true'] { border-color: var(--ui-inverse); background: var(--ui-inverse); color: var(--ui-on-inverse); }
+.other-sports .chips { margin-bottom: 4px; }
+
+.update-note-area { position: sticky; z-index: 6; top: calc(68px + env(safe-area-inset-top)); }
+.update-note { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, var(--ui-line)); border-radius: 14px; padding: 8px 8px 8px 16px; background: color-mix(in srgb, var(--ui-accent) 8%, var(--ui-surface)); color: var(--ui-ink); box-shadow: 0 6px 20px color-mix(in srgb, var(--ui-shadow-color) 14%, transparent); }
+.update-note p { flex: 1; margin: 0; font-size: .94rem; line-height: 1.45; }
+.update-note .text-button { min-height: 44px; padding: 0 8px; }
+.update-note-close { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 0; background: none; color: var(--ui-muted); cursor: pointer; }

@@ -1,3 +1,4 @@
+import { isCheckInFor } from '../../utils/events'
 import { checkInFromHistoryEntry, getFreshCheckInDefaults, getSharedSleepContext } from '../helpers/checkIn'
 
 export function createNavigationActions(ctx) {
@@ -16,7 +17,7 @@ export function createNavigationActions(ctx) {
     if (view === 'Check-in' && activeView !== 'Check-in') {
       const event = currentTodayCheckInEvent
       const existingEntry = event
-        ? history.find((entry) => entry.eventId === event.id)
+        ? history.find((entry) => isCheckInFor(entry, event))
         : null
 
       setSelectedCheckInEventId(event?.id ?? null)

@@ -1,6 +1,7 @@
 // How ready the athlete is for one event, at the time it starts. Pure: everything it
 // knows comes in as arguments. A missing answer never moves the score, it only lowers
 // how sure the result is.
+import { getSport } from '../../data/sports'
 import { isCompetition } from '../../utils/events'
 import { reasonLabel } from '../voice/plan'
 import { theEvent } from '../voice/words'
@@ -73,7 +74,7 @@ function scoreTraining({ at, date, event, sessions }) {
   const parts = sessions
     .filter((entry) => entry.load > 0 && at - entry.endedAt < config.lookbackDays * DAY)
     .map((entry) => {
-      const hard = isCompetition({ type: entry.plannedType, title: entry.title }) || /sprint|contact|scrimmage/i.test(`${entry.plannedType} ${entry.title} ${(entry.sessionContent ?? []).join(' ')}`)
+      const hard = isCompetition({ type: entry.plannedType, title: entry.title }) || /sprint|contact|scrimmage|sparring/i.test(`${entry.plannedType} ${entry.title} ${entry.event?.eventSubtype ?? ''} ${(entry.sessionContent ?? []).join(' ')}`)
       const hours = (at - entry.endedAt) / HOUR
       const sameDay = isoDate(entry.endedAt) === date ? config.sameDayBoost : 1
       const points = config.pointsPerUsualSession * (entry.load / usual) * 0.5 ** (hours / (hard ? config.hardHalfLifeHours : config.halfLifeHours)) * sameDay
@@ -261,22 +262,22 @@ const sameArea = (report, id) => areaIdForReport(report) === id
 
 // How much this event leans on a body part: 1 is fully.
 function bodyUse({ event, sport }, area) {
-  const text = `${event?.title ?? ''} ${event?.type ?? ''} ${event?.eventSubtype ?? ''} ${event?.positionOrEvent ?? ''}`.toLowerCase()
+  const text = `${event?.title ?? ''} ${event?.type ?? ''} ${event?.eventSubtype ?? ''}`.toLowerCase()
   const lower = lowerAreas.test(area)
   const upper = upperAreas.test(area)
   if (!lower && !upper) return 1
-  if (/upper|bench|arm day/.test(text)) return upper ? 1 : 0.25
-  if (/lower|leg day|squat|run|ride|bike|cycl|hike|sprint/.test(text)) return lower ? 1 : 0.25
-  if (/swim/.test(text) || sport === 'Swimming') return upper ? 1 : 0.6
-  if (['Baseball', 'Football', 'Volleyball', 'Wrestling', 'Weight training'].includes(sport) || /gym|strength|lift/.test(text)) return 1
-  return lower ? 1 : 0.5
+  if (/upper|throws|pitching|bullpen/.test(text)) return upper ? 1 : 0.25
+  if (/lower|run|ride|bike|cycl|hike|sprint|hurdles|jumps/.test(text)) return lower ? 1 : 0.25
+  if (/gym|strength|lift/.test(text)) return 1
+  const uses = getSport(event?.activityKey || sport).uses
+  return lower ? uses.legs : uses.arms
 }
 
 function demand(event) {
   if (!event) return weights.eventDemand.Medium
-  const text = `${event.type ?? ''} ${event.title ?? ''}`
+  const text = `${event.type ?? ''} ${event.title ?? ''} ${event.eventSubtype ?? ''}`
   if (isCompetition(event)) return weights.eventDemand.game
-  if (/recovery|easy|walk|mobility/i.test(text)) return weights.eventDemand.easy
+  if (/recovery|easy|light|walk|mobility/i.test(text)) return weights.eventDemand.easy
   return weights.eventDemand[event.load] ?? weights.eventDemand.Medium
 }
 

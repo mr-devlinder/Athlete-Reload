@@ -1,28 +1,25 @@
 // The words every message is built from: what to call an event, when it is, and what to eat.
 import { format } from 'date-fns'
-import { isCompetition } from '../../utils/events'
+import { modernType } from '../../data/sports'
+import { isBigGame, isCompetition } from '../../utils/events'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-// Read as "your match" but "training", never "your training".
-const withoutArticle = new Set(['training', 'practice', 'conditioning', 'cardio', 'recovery'])
+// Read as "your game" but "practice", never "your practice".
+const withoutArticle = new Set(['practice'])
 
 export const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 const uncapitalize = (text) => text.charAt(0).toLowerCase() + text.slice(1)
 
 // One word (or two) for an event, a checkout or a saved record.
 export function eventWord(event = {}) {
-  const type = String(event?.type || event?.plannedType || event?.title || 'training').trim()
-  if (/^other activity$/i.test(type)) return uncapitalize(String(event.customActivityName || event.title || 'session').trim())
-  if (isCompetition({ type })) {
-    if (/^(final|scrimmage)$/i.test(event.eventSubtype ?? '')) return event.eventSubtype.toLowerCase()
-    return type.match(/game|match|meet|race|round|bout|tournament/i)?.[0].toLowerCase() ?? 'game'
-  }
-  if (/gym|strength|lift|weight/i.test(type)) return 'lift'
-  if (/\bpractice\b/i.test(type)) return 'practice'
-  if (/\btraining\b/i.test(type)) return 'training'
-  return type.toLowerCase()
+  const saved = String(event?.type || event?.plannedType || event?.title || 'practice').trim()
+  if (/^other activity$/i.test(saved)) return uncapitalize(String(event.customActivityName || event.title || 'session').trim())
+  const word = modernType(saved, event?.activityKey).type.toLowerCase()
+  const kind = String(event?.eventSubtype ?? '').toLowerCase()
+  if (!isCompetition({ type: saved })) return word
+  return ['final', 'scrimmage'].includes(kind) ? kind : isBigGame({ ...event, type: saved }) ? `${kind} ${word}` : word
 }
 
 const against = (event) => (event?.opponent?.trim() ? ` vs ${event.opponent.trim()}` : '')
@@ -37,7 +34,7 @@ export const theEvent = (event) => `${theEventShort(event)}${against(event)}`
 
 export const eventTitle = (event) => `${capitalize(eventWord(event))}${against(event)}`
 
-// "a hard 90-minute match vs Riverside", "a hard 90 minutes of training"
+// "a hard 90-minute game vs Riverside", "a hard 90 minutes of practice"
 export function amountOf(event, minutes, feel) {
   const word = eventWord(event)
   const article = /^[aeiou]/.test(feel) ? 'an' : 'a'
@@ -57,7 +54,7 @@ export function whenIs(date, now) {
   return `${day}at ${clock(date)}`
 }
 
-// "yesterday's match vs Riverside"
+// "yesterday's game vs Riverside"
 export function pastEvent(event, date, now) {
   const days = daysApart(date, now)
   const hour = new Date(date).getHours()
@@ -112,6 +109,4 @@ export function foodIdeas(kind, profile, now) {
   return `${pick(options, now).name} or ${pick(options, now, 1).name}`
 }
 
-export function joinSentences(...parts) {
-  return parts.filter(Boolean).map((part) => capitalize(part)).join(' ')
-}
+export const joinWords = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] ?? '')
