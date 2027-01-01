@@ -1,13 +1,15 @@
 // What a readiness score means for this athlete and this event: why, then what to do.
 import { parseEventDateTime } from '../../utils/events'
 import { areaLabel } from '../painTrail'
+import { getBodyUse } from '../readiness/bodyUse'
 import { capitalize, clock, daysApart, foodIdeas, pastEvent, pick, theEvent, theEventShort, timeUntil, whenIs } from './words'
 
 const HOUR = 3_600_000
 
 export function writePlan({ checkIn = {}, event, now = new Date(), profile, readiness }) {
   const start = event ? parseEventDateTime(event) : null
-  const about = { event, left: start ? start - now : null, name: event ? theEventShort(event) : 'your next session', now, profile, start }
+  const legs = getBodyUse(event, profile?.sport).legs >= 0.5
+  const about = { event, left: start ? start - now : null, legs, name: event ? theEventShort(event) : 'your next session', now, profile, start }
   const facts = readiness.facts.slice(0, 2)
   const [first, second] = facts.map((fact) => sentences[fact.kind].why(fact, about))
   const why = first
@@ -18,15 +20,17 @@ export function writePlan({ checkIn = {}, event, now = new Date(), profile, read
     kinds: facts.map((fact) => fact.kind),
     // For where the event's name and time are already on screen.
     short: first ? why : feelingGood(checkIn, '.'),
-    todo: [todo, facts[0]?.kind !== 'pain' && painNote(checkIn)].filter(Boolean).join(' '),
+    todo: [todo, facts[0]?.kind !== 'pain' && painNote(checkIn, legs)].filter(Boolean).join(' '),
     why,
   }
 }
 
-// Any pain gets a mention, even when it isn't what the plan is about.
-function painNote({ pain, painMap }) {
-  const [area] = Object.entries(painMap ?? {}).filter(([, severity]) => Number(severity) > 0).sort((first, second) => second[1] - first[1])[0] ?? []
-  if (!area && !(Number(pain) > 0)) return ''
+// Any pain gets a mention, even when it isn't what the plan is about. A small ache in the
+// legs is left out before a session that barely uses them.
+function painNote({ pain, painMap }, legs) {
+  const painful = Object.entries(painMap ?? {}).filter(([, severity]) => Number(severity) > 0)
+  const [area] = painful.filter(([id, severity]) => legs || Number(severity) >= 4 || !/hip|quad|hamstring|knee|calf|ankle|foot/.test(id)).sort((first, second) => second[1] - first[1])[0] ?? []
+  if (!area && (painful.length || !(Number(pain) > 0))) return ''
   return `Tell your coach about your ${area ? areaLabel(area).toLowerCase() : 'pain'}, and stop if it gets worse.`
 }
 
@@ -39,17 +43,17 @@ const outOf = (value, most) => `${value} out of ${most}`
 
 const sentences = {
   training: {
-    why: ({ at, difficulty, event, minutes }, { now, start }) => {
+    why: ({ at, difficulty, event, inLegs, minutes }, { legs, now, start }) => {
       const name = pastEvent(event, at, now)
       const size = minutes ? `${minutes} minutes` : ''
-      if (start && daysApart(at, start) === 0) return `${name}${size ? ` (${size})` : ''} is still in your legs`
+      if (start && daysApart(at, start) === 0) return `${name}${size ? ` (${size})` : ''} is still ${legs && inLegs ? 'in your legs' : 'with you'}`
       return `${name}${size ? ` was ${size}${difficulty ? ` at ${outOf(difficulty, 10)} effort` : ''}` : ' took a lot out of you'}`
     },
-    todo: (fact, { left, name, now }) => (left != null && left > 3 * HOUR && left < 14 * HOUR
-      ? `You’ve got ${timeUntil(left)} until ${name}, so eat well and stay off your feet when you can.`
+    todo: (fact, { left, legs, name, now }) => (left != null && left > 3 * HOUR && left < 14 * HOUR
+      ? `You’ve got ${timeUntil(left)} until ${name}, so eat well and ${legs ? 'stay off your feet' : 'take it easy'} when you can.`
       : pick([
           `Give yourself ten extra minutes to warm up for ${name}.`,
-          `Your legs may take a while to wake up, so start ${name} slower than usual.`,
+          legs ? `Your legs may take a while to wake up, so start ${name} slower than usual.` : `Loosen up your shoulders and start ${name} a bit lighter than usual.`,
         ], now)),
   },
   feel: {
@@ -81,9 +85,12 @@ const sentences = {
   },
   muscles: {
     why: ({ heavy, value }) => (heavy ? `your legs feel heavy (${outOf(value, 5)})` : `you’re sore (${outOf(value, 5)})`),
-    todo: (fact, { name, now }) => pick([
+    todo: (fact, { legs, name, now }) => pick(legs ? [
       `Walk or bike easy for five minutes before you warm up for ${name}.`,
       `Start warming up for ${name} ten minutes early and keep the first sprints short.`,
+    ] : [
+      `Warm your shoulders and arms up slowly before ${name}.`,
+      `Give yourself a few easy reps before ${name} gets hard.`,
     ], now),
   },
   fuel: {
@@ -96,12 +103,15 @@ const sentences = {
   },
 }
 
-function keepGoing({ left, name, now, start }) {
+function keepGoing({ left, legs, name, now, start }) {
   if (left == null) return 'Train as planned today.'
   if (daysApart(now, start) > 0) return `Get a normal night’s sleep before ${name}.`
-  if (left > 3 * HOUR) return pick([
+  if (left > 3 * HOUR) return pick(legs ? [
     `Go about your day like normal and save your legs for ${name}.`,
     `Stay off your feet when you can, so you’re fresh for ${name}.`,
+  ] : [
+    `Go about your day like normal and eat like you usually would before ${name}.`,
+    `Nothing special to do before ${name}. Keep your water bottle close.`,
   ], now)
   if (left > HOUR) return `Pack your bag now so you’re not rushing before ${name}.`
   return `Warm up the way you always do. ${capitalize(name)} is in ${timeUntil(left)}.`

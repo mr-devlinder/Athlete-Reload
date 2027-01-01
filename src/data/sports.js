@@ -7,8 +7,8 @@ const TEAM_PRACTICE = ['Normal', 'Tactical', 'Conditioning', 'Scrimmage', 'Light
 const RUN_KINDS = ['Easy', 'Long', 'Tempo', 'Intervals', 'Hills']
 const FIGHT_PRACTICE = ['Normal', 'Technique', 'Sparring', 'Conditioning', 'Light']
 
-const LEGS = { legs: 1, arms: 0.5 }
-const ARMS = { legs: 0.6, arms: 1 }
+const LEGS = { legs: 1, arms: 0.2 }
+const ARMS = { legs: 0.4, arms: 1 }
 const WHOLE_BODY = { legs: 1, arms: 1 }
 
 const kindsByType = {

@@ -21,6 +21,7 @@ export function getReadinessContext({ athleteProfile, checkouts = [], dailyWelln
     painIssues,
     painReports,
     routineCompletions: recoveryCompletions,
+    schedule,
     sport: athleteProfile?.sport,
   }
 }

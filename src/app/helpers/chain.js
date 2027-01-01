@@ -13,7 +13,7 @@ import { getReadinessContext } from './readiness'
 import { getSessionFromEvent } from './schedule'
 
 const DAY = 86_400_000
-const answerKeys = ['energy', 'fatigue', 'soreness', 'stress', 'sleep', 'sleepQuality', 'legHeaviness', 'illnessSymptoms', 'painMap', 'painDetails', 'hurtsWhen', 'injuryType', 'painType', 'painTrend', 'affectedMovement']
+const answerKeys = ['energy', 'fatigue', 'soreness', 'soreArea', 'stress', 'sleep', 'sleepQuality', 'legHeaviness', 'illnessSymptoms', 'painMap', 'painDetails', 'hurtsWhen', 'injuryType', 'painType', 'painTrend', 'affectedMovement']
 
 // A map of event id to its readiness, the change a recent session made, and any short turnaround.
 export function getEventChain(data, now = new Date()) {
@@ -66,6 +66,7 @@ function scoreEvent(event, data, always = false) {
   if (after) {
     answers.fatigue = after.postFatigue ?? answers.fatigue
     answers.soreness = after.postSoreness ?? answers.soreness
+    if (after.postSoreness != null) answers.soreArea = after.postSoreArea ?? null
     const reported = Object.entries(after.painMap ?? {}).filter(([, severity]) => Number(severity) > 0)
     answers.painMap = { ...answers.painMap, ...Object.fromEntries(reported) }
     answers.painDetails = { ...answers.painDetails, ...after.painDetails }

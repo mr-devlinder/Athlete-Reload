@@ -2,6 +2,7 @@
 import { format } from 'date-fns'
 import { estimatePlannedMinutes, isEventActionable, parseEventDateTime } from '../utils/events'
 import { evaluateSafety } from './safety'
+import { getBodyUse } from './readiness/bodyUse'
 import { writeCheckout } from './voice/checkout'
 import { beforeMainMeal, betweenSessions, checkOut, dayOffAfternoon, dayOffMorning, doneForToday, during, eatAfter, lastHour, log, mainMeal, mealAt, nothingRightNow, sleepIn, smallBreakfast, startsEarly, tonight } from './voice/day'
 import { recoverToday } from './voice/updates'
@@ -147,7 +148,7 @@ export function getTimedCards({ athleteProfile, checkouts = [], history = [], me
     const fed = Boolean(ateBetween(end, after))
     const { todo, why } = writeCheckout({ ...said, brief: true, checkout, end, event, fed, next: next ?? nextDay })
     add('just-finished', event, end, after, { title: why.replace(/\.$/, ''), detail: todo }, fed ? null : log(mealAt(end + HOUR / 2)))
-    if (next) add('between', next.event, after, next.start - 3 * HOUR, betweenSessions({ meal: next.start - 3 * HOUR, napBy: latestNap(end, next.start, clock) }))
+    if (next) add('between', next.event, after, next.start - 3 * HOUR, betweenSessions({ legs: getBodyUse(next.event, profile.sport).legs >= 0.5, meal: next.start - 3 * HOUR, napBy: latestNap(end, next.start, clock) }))
     else add('recovery', event, after, Math.min(nextDone, tonightStart), doneForToday({ ...said, event }), log('Dinner'))
   }
 

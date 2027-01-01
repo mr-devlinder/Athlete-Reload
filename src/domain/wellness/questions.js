@@ -4,11 +4,15 @@ import { isCompetition } from '../../utils/events'
 
 const hasAnswer = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 
+// Only asked once they're sore enough for it to change the plan.
+const whereSore = (field, level) => ({ field, label: 'Where are you sore?', options: [['Legs', 'legs'], ['Upper body', 'upper'], ['All over', 'all']], when: (answers) => Number(answers[level]) >= 3 })
+
 export const beforeQuestions = [
   { field: 'ready', label: 'How ready do you feel?', options: [['Not at all', 1], ['Not really', 2], ['Kind of', 3], ['Ready', 4], ['Can’t wait', 5]] },
   { field: 'energy', label: 'How’s your energy?', options: [['Empty', 1], ['Low', 2], ['OK', 3], ['Good', 4], ['Full', 5]] },
   { field: 'sleep', label: 'How many hours did you sleep?', options: [['Under 5', 4], ['5', 5], ['6', 6], ['7', 7], ['8', 8], ['9+', 9]] },
   { field: 'soreness', label: 'How does your body feel?', options: [['Fresh', 0], ['A bit sore', 2], ['Sore', 3], ['Very sore', 5]] },
+  whereSore('soreArea', 'soreness'),
   { field: 'illnessSymptoms', label: 'Feeling sick?', options: [['No', 0], ['A little', 2], ['Yes', 4]] },
 ]
 
@@ -17,6 +21,7 @@ export const afterQuestions = {
   feel: [
     { field: 'postFatigue', label: 'How tired are you now?', options: [['Not tired', 0], ['A bit', 2], ['Tired', 3], ['Wiped', 5]] },
     { field: 'postSoreness', label: 'How sore are you now?', options: [['Not sore', 0], ['A bit', 2], ['Sore', 3], ['Very sore', 5]] },
+    whereSore('postSoreArea', 'postSoreness'),
   ],
 }
 
@@ -25,6 +30,7 @@ export const symptomOptions = [['Dizzy', 'Dizziness'], ['Sick to your stomach', 
 
 // Older answers used every number, so they light up the nearest choice.
 export function nearestOption(options, value) {
+  if (typeof options[0][1] === 'string') return value ?? null
   if (!hasAnswer(value)) return null
   return options.map(([, option]) => option).reduce((best, option) => (Math.abs(option - value) < Math.abs(best - value) ? option : best))
 }
@@ -91,6 +97,7 @@ export function toCheckout(draft, event) {
     painChange: trends.includes('Worsening') ? 'Slightly worse' : trends.length && trends.every((trend) => trend === 'Improving') ? 'Improved' : 'Unchanged',
     painDetails: Object.fromEntries(details),
     painMap,
+    postSoreArea: Number(draft.postSoreness) >= 3 ? draft.postSoreArea ?? null : null,
     participation: actualMinutes >= planned ? 'Full' : isCompetition(event) ? 'Partial' : 'Stopped early',
     plannedMinutes: planned,
     // Full contact takes longer to get over.
@@ -114,6 +121,7 @@ export function fromCheckout(checkout, event) {
     painMap: checkout.painMap ?? {},
     postFatigue: checkout.postFatigue ?? null,
     postSoreness: checkout.postSoreness ?? null,
+    postSoreArea: checkout.postSoreArea ?? null,
     sportWorkload: checkout.sportWorkload ?? {},
     symptoms: skipped ? null : [...(checkout.heatSymptoms ?? []), ...(checkout.cramping ? [CRAMPS] : [])],
   }

@@ -1,12 +1,13 @@
 // How ready the athlete is for one event, at the time it starts. Pure: everything it
 // knows comes in as arguments. A missing answer never moves the score, it only lowers
 // how sure the result is.
-import { getSport } from '../../data/sports'
-import { isCompetition } from '../../utils/events'
+import { getUsualMinutes } from '../../data/sports'
+import { isCompetition, isEventActionable } from '../../utils/events'
 import { reasonLabel } from '../voice/plan'
 import { theEvent } from '../voice/words'
 import { GET_HELP, HEAD_NOTE } from '../voice/safety'
 import { areaLabel, areaIdForReport } from '../painTrail'
+import { getBodyUse } from './bodyUse'
 import * as weights from './weights'
 
 const HOUR = 3_600_000
@@ -56,7 +57,26 @@ export function scoreReadiness(input = {}) {
   }
 }
 
-function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now = new Date(), nutrition = {}, painIssues = [], painReports = [], routineCompletions = [], sport = 'Other' }) {
+// How fresh the upper body and legs will be when the event starts (now, without one).
+// Takes what scoreReadiness takes.
+export function getBodyFreshness(input = {}) {
+  const context = prepare(input)
+  const config = weights.body
+  const sessions = tiringSessions(context)
+  const pain = currentPain(context)
+  const { checkIn } = context
+  const where = soreArea(checkIn)
+  const fresh = (part, areas) => {
+    const lost = sum(sessions.map((session) => session.points * carried(session.use[part])))
+      + (!where || where === part ? sorePoints(checkIn) : 0)
+      + sum(pain.filter((area) => areas.test(area.id)).map((area) => area.severity * weights.pain.perSeverityPoint))
+    const value = Math.round(clamp(100 - lost * config.perPointOfFresh, 0, 100))
+    return { word: value >= config.freshAt ? 'Fresh' : value >= config.tiredAt ? 'Tired' : 'Worn', value }
+  }
+  return { upper: fresh('upper', upperAreas), legs: fresh('legs', lowerAreas) }
+}
+
+function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now = new Date(), nutrition = {}, painIssues = [], painReports = [], routineCompletions = [], schedule = [], sport = 'Other' }) {
   const at = toDate(event?.date, event?.time) ?? now
   const date = event?.date ?? isoDate(at)
   const sessions = checkouts
@@ -64,22 +84,41 @@ function prepare({ checkIn = {}, checkouts = [], event = null, history = [], now
     .filter((entry) => entry.endedAt && entry.endedAt <= at && at - entry.endedAt < weights.training.usualWindowDays * DAY)
   // Earlier nights and usual answers come from before the event's day, one per day.
   const pastDays = uniqueByDate(history.filter((entry) => entry.date && entry.date < date && entry.checkInType !== 'post_event'))
-  return { at, checkIn, date, event, history, now, nutrition, painIssues, painReports, pastDays, routineCompletions, sessions, sport }
+  return { at, checkIn, date, event, history, now, nutrition, painIssues, painReports, pastDays, routineCompletions, schedule, sessions, sport, use: getBodyUse(event, sport) }
 }
 
-function scoreTraining({ at, date, event, sessions }) {
+// How tiring each recent session still is, and what it worked.
+function tiringSessions({ at, date, schedule, sessions, sport }) {
   const config = weights.training
-  const loads = sessions.map((entry) => entry.load).filter((load) => load > 0)
-  const usual = loads.length >= config.sessionsForUsual ? median(loads) : config.defaultUsualLoad
-  const parts = sessions
+  const usual = usualLoad(sessions, schedule)
+  return sessions
     .filter((entry) => entry.load > 0 && at - entry.endedAt < config.lookbackDays * DAY)
     .map((entry) => {
       const hard = isCompetition({ type: entry.plannedType, title: entry.title }) || /sprint|contact|scrimmage|sparring/i.test(`${entry.plannedType} ${entry.title} ${entry.event?.eventSubtype ?? ''} ${(entry.sessionContent ?? []).join(' ')}`)
       const hours = (at - entry.endedAt) / HOUR
       const sameDay = isoDate(entry.endedAt) === date ? config.sameDayBoost : 1
       const points = config.pointsPerUsualSession * (entry.load / usual) * 0.5 ** (hours / (hard ? config.hardHalfLifeHours : config.halfLifeHours)) * sameDay
-      return { entry, hard, hours, points }
+      const use = getBodyUse(entry.event ?? { title: entry.title, type: entry.plannedType }, sport)
+      return { entry, hard, hours, points, use }
     })
+}
+
+// Real checkouts say what's usual for this athlete. Until then, their schedule does.
+function usualLoad(sessions, schedule) {
+  const config = weights.training
+  const loads = sessions.map((entry) => entry.load).filter((load) => load > 0)
+  if (loads.length >= config.sessionsForUsual) return median(loads)
+  const planned = schedule.filter(isEventActionable).map((event) => Number(event.plannedMinutes ?? event.expectedDuration)).filter((minutes) => minutes > 0)
+  return planned.length ? Math.max(config.defaultUsualLoad, median(planned) * config.usualEffort) : config.defaultUsualLoad
+}
+
+// The whole body always feels some of it. The rest only if the two use the same parts.
+const carried = (overlap) => weights.body.carry + (1 - weights.body.carry) * overlap
+
+function scoreTraining(context) {
+  const { event, use } = context
+  const parts = tiringSessions(context)
+    .map((part) => ({ ...part, points: part.points * carried((Math.min(part.use.legs, use.legs) + Math.min(part.use.upper, use.upper)) / (use.legs + use.upper)) }))
     .sort((first, second) => second.points - first.points)
   const top = parts[0]
   return {
@@ -90,6 +129,7 @@ function scoreTraining({ at, date, event, sessions }) {
       difficulty: Number(top.entry.difficulty) || null,
       event: top.entry.event ?? { title: top.entry.title, type: top.entry.plannedType },
       hours: top.hours,
+      inLegs: top.use.legs >= 0.5,
       kind: 'training',
       minutes: Number(top.entry.actualMinutes) || null,
     } : null,
@@ -123,7 +163,7 @@ function scorePain(context) {
     if (/improv|better/i.test(trend ?? '')) points += config.improving
     if (area.movement === 'Limits how I move') points += config.limitsMovement
     if (area.movement === 'I cannot perform the movement') points += config.cannotMove
-    return { ...area, days: days.size, points: points * bodyUse(context, area.id) }
+    return { ...area, days: days.size, points: points * painShare(context.use, area.id) }
   }).sort((first, second) => second.points - first.points)
   const [top, ...others] = areas
   return {
@@ -155,20 +195,25 @@ function scoreSleep({ checkIn, pastDays }) {
   }
 }
 
-function scoreMuscles(context) {
-  const config = weights.muscles
-  const { checkIn, event } = context
-  const sore = isKnown(checkIn.soreness) ? Math.max(0, checkIn.soreness - 1) * config.perSorenessPoint : 0
-  const heavy = isKnown(checkIn.legHeaviness) ? Math.max(0, checkIn.legHeaviness - 1) * config.perHeavyPoint * bodyUse(context, 'knee') : 0
+// Where they're sore is only asked when it's bad enough to matter.
+const soreArea = (checkIn) => (Number(checkIn.soreness) >= 3 && ['legs', 'upper'].includes(checkIn.soreArea) ? checkIn.soreArea : null)
+const sorePoints = (checkIn) => (isKnown(checkIn.soreness) ? Math.max(0, checkIn.soreness - 1) * weights.muscles.perSorenessPoint : 0)
+
+function scoreMuscles({ checkIn, event, use }) {
+  const where = soreArea(checkIn)
+  const sore = sorePoints(checkIn) * (where ? carried(use[where]) : 1)
+  const heavy = isKnown(checkIn.legHeaviness) ? Math.max(0, checkIn.legHeaviness - 1) * weights.muscles.perHeavyPoint * painShare(use, 'knee') : 0
+  // Sore legs still count a little before an upper body session, but aren't worth bringing up.
+  const mention = !where || use[where] >= 0.5
   return {
     id: 'muscles',
     points: (sore + heavy) * demand(event),
-    fact: heavy > sore ? { heavy: true, kind: 'muscles', value: Number(checkIn.legHeaviness) } : sore ? { kind: 'muscles', value: Number(checkIn.soreness) } : null,
+    fact: heavy > sore ? { heavy: true, kind: 'muscles', value: Number(checkIn.legHeaviness) } : sore && mention ? { kind: 'muscles', value: Number(checkIn.soreness) } : null,
   }
 }
 
 // Only counts what was logged: an empty food log means unknown, not unfed.
-function scoreFuel({ date, now, nutrition, sessions }) {
+function scoreFuel({ date, event, now, nutrition, sessions, sport }) {
   const config = weights.fuel
   const entries = nutrition.entries ?? []
   const waterMl = Number(nutrition.hydrationMl) || 0
@@ -188,7 +233,7 @@ function scoreFuel({ date, now, nutrition, sessions }) {
   const beganAfter = (logs) => last && logs?.length && logs.every((item) => new Date(item.loggedAt) >= last.endedAt)
   const foodShort = beganAfter(entries) ? 0 : short(calories, nutrition.calorieTarget)
   const waterShort = beganAfter(nutrition.waterEntries) ? 0 : short(waterMl, nutrition.waterTargetMl)
-  const points = foodShort * config.food + waterShort * config.water + (notRefueled ? config.notRefueled : 0)
+  const points = (foodShort * config.food + waterShort * config.water) * stake(event, sport) + (notRefueled ? config.notRefueled : 0)
   const fact = { kind: 'fuel', ...(notRefueled ? { sinceSession: true } : foodShort ? { calories } : {}) }
   return { id: 'fuel', points, fact: points ? fact : null }
 }
@@ -260,17 +305,18 @@ function painDays({ date, painReports }, id) {
 
 const sameArea = (report, id) => areaIdForReport(report) === id
 
-// How much this event leans on a body part: 1 is fully.
-function bodyUse({ event, sport }, area) {
-  const text = `${event?.title ?? ''} ${event?.type ?? ''} ${event?.eventSubtype ?? ''}`.toLowerCase()
-  const lower = lowerAreas.test(area)
-  const upper = upperAreas.test(area)
-  if (!lower && !upper) return 1
-  if (/upper|throws|pitching|bullpen/.test(text)) return upper ? 1 : 0.25
-  if (/lower|run|ride|bike|cycl|hike|sprint|hurdles|jumps/.test(text)) return lower ? 1 : 0.25
-  if (/gym|strength|lift/.test(text)) return 1
-  const uses = getSport(event?.activityKey || sport).uses
-  return lower ? uses.legs : uses.arms
+// How much a sore spot matters for this event: 1 is fully. Never nothing, since it still hurts.
+function painShare(use, area) {
+  const part = lowerAreas.test(area) ? 'legs' : upperAreas.test(area) ? 'upper' : null
+  return part ? Math.max(0.25, use[part]) : 1
+}
+
+// How much it matters to start this one well fed.
+function stake(event, sport) {
+  const config = weights.fuel
+  if (!event || isCompetition(event)) return 1
+  const minutes = Number(event.plannedMinutes ?? event.expectedDuration) || getUsualMinutes(event.activityKey || sport, event.type)
+  return clamp(minutes / config.fullMinutes, config.leastStake, 1) * (demand(event) === weights.eventDemand.easy ? config.easyStake : 1)
 }
 
 function demand(event) {

@@ -11,6 +11,7 @@ export const checkInDefaults = {
   ready: null,
   energy: null,
   soreness: null,
+  soreArea: null,
   pain: 0,
   painMap: createEmptyPainMap(),
   painDetails: {},
