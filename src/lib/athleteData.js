@@ -64,6 +64,7 @@ function fromScheduleRow(row) {
     date: row.event_date,
     load: row.load_level ?? (isAllDay ? 'Low' : 'Medium'),
     location: row.location ?? '',
+    locationAt: row.location_lat == null || row.location_lon == null ? null : [row.location_lat, row.location_lon],
     note: row.note ?? '',
     opponent: row.opponent ?? '',
     plannedMinutes: isAllDay ? undefined : Number(row.planned_minutes ?? 0) || undefined,
@@ -102,6 +103,8 @@ function toScheduleRow(event) {
     event_type: event.type,
     load_level: event.load,
     location: event.location ?? '',
+    location_lat: event.locationAt?.[0] ?? null,
+    location_lon: event.locationAt?.[1] ?? null,
     note: event.note ?? '',
     opponent: event.opponent ?? '',
     planned_minutes: isAllDay ? null : Number(event.plannedMinutes ?? 0) || null,
@@ -1285,7 +1288,7 @@ export function isUnreleasedScheduleColumnError(error) {
   if (!error) return false
   const details = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`
   return /PGRST204|schema cache/i.test(details)
-    && /athlete_id|event_subtype|position_or_event|activity_kind|importance|expected_intensity|recurrence_rule|template_source_id/i.test(details)
+    && /athlete_id|event_subtype|position_or_event|activity_kind|importance|expected_intensity|recurrence_rule|template_source_id|location_lat|location_lon/i.test(details)
 }
 
 export function withoutUnreleasedScheduleColumns(row) {
@@ -1298,6 +1301,8 @@ export function withoutUnreleasedScheduleColumns(row) {
   delete compatibleRow.expected_intensity
   delete compatibleRow.recurrence_rule
   delete compatibleRow.template_source_id
+  delete compatibleRow.location_lat
+  delete compatibleRow.location_lon
   return compatibleRow
 }
 

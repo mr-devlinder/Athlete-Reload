@@ -83,6 +83,11 @@ html[data-theme='light'] {
   --chart-sleep: #8fae9d;
   --chart-fuel: #b9a58c;
   --chart-normal: #dfe7ec;
+  --map-land: #f0e9da;
+  --map-water: #b9d3ec;
+  --map-park: #d5e7da;
+  --map-building: #e2d8c2;
+  --map-road: #fffdf8;
 }
 
 html[data-theme='dark'] {
@@ -128,6 +133,11 @@ html[data-theme='dark'] {
   --chart-sleep: #7fa690;
   --chart-fuel: #a8957c;
   --chart-normal: #22344c;
+  --map-land: #131d2b;
+  --map-water: #0c3050;
+  --map-park: #17302b;
+  --map-building: #223044;
+  --map-road: #384b66;
 }
 
 :root {

@@ -17,6 +17,7 @@ export function TournamentModal({ athleteProfile, existingGames = [], onDelete, 
     endDate: tournament?.endDate ?? todayIso,
     id: tournament?.id,
     location: tournament?.location ?? '',
+    locationAt: existingGames.find((game) => game.location === tournament?.location && game.locationAt)?.locationAt ?? null,
     name: tournament?.name ?? '',
     notes: tournament?.notes ?? '',
     startDate: tournament?.startDate ?? todayIso,
@@ -46,6 +47,7 @@ export function TournamentModal({ athleteProfile, existingGames = [], onDelete, 
       importance: isBigGame({ ...game, type }) ? 'priority' : 'normal',
       load: 'High',
       location: draft.location,
+      locationAt: draft.locationAt,
       plannedMinutes: Number(game.expectedDuration) || getUsualMinutes(sport, type),
       title: type,
       type,
@@ -73,7 +75,7 @@ export function TournamentModal({ athleteProfile, existingGames = [], onDelete, 
           <label className="compact-field">Ends<input min={draft.startDate} onChange={(event) => change('endDate', event.target.value)} required type="date" value={draft.endDate} /></label>
         </div>
         <div className="event-form-row">
-          <LocationField onChange={(value) => change('location', value)} parentId="schedule-tournament-sheet" schedule={schedule} value={draft.location} />
+          <LocationField onChange={(value, at) => { change('location', value); change('locationAt', at) }} parentId="schedule-tournament-sheet" schedule={schedule} value={draft.location} />
           <TeamField onChange={(value) => change('association', value)} teams={teams} value={draft.association} />
         </div>
         {games.map((game, index) => (

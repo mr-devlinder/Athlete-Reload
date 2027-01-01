@@ -98,7 +98,9 @@
 .event-details dl { display: grid; gap: 14px; margin: 0; }
 .event-details dt { color: var(--ui-muted); font-size: .82rem; }
 .event-details dd { margin: 2px 0 0; line-height: 1.45; }
-.event-details a { color: var(--ui-accent); }
+.event-where { display: grid; gap: 10px; }
+.event-maps { display: flex; flex-wrap: wrap; gap: 10px; }
+.event-details .event-maps > * { display: inline-flex; width: auto; min-height: 44px; flex: 1 1 120px; align-items: center; justify-content: center; gap: 8px; margin: 0; text-decoration: none; }
 .event-details .event-readiness { font-size: 1rem; }
 .event-canceled-note { margin: 0; font-weight: 600; }
 .event-details-actions, .event-ask-actions { display: flex; flex-wrap: wrap; gap: 10px; }
