@@ -1,17 +1,15 @@
 import { useMemo } from 'react'
 import { getAthleteInsights } from '../../domain/insights'
 import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
-import { isCheckInFor, isEventActionable } from '../../utils/events'
+import { canCheckIn, isCheckInFor, isEventActionable } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn, normalizeCheckInScales } from '../helpers/checkIn'
 import { getCorrectedHistory } from '../helpers/corrections'
 import { getReadinessContext } from '../helpers/readiness'
 import {
-  getCheckInEventOptions,
   getSessionFromEvent,
   getSessionFromSchedule,
   getYesterdayLoadFromSchedule,
-  isInsideCheckInWindow,
   sortScheduleEvents,
 } from '../helpers/schedule'
 import { getHydrationStatus, getMealNutritionBreakdown } from '../helpers/wellness'
@@ -49,36 +47,21 @@ export function useDerivedState(state) {
     [history, schedule],
   )
 
-  const currentTodayCheckInEvent = useMemo(
-    () => {
-      const nextRequiredEvent = todayEvents.find((event) => isInsideCheckInWindow(event)
-        && !completedCheckoutEventIds.has(event.id)
-        && !completedCheckInEventIds.has(event.id))
-      return nextRequiredEvent && isInsideCheckInWindow(nextRequiredEvent) ? nextRequiredEvent : null
-    },
-    [completedCheckInEventIds, completedCheckoutEventIds, todayEvents],
-  )
+  // The next one still waiting for a check-in, or the next one that could be updated.
+  const currentTodayCheckInEvent = useMemo(() => {
+    const open = todayEvents.filter((event) => canCheckIn(event) && !completedCheckoutEventIds.has(event.id))
+    return open.find((event) => !completedCheckInEventIds.has(event.id)) ?? open[0] ?? null
+  }, [completedCheckInEventIds, completedCheckoutEventIds, todayEvents])
 
   const nextEvent = useMemo(
     () => sortScheduleEvents(schedule.filter((event) => event.date > todayIso && isEventActionable(event)))[0],
     [schedule, todayIso],
   )
 
-  const checkInEventOptions = useMemo(
-    () => getCheckInEventOptions(schedule),
-    [schedule],
-  )
-
-  const selectedCheckInEvent = useMemo(
-    () => {
-      const selectedEvent = checkInEventOptions.find((event) => event.id === selectedCheckInEventId)
-
-      if (selectedEvent?.id === currentTodayCheckInEvent?.id) return selectedEvent
-
-      return currentTodayCheckInEvent
-    },
-    [checkInEventOptions, currentTodayCheckInEvent, selectedCheckInEventId],
-  )
+  const selectedCheckInEvent = useMemo(() => {
+    const selected = todayEvents.find((event) => event.id === selectedCheckInEventId)
+    return canCheckIn(selected) && !completedCheckoutEventIds.has(selected.id) ? selected : currentTodayCheckInEvent
+  }, [completedCheckoutEventIds, currentTodayCheckInEvent, selectedCheckInEventId, todayEvents])
 
   const scheduleDrivenCheckIn = useMemo(
     () => ({
@@ -132,6 +115,7 @@ export function useDerivedState(state) {
         : `pre-check-${todayIso}`,
       day: 'Today',
       energy: checkIn.energy,
+      ready: checkIn.ready,
       score: recommendation.score,
       soreness: checkIn.soreness,
       pain: checkIn.pain,
@@ -156,6 +140,7 @@ export function useDerivedState(state) {
     }),
     [
       checkIn.energy,
+      checkIn.ready,
       checkIn.expectedDifficulty,
       checkIn.fatigue,
       checkIn.illnessSymptoms,
@@ -208,7 +193,6 @@ export function useDerivedState(state) {
     completedCheckInEventIds,
     currentTodayCheckInEvent,
     nextEvent,
-    checkInEventOptions,
     selectedCheckInEvent,
     scheduleDrivenCheckIn,
     nutritionContext,

@@ -1,6 +1,5 @@
-import { todayLabel } from '../data/appData'
 import { useEventChain } from './state/useEventChain'
-import { isCheckInFor, isRestDayEvent } from '../utils/events'
+import { isCheckInFor } from '../utils/events'
 import { AccountPrivacyView, BodyView, CheckInView, ScheduleView, TodayView, TrendsView } from './navigation/lazyViews'
 
 const screens = {
@@ -125,19 +124,13 @@ function CheckInScreen({ app }) {
   return (
     <CheckInView
       checkIn={app.scheduleDrivenCheckIn}
-      checkouts={app.checkouts}
-      dailyWellness={app.dailyWellness}
-      isFirstEventToday={app.todayEvents[0]?.id === event?.id}
+      history={app.history}
       isSavedToday={app.isCheckInSavedToday}
       isSaving={app.isSavingCheckIn}
-      restDayPlanned={app.todayEvents.some(isRestDayEvent)}
-      savedEntry={app.history.find((entry) => event?.id ? isCheckInFor(entry, event) : entry.date === app.todayIso)}
+      nextEvent={app.nextEvent}
+      savedEntry={app.history.find((entry) => isCheckInFor(entry, event))}
       selectedEvent={event}
-      todayEvents={app.todayEvents}
-      todayLabel={todayLabel}
-      unitSystem={app.athleteProfile?.unitSystem ?? app.displayPreferences.unitSystem}
       onEditToday={app.editTodayCheckIn}
-      onOpenCheckout={app.openCheckout}
       onSave={app.saveCheckIn}
       onUpdate={app.updateField}
     />

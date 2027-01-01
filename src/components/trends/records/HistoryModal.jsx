@@ -49,6 +49,7 @@ function getAnswers(entry) {
   const pain = Math.max(0, Number(entry.pain) || 0, ...Object.values(entry.painMap ?? {}).map((value) => Number(value) || 0))
   const outOf = (value, most) => (value == null || value === '' ? null : `${Number(value)} of ${most}`)
   return [
+    ['Ready', outOf(entry.ready, 5)],
     ['Energy', outOf(entry.energy, 5)],
     ['Tiredness', outOf(entry.fatigue, 5)],
     ['Soreness', outOf(entry.soreness, 5)],

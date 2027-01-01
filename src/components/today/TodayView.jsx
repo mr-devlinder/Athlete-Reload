@@ -83,7 +83,9 @@ function TopCard({ headline, isSafety, onCheckIn, onOpenSchedule }) {
       {event && !isSafety && why && <p>{why}</p>}
       {event && !isSafety && todo && <p>{todo}</p>}
       {!isSafety && note && <p>{note}</p>}
-      {action
+      {action === 'update'
+        ? <button className="secondary-button" onClick={onCheckIn} type="button">Feeling different? Update it</button>
+        : action
         ? <button className="primary-button" onClick={onCheckIn} type="button">Check in<AppIcon name="arrow" size={18} /></button>
         : !event && !note && <button className="primary-button" onClick={onOpenSchedule} type="button">Add an event<AppIcon name="arrow" size={18} /></button>}
     </section>

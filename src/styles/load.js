@@ -3,7 +3,6 @@ const styleLoaders = {
   ui: () => import('./ui.css'),
   auth: () => Promise.all([import('./auth.css'), import('./landing.css')]),
   account: () => Promise.all([import('./account.css'), import('./integrations.css')]),
-  checkIn: () => import('./check-in.css'),
   today: () => Promise.all([import('./today.css'), import('./fuel.css')]),
   body: () => Promise.all([import('./recovery.css'), import('./trail.css'), import('./body.css')]),
   schedule: () => import('./schedule.css'),

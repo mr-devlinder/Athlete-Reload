@@ -1,6 +1,6 @@
 import { format, subDays } from 'date-fns'
 import { modernType } from '../../data/sports'
-import { isAllDayCheckInOpen, isAllDayEvent, isEventActionable, isRestDayEvent } from '../../utils/events'
+import { isAllDayEvent, isEventActionable, isRestDayEvent } from '../../utils/events'
 
 export function normalizeScheduleItem(item, index) {
   const fallback = new Date()
@@ -55,10 +55,6 @@ export function getSessionFromEvent(event) {
   if (isRestDayEvent(event)) return 'Rest day'
 
   return event.type
-}
-
-export function getCheckInEventOptions(schedule) {
-  return sortScheduleEvents(schedule.filter((event) => isEventActionable(event) || isAllDayEvent(event)))
 }
 
 export function getYesterdayLoadFromSchedule(schedule) {
@@ -122,21 +118,4 @@ export function sortScheduleEvents(events) {
 
     return getScheduleTimeValue(first.time) - getScheduleTimeValue(second.time)
   })
-}
-
-export function isInsideCheckInWindow(event) {
-  if (isAllDayEvent(event)) return event.date === getTodayIso() && isAllDayCheckInOpen(event)
-  if (!isEventActionable(event)) return false
-  if (!event?.date || !event?.time) return false
-  const minutes = getScheduleTimeValue(event.time)
-  if (minutes >= 24 * 60) return false
-  const eventStartDate = new Date(`${event.date}T00:00:00`)
-  eventStartDate.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0)
-  const eventStart = eventStartDate.getTime()
-  const now = Date.now()
-
-  const isToday = event.date === getTodayIso()
-  const hasStarted = eventStart <= now
-
-  return (isToday && hasStarted) || (eventStart > now && eventStart - now <= 3 * 60 * 60 * 1000)
 }

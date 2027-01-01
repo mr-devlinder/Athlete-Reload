@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fromCheckInRow,
   isCheckoutAtomicWritePermissionError,
   isMissingAtomicWriteRpc,
   isUnreleasedScheduleColumnError,
   toAthleteProfileRow,
+  toCheckInRow,
   withoutUnknownCheckInFields,
   withoutUnknownCheckoutFields,
   withoutUnreleasedScheduleColumns,
@@ -15,6 +17,12 @@ describe('deployed-schema compatibility', () => {
     const statements = Object.values(migrations).join('\n').split(';').filter((sql) => /(create|alter) table (if not exists )?public\.athlete_profiles\b/i.test(sql)).join('\n')
     const missing = Object.keys(toAthleteProfileRow({ physiologySex: 'male' })).filter((column) => !new RegExp(`\\b${column}\\b`).test(statements))
     expect(missing).toEqual([])
+  })
+
+  it('keeps a skipped answer unknown, and saves how ready they feel', () => {
+    const row = toCheckInRow({ energy: 4, eventDate: '2026-10-14', fatigue: null, ready: 3, session: 'Practice', soreness: 0, stress: null }, { score: 80 })
+    expect(row).toMatchObject({ fatigue: null, ready: 3, soreness: 0, stress: null })
+    expect(fromCheckInRow({ ...row, id: 'a' })).toMatchObject({ fatigue: null, ready: 3, soreness: 0 })
   })
 
   it('retries schedule writes only for known unreleased columns', () => {

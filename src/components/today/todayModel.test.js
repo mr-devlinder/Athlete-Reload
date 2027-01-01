@@ -87,11 +87,6 @@ describe('the top card', () => {
     expect(day('10:00', [tomorrowGame]).headline).toMatchObject({ event: null, note: 'Next is your game vs Lakeview tomorrow at 3 PM.', title: 'Day off' })
     expect(day('18:30', [tomorrowGame]).headline.event.id).toBe('tomorrow')
   })
-
-  it('offers a check-in only when one is open', () => {
-    expect(day('15:30', [evening]).headline.action).toBe('check-in')
-    expect(day('10:00', [saturday]).headline.action).toBe(null)
-  })
 })
 
 describe('earlier today', () => {
@@ -131,4 +126,16 @@ describe('food on the list', () => {
     expect(say({ dietaryPreferences: ['Vegan'] })).not.toMatch(/egg/)
     expect(say({ allergies: ['Peanuts'] })).toContain('safe for your allergies')
   })
+})
+
+describe('checking in', () => {
+  const answered = { createdAt: at('07:00').toISOString(), date: today, energy: 4, eventId: 'evening', painMap: {}, sleep: 8 }
+
+  it('is open all day for anything today that hasn’t started', () => {
+    expect(day('07:05', [evening]).headline.action).toBe('check-in')
+    expect(day('18:05', [evening]).headline.action).toBe(null)
+    expect(day('10:00', [saturday]).headline.action).toBe(null)
+  })
+
+  it('can be updated until it starts, since a morning answer gets old', () => expect(day('15:00', [evening], { history: [answered] }).headline.action).toBe('update'))
 })

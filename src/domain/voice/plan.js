@@ -56,7 +56,7 @@ const sentences = {
     why: ({ answer, value }) => ({
       energy: `your energy is ${outOf(value, 5)}`,
       fatigue: `you said you’re tired (${outOf(value, 5)})`,
-      ready: 'you said you don’t feel ready',
+      ready: value >= 3 ? 'you only feel kind of ready' : 'you said you don’t feel ready',
       stress: `you’re stressed (${outOf(value, 5)})`,
     })[answer],
     todo: ({ answer }, { left, name, now, profile }) => {
