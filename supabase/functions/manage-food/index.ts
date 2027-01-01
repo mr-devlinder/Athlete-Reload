@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.110.9'
+import { dropImpossibleNutrients } from '../_shared/nutrientLimits.js'
 import { VERIFIED_FOOD_CURATOR_IDS } from './curatorIds.ts'
 
 const corsHeaders = {
@@ -88,8 +89,8 @@ function sanitizeFood(food: Record<string, unknown> = {}) {
     standardServingSize, servingWeight: Math.max(0, Number(food.servingWeight ?? 0) || 0),
     servingWeightUnit: food.servingWeightUnit === 'mL' ? 'mL' : 'g', sourceId: String(food.sourceId ?? '').slice(0, 180), sourceType,
   }
-  for (const key of numeric) result[key] = Math.max(0, Number(food[key] ?? 0) || 0)
-  return result
+  for (const key of numeric) result[key] = food[key] == null || food[key] === '' ? null : Math.max(0, Number(food[key]) || 0)
+  return dropImpossibleNutrients(result)
 }
 
 function duplicateFingerprint(food: Record<string, unknown>) {

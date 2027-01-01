@@ -2,45 +2,30 @@ import { useState } from 'react'
 import { buildPainIssueReport } from '../../lib/painReport'
 import { AppIcon } from '../ui/AppIcon'
 import { DialogShell } from '../ui/DialogShell'
+import { PainReportView } from './PainReportView'
 
 export function PainShareModal({ issue, summary, onClose, onConfirm }) {
   const [recipient, setRecipient] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [error, setError] = useState('')
   const [isCreating, setIsCreating] = useState(false)
+  const [report, setReport] = useState('')
 
   async function createReport() {
     if (!confirmed || isCreating) return
 
-    // Opening from the click handler prevents browser popup blocking after the audit request.
-    const reportWindow = window.open('', '_blank')
-    if (!reportWindow) {
-      setError('Your browser blocked the printable report. Allow popups for Athlete Reload and try again.')
-      return
-    }
-
-    reportWindow.opener = null
     setError('')
     setIsCreating(true)
     const saved = await onConfirm?.(issue ?? { id: null }, recipient.trim())
     setIsCreating(false)
     if (!saved) {
-      reportWindow.close()
       setError('The report could not be recorded. Please try again.')
       return
     }
-
-    reportWindow.document.open()
-    reportWindow.document.write(buildPainIssueReport(issue, summary, recipient.trim()))
-    reportWindow.document.close()
-
-    reportWindow.requestAnimationFrame(() => {
-      reportWindow.focus()
-      reportWindow.print()
-    })
-
-    onClose()
+    setReport(buildPainIssueReport(issue, summary, recipient.trim()))
   }
+
+  if (report) return <PainReportView html={report} onClose={onClose} />
 
   return (
     <DialogShell className="pain-share-dialog" description="Create a polished printable summary for a trainer, parent, coach, or healthcare professional." eyebrow="Sensitive health information" onClose={onClose} title="Create a pain summary.">
