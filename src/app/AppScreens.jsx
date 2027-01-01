@@ -1,6 +1,6 @@
 import { todayLabel } from '../data/appData'
 import { useEventChain } from './state/useEventChain'
-import { isRestDayEvent } from '../utils/events'
+import { isCheckInFor, isRestDayEvent } from '../utils/events'
 import { AccountPrivacyView, BodyView, CheckInView, ScheduleView, TodayView, TrendsView } from './navigation/lazyViews'
 
 const screens = {
@@ -26,6 +26,7 @@ function TodayScreen({ app }) {
       athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
       dailyWellness={app.dailyWellness}
+      correctedHistory={app.correctedHistory}
       history={app.history}
       nutritionHistory={app.nutritionHistory}
       recoveryCompletions={app.recoveryCompletions}
@@ -55,6 +56,7 @@ function ScheduleScreen({ app }) {
       schedule={app.schedule}
       tournaments={app.tournaments}
       onAdd={app.addScheduleItem}
+      onCancel={app.cancelEvents}
       onAddAssociation={app.addAssociation}
       onAddTournament={app.addTournament}
       onOpenCheckIn={app.openPreCheckIn}
@@ -102,7 +104,7 @@ function TrendsScreen({ app }) {
   return (
     <TrendsView
       checkouts={app.checkouts}
-      history={app.history}
+      history={app.correctedHistory}
       nutritionHistory={app.nutritionHistory}
       painReports={app.painReports}
       recoveryCompletions={app.completedMobilityRoutines}
@@ -128,7 +130,7 @@ function CheckInScreen({ app }) {
       isSavedToday={app.isCheckInSavedToday}
       isSaving={app.isSavingCheckIn}
       restDayPlanned={app.todayEvents.some(isRestDayEvent)}
-      savedEntry={app.history.find((entry) => event?.id ? entry.eventId === event.id : entry.date === app.todayIso)}
+      savedEntry={app.history.find((entry) => event?.id ? isCheckInFor(entry, event) : entry.date === app.todayIso)}
       selectedEvent={event}
       todayEvents={app.todayEvents}
       todayLabel={todayLabel}

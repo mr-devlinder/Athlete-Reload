@@ -22,6 +22,9 @@ export function getDefaultLoad(type, kind = '') {
 // The ones worth preparing for differently.
 export const isBigGame = (event) => isCompetition(event) && /^(knockout|final|championship)$/i.test(event?.eventSubtype ?? '')
 
+// A check-in is for the day it was made, so moving an event to another day asks again.
+export const isCheckInFor = (entry, event) => Boolean(event) && entry.eventId === event.id && entry.checkInType !== 'post_event' && (!entry.date || !event.date || entry.date === event.date)
+
 export const isCanceled = (event) => Boolean(event?.canceledAt)
 
 export function isRestDayEvent(event) {

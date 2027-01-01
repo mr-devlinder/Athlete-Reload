@@ -1,4 +1,5 @@
 import { bodyPainAreas, getPainReportsFromMap } from '../../data/bodyPainMap'
+import { describeIntake } from '../../domain/voice/updates'
 import { transitionPainIssue } from '../../domain/painLifecycle'
 import {
   clearCheckIns,
@@ -19,7 +20,9 @@ import {
 export function createHealthActions(ctx) {
   const {
     checkouts,
+    dailyWellness,
     isSupabaseSession,
+    nutritionHistory,
     painIssues,
     painReports,
     recoveryCompletions,
@@ -49,6 +52,11 @@ export function createHealthActions(ctx) {
       nutritionGoalOverride: nextWellness.nutritionGoalOverride ?? {},
     }
 
+    const before = nutritionHistory.find((entry) => entry.date === wellness.date) ?? (wellness.date === todayIso ? dailyWellness : null)
+    ctx.noteUpdate({
+      ...(wellness.date === todayIso ? { dailyWellness: wellness } : {}),
+      nutritionHistory: [wellness, ...nutritionHistory.filter((entry) => entry.date !== wellness.date)],
+    }, describeIntake(before, wellness))
     if (wellness.date === todayIso) setDailyWellness(wellness)
     setNutritionHistory((current) => [wellness, ...current.filter((entry) => entry.date !== wellness.date)])
 

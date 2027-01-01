@@ -4,6 +4,7 @@ import { getSleepAlreadyLogged } from '../../domain/wellness/progressiveFlow'
 import { createRecommendationRecord, saveCheckInWithPainReports, upsertAthleteBaselines } from '../../repositories'
 import { getPersonalBaseline, getRollingBaselineRecords } from '../../utils/baselines'
 import { clearDraft } from '../../utils/draftStorage'
+import { isCheckInFor } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import {
   applyPainMapToCheckIn,
@@ -116,13 +117,10 @@ export function createCheckInActions(ctx) {
     setPersistenceNotice('')
     setIsSavingCheckIn(true)
 
-    const previousEntry = isEditingToday
-      ? history.find((entry) =>
-          selectedCheckInEvent?.id
-            ? entry.eventId === selectedCheckInEvent.id
-            : entry.date === todayIso,
-        )
-      : null
+    // One check-in per event, so checking in again after the event moved replaces the first one.
+    const previousEntry = selectedCheckInEvent?.id
+      ? history.find((entry) => entry.eventId === selectedCheckInEvent.id) ?? null
+      : isEditingToday ? history.find((entry) => entry.date === todayIso) : null
 
     if (isEditingToday && previousEntry?.recommendation && areCheckInsEquivalent(scheduleDrivenCheckIn, previousEntry)) {
       setIsEditingToday(false)
@@ -162,12 +160,12 @@ export function createCheckInActions(ctx) {
             notes: savedCheckIn.notes,
             painDetails: savedCheckIn.painDetails,
             relatedEventId: savedCheckIn.eventId,
-            sourceId: isEditingToday ? previousEntry?.id : null,
+            sourceId: previousEntry?.id ?? null,
             sourceType: 'check_in',
             triggerMovement: savedCheckIn.hurtsWhen,
           },
           painReports.filter((report) => report.sourceId !== previousEntry?.id),
-        ), isEditingToday ? previousEntry?.id : null)
+        ), previousEntry?.id ?? null)
         savedEntry = result.record
         const savedPainReports = result.painReports
         setHistory((current) => [
@@ -267,7 +265,7 @@ export function createCheckInActions(ctx) {
     const nextEvent = getNextTodayEventAfter(schedule, event.id, todayIso, completedEventIds)
 
     if (nextEvent) {
-      const existingEntry = history.find((entry) => entry.eventId === nextEvent.id)
+      const existingEntry = history.find((entry) => isCheckInFor(entry, nextEvent))
 
       setSelectedCheckInEventId(nextEvent.id)
       setIsEditingToday(false)
@@ -301,7 +299,7 @@ export function createCheckInActions(ctx) {
   function editTodayCheckIn() {
     const todayEntry = history.find((entry) =>
       selectedCheckInEvent?.id
-        ? entry.eventId === selectedCheckInEvent.id
+        ? isCheckInFor(entry, selectedCheckInEvent)
         : entry.date === todayIso,
     )
 

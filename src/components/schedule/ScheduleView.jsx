@@ -38,6 +38,7 @@ export function ScheduleView({
   eventChain = new Map(),
   onAdd,
   onAddTournament,
+  onCancel,
   onUpdateTournament,
   onAddAssociation: onAddTeam,
   onRenameAssociation: onRenameTeam,
@@ -157,8 +158,9 @@ export function ScheduleView({
     close()
   }, 'The copy didn’t save. Your event hasn’t changed.')
 
-  const setCanceled = (event, canceledAt, cancelReason) => run(async () => {
-    if (!(await onUpdate(event.id, { ...event, canceledAt, cancelReason }))) throw new Error('update_failed')
+  const cancel = (ids, canceledAt, reason) => run(async () => {
+    if (!(await onCancel(ids, canceledAt, reason))) throw new Error('cancel_failed')
+    close()
   }, 'That didn’t save. Check your connection and try again.')
 
   function exportCalendar() {
@@ -217,10 +219,11 @@ export function ScheduleView({
               checkout={getCheckoutForEvent(checkouts, openEvent.id)}
               event={openEvent}
               isSaving={isSaving}
-              onCancel={(reason) => setCanceled(openEvent, new Date().toISOString(), reason)}
+              laterToday={schedule.filter((event) => event.date === openEvent.date && event.id !== openEvent.id && isEventActionable(event) && event.time > openEvent.time && !getCheckoutForEvent(checkouts, event.id))}
+              onCancel={(reason, also) => cancel([openEvent.id, ...also], new Date().toISOString(), reason)}
               onDelete={async () => { await onRemove(openEvent.id); close() }}
               onEdit={() => { setDraft(openEvent); setMode('edit') }}
-              onRestore={() => setCanceled(openEvent, null, '')}
+              onRestore={() => cancel([openEvent.id], null, '')}
               readiness={eventChain.get(openEvent.id)}
               unitSystem={unitSystem}
             />

@@ -58,6 +58,7 @@ export function getRecommendation(checkIn, context = {}) {
     reasons: readiness.reasons,
     redFlag,
     score: readiness.score,
+    scoredAt: (context.now ?? new Date()).toISOString(),
     tone: redFlag ? 'danger' : readiness.tone,
   }, {
     answeredInputs: ['energy', 'sleep', 'sleepQuality', 'fatigue', 'soreness', 'stress', 'illnessSymptoms', 'pain']

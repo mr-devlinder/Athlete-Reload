@@ -6,6 +6,7 @@ import { createNavigationActions } from '../actions/navigationActions'
 import { createOnboardingActions } from '../actions/onboardingActions'
 import { createRecoveryActions } from '../actions/recoveryActions'
 import { createScheduleActions } from '../actions/scheduleActions'
+import { createUpdateActions } from '../actions/updateActions'
 import { usePersistenceEffects } from '../effects/usePersistenceEffects'
 import { useReminderEffects } from '../effects/useReminderEffects'
 import { useSessionEffects } from '../effects/useSessionEffects'
@@ -22,6 +23,7 @@ const actionGroups = [
   createOnboardingActions,
   createRecoveryActions,
   createScheduleActions,
+  createUpdateActions,
 ]
 
 // Everything the screens need, in one object: state, values worked out from it, and actions.

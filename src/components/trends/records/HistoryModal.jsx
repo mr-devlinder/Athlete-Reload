@@ -37,7 +37,7 @@ export function HistoryModal({ entry, onClose, savedRoutines }) {
           <SectionHeading eyebrow={formatHistoryDate(entry)} title={entry.eventTitle ?? entry.session ?? 'Check-in'} />
           <button className="ghost-close" onClick={onClose} type="button">Close</button>
         </div>
-        <PlanSummary plan={entry.recommendation ?? { label: shortScore(entry), message: {} }} />
+        <PlanSummary correction={entry.correction} plan={entry.recommendation ?? { label: shortScore(entry), message: {} }} />
         <dl className="plan-answers">{getAnswers(entry).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         {entry.note && <div className="history-note"><strong>Notes</strong><p>{entry.note}</p></div>}
       </section>

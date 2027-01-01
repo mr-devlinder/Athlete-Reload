@@ -5,7 +5,7 @@ import { readinessLine } from '../../app/helpers/chain'
 import { getEventDetails } from '../../domain/events/eventDetails'
 import { eventTitle } from '../../domain/voice/words'
 import { READINESS_VERSION } from '../../domain/readiness/weights'
-import { getCheckoutForEvent, hasEventStarted } from '../../utils/events'
+import { getCheckoutForEvent, hasEventStarted, isCheckInFor } from '../../utils/events'
 import { AppIcon } from '../ui/AppIcon'
 import { PlanSummary } from '../check-in/PlanSummary'
 import { ActionRunway } from '../ui/layout/ActionRunway'
@@ -26,6 +26,7 @@ const momentTones = { complete: 'positive', warning: 'warning' }
 export function TodayView({
   athleteProfile,
   checkouts,
+  correctedHistory = [],
   dailyWellness,
   eventChain = new Map(),
   history,
@@ -48,7 +49,7 @@ export function TodayView({
 
   const today = format(now, 'yyyy-MM-dd')
   const dueCheckout = schedule.find((event) => event.date === today && hasEventStarted(event, now)
-    && history.some((entry) => entry.eventId === event.id && entry.checkInType !== 'post_event')
+    && history.some((entry) => isCheckInFor(entry, event))
     && !getCheckoutForEvent(checkouts, event.id))
   const checkInReminder = getCheckInReminder(schedule, history, now)
   const nextEvent = getNextEvent(schedule.filter((event) => !getCheckoutForEvent(checkouts, event.id)), now)
@@ -93,7 +94,7 @@ export function TodayView({
       </DestinationSection>
 
       {safety && planCard}
-      {!plan?.override && <TimedPlan now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} />}
+      {!plan?.override && <TimedPlan history={correctedHistory} now={now} schedule={schedule} checkouts={checkouts} athleteProfile={athleteProfile} plan={plan} wellness={dailyWellness} />}
       {!safety && planCard}
 
       <DestinationSection destinationId="today" id="day" label="Your day">

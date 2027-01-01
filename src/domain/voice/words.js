@@ -109,6 +109,4 @@ export function foodIdeas(kind, profile, now) {
   return `${pick(options, now).name} or ${pick(options, now, 1).name}`
 }
 
-export function joinSentences(...parts) {
-  return parts.filter(Boolean).map((part) => capitalize(part)).join(' ')
-}
+export const joinWords = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] ?? '')

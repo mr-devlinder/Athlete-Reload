@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
+import { guessEatenAt, stampIntake } from '../../domain/nutrition/eatenAt'
 import { changeWaterLog } from '../../domain/nutrition/waterLog'
 import { getHydrationGuidance, getNutritionProgressParts, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
 import { fluidOuncesToMilliliters, formatHydration } from '../../utils/units'
@@ -22,6 +23,8 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
   const [selectedDate, setSelectedDate] = useState(today)
   const [isDateOpen, setIsDateOpen] = useState(false)
   const [loggingMeal, setLoggingMeal] = useState(null)
+  const [eatenAt, setEatenAt] = useState('')
+  const [waterTime, setWaterTime] = useState(null)
   const [selectedFood, setSelectedFood] = useState(null)
   const [openMeal, setOpenMeal] = useState(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -45,7 +48,27 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
 
   function changeWater(amount) {
     const amountMl = unitSystem === 'metric' ? amount : fluidOuncesToMilliliters(amount)
-    save(changeWaterLog(wellness, amountMl, selectedDate === today ? new Date().toISOString() : null))
+    const stamp = waterTime != null || selectedDate !== today ? stampIntake(selectedDate, waterTime || '12:00') : { loggedAt: new Date().toISOString() }
+    save(changeWaterLog(wellness, amountMl, stamp.loggedAt, stamp.addedAt))
+  }
+
+  function startLogging(meal) {
+    setEatenAt(guessEatenAt(meal, selectedDate))
+    setLoggingMeal(meal)
+  }
+
+  function addFood(food) {
+    save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, ...stampIntake(selectedDate, eatenAt) }] })
+    setLoggingMeal(null)
+    setSelectedFood(null)
+  }
+
+  function changeFood(food) {
+    const { entryId, food: saved } = selectedFood
+    // Only a new time counts as a new answer to when it was eaten.
+    const time = eatenAt === timeOf(saved) ? {} : stampIntake(selectedDate, eatenAt)
+    save({ nutritionEntries: entries.map((entry) => (entry.id === entryId ? { ...food, addedAt: entry.addedAt, id: entry.id, loggedAt: entry.loggedAt, ...time } : entry)) })
+    setSelectedFood(null)
   }
 
   function removeFood(id) {
@@ -75,7 +98,7 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
             <Macro label="Fat" target={visibleTargets.fats} value={totals.fats} />
           </div>
           <ul className="food-meals">
-            {mealCards.map((meal) => <MealRow entries={entries} key={meal} meal={meal} onLog={setLoggingMeal} onOpen={setOpenMeal} />)}
+            {mealCards.map((meal) => <MealRow entries={entries} key={meal} meal={meal} onLog={startLogging} onOpen={setOpenMeal} />)}
           </ul>
         </section>
 
@@ -89,18 +112,23 @@ export function FoodAndWater({ athleteProfile, nutritionHistory = [], onSaveWell
             <button aria-label={`Remove ${waterNudge} ${waterUnit}`} disabled={!hasHydrationLogs} onClick={() => changeWater(-waterNudge)} type="button">−{waterNudge} {waterUnit}</button>
             <button aria-label={`Add ${waterNudge} ${waterUnit}`} onClick={() => changeWater(waterNudge)} type="button">+{waterNudge} {waterUnit}</button>
           </div>
+          {waterTime == null
+            ? <button className="text-button" onClick={() => setWaterTime(format(new Date(), 'HH:mm'))} type="button">Drank it earlier?</button>
+            : <label className="water-earlier">When did you drink it?<input onChange={(event) => setWaterTime(event.target.value)} type="time" value={waterTime} /></label>}
         </section>
       </div>
 
       <p className="food-note">Food data from <a href="https://www.opennutrition.app" rel="noreferrer" target="_blank">OpenNutrition</a>.</p>
 
-      {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => setLoggingMeal(null)} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} onSave={(food) => { save({ nutritionEntries: [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setLoggingMeal(null) }} /></Sheet>}
-      {selectedFood && <Dialog className="nutrition-overlay-dialog" onClose={() => setSelectedFood(null)} open title={selectedFood.food.name}><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} onSave={(food) => { save({ nutritionEntries: selectedFood.entryId ? entries.map((entry) => entry.id === selectedFood.entryId ? { ...food, id: entry.id, loggedAt: entry.loggedAt } : entry) : [...entries, { ...food, id: `food-${Date.now()}`, loggedAt: new Date().toISOString() }] }); setSelectedFood(null); setLoggingMeal(null) }} /></Dialog>}
-      {openMeal && <Dialog className="nutrition-overlay-dialog" onClose={() => setOpenMeal(null)} open title={openMeal === 'Snack' ? 'Snacks' : openMeal}><MealDetailModal date={selectedDate} entries={entries} meal={openMeal} onClose={() => setOpenMeal(null)} onDateChange={setSelectedDate} onDelete={removeFood} onEdit={(entry) => { setOpenMeal(null); setSelectedFood({ food: entry, meal: openMeal, entryId: entry.id }) }} /></Dialog>}
+      {loggingMeal && <Sheet className="nutrition-overlay-sheet" onClose={() => setLoggingMeal(null)} open title={`Log food to ${loggingMeal}`}><FoodLogModal initialMeal={loggingMeal} onClose={() => setLoggingMeal(null)} onSelectFood={(food, meal) => setSelectedFood({ food, meal })} eatenAt={eatenAt} onEatenAt={setEatenAt} onSave={addFood} /></Sheet>}
+      {selectedFood && <Dialog className="nutrition-overlay-dialog" onClose={() => setSelectedFood(null)} open title={selectedFood.food.name}><ServingModal canSaveReusable={Boolean(selectedFood.entryId)} food={selectedFood.food} meal={selectedFood.meal} onClose={() => setSelectedFood(null)} eatenAt={eatenAt} onEatenAt={setEatenAt} onSave={selectedFood.entryId ? changeFood : addFood} /></Dialog>}
+      {openMeal && <Dialog className="nutrition-overlay-dialog" onClose={() => setOpenMeal(null)} open title={openMeal === 'Snack' ? 'Snacks' : openMeal}><MealDetailModal date={selectedDate} entries={entries} meal={openMeal} onClose={() => setOpenMeal(null)} onDateChange={setSelectedDate} onDelete={removeFood} onEdit={(entry) => { setOpenMeal(null); setEatenAt(timeOf(entry)); setSelectedFood({ food: entry, meal: openMeal, entryId: entry.id }) }} /></Dialog>}
       {detailsOpen && <Dialog className="nutrition-overlay-dialog" onClose={() => setDetailsOpen(false)} open title="Nutrition details"><NutritionDetailsModal entries={entries} hydrationMl={wellness.hydrationMl} onClose={() => setDetailsOpen(false)} targets={visibleTargets} totals={totals} unitSystem={unitSystem} /></Dialog>}
     </div>
   )
 }
+
+const timeOf = (entry) => (entry.loggedAt ? format(new Date(entry.loggedAt), 'HH:mm') : '')
 
 function MealRow({ entries, meal, onLog, onOpen }) {
   const key = meal === 'Snacks' ? 'Snack' : meal

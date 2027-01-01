@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { cancelReasons, getCanceledNote, getEventDetails } from '../../domain/events/eventDetails'
-import { eventWord } from '../../domain/voice/words'
+import { eventTitle, eventWord, joinWords } from '../../domain/voice/words'
 import { mapLink } from '../../lib/places'
 import { isCanceled } from '../../utils/events'
 import { Chips } from '../ui/Chips'
@@ -8,21 +8,24 @@ import { EventReadiness } from './EventCard'
 import { formatDisplayDate, formatTimeLabel } from './scheduleHelpers'
 
 // One event, with everything entered about it and everything you can do with it.
-export function EventDetails({ checkout, event, isSaving, onCancel, onDelete, onEdit, onRestore, readiness, unitSystem }) {
+export function EventDetails({ checkout, event, isSaving, laterToday = [], onCancel, onDelete, onEdit, onRestore, readiness, unitSystem }) {
   const [asking, setAsking] = useState('')
   const [reason, setReason] = useState('called_off')
+  const [also, setAlso] = useState('keep')
   const canceled = isCanceled(event)
   const word = eventWord(event)
 
   if (asking) {
     const isCancel = asking === 'cancel'
+    const askAlso = isCancel && ['sick', 'hurt'].includes(reason) && laterToday.length > 0
     return (
       <div className="event-ask">
         <p>{isCancel ? `This ${word} stays on your schedule, crossed out. You can put it back.` : `This removes the ${word} and anything you logged for it. It can’t be undone.`}</p>
         {isCancel && <Chips label="Why?" onChange={(value) => setReason(value || 'other')} options={cancelReasons} value={reason} />}
+        {askAlso && <Chips label={`${joinWords(laterToday.map((item) => `${eventTitle(item)} at ${formatTimeLabel(item.time)}`))} ${laterToday.length > 1 ? 'are' : 'is'} still on that day`} onChange={(value) => setAlso(value || 'keep')} options={[{ label: laterToday.length > 1 ? 'Keep them' : 'Keep it', value: 'keep' }, { label: 'Cancel too', value: 'cancel' }]} value={also} />}
         <div className="event-ask-actions">
           <button className="secondary-button" disabled={isSaving} onClick={() => setAsking('')} type="button">Go back</button>
-          <button className={isCancel ? 'primary-button' : 'remove-button'} disabled={isSaving} onClick={async () => { await (isCancel ? onCancel(reason) : onDelete()); setAsking('') }} type="button">{isCancel ? 'Cancel event' : 'Delete'}</button>
+          <button className={isCancel ? 'primary-button' : 'remove-button'} disabled={isSaving} onClick={async () => { await (isCancel ? onCancel(reason, askAlso && also === 'cancel' ? laterToday.map((item) => item.id) : []) : onDelete()); setAsking('') }} type="button">{isCancel ? 'Cancel event' : 'Delete'}</button>
         </div>
       </div>
     )

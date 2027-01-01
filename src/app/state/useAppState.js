@@ -40,6 +40,7 @@ export function useAppState() {
 
   const [checkoutEvent, setCheckoutEvent] = useState(null)
   const [submittedRecommendation, setSubmittedRecommendation] = useState(null)
+  const [dayUpdate, setDayUpdate] = useState(null)
   const [guidanceNotice, setGuidanceNotice] = useState('')
   const [persistenceNotice, setPersistenceNotice] = useState('')
   const [generatedMobilityRoutine, setGeneratedMobilityRoutine] = useState(null)
@@ -130,6 +131,8 @@ export function useAppState() {
     setCheckoutEvent,
     submittedRecommendation,
     setSubmittedRecommendation,
+    dayUpdate,
+    setDayUpdate,
     guidanceNotice,
     setGuidanceNotice,
     persistenceNotice,

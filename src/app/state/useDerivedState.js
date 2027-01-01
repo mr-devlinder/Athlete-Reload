@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { getAthleteInsights } from '../../domain/insights'
 import { getHydrationTarget, getNutritionTargets, getNutritionTotals } from '../../lib/nutrition'
-import { isEventActionable } from '../../utils/events'
+import { isCheckInFor, isEventActionable } from '../../utils/events'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn, normalizeCheckInScales } from '../helpers/checkIn'
+import { getCorrectedHistory } from '../helpers/corrections'
 import { getReadinessContext } from '../helpers/readiness'
 import {
   getCheckInEventOptions,
@@ -24,6 +25,7 @@ export function useDerivedState(state) {
     dailyWellness,
     history,
     isEditingToday,
+    nutritionHistory,
     painIssues,
     painReports,
     recoveryCompletions,
@@ -43,8 +45,8 @@ export function useDerivedState(state) {
   )
 
   const completedCheckInEventIds = useMemo(
-    () => new Set(history.map((entry) => entry.eventId).filter(Boolean)),
-    [history],
+    () => new Set(schedule.filter((event) => history.some((entry) => isCheckInFor(entry, event))).map((event) => event.id)),
+    [history, schedule],
   )
 
   const currentTodayCheckInEvent = useMemo(
@@ -184,15 +186,20 @@ export function useDerivedState(state) {
       !isEditingToday &&
       history.some((entry) =>
         selectedCheckInEvent?.id
-          ? entry.eventId === selectedCheckInEvent.id
+          ? isCheckInFor(entry, selectedCheckInEvent)
           : entry.date === todayIso,
       ),
     [history, isEditingToday, selectedCheckInEvent, todayIso],
   )
 
+  const correctedHistory = useMemo(
+    () => getCorrectedHistory({ athleteProfile, checkouts, history, nutritionHistory, painIssues, painReports, recoveryCompletions, schedule }),
+    [athleteProfile, checkouts, history, nutritionHistory, painIssues, painReports, recoveryCompletions, schedule],
+  )
+
   const trendInsights = useMemo(
-    () => getAthleteInsights({ history, checkouts, painReports, today: todayIso }),
-    [checkouts, history, painReports, todayIso],
+    () => getAthleteInsights({ history: correctedHistory, checkouts, painReports, today: todayIso }),
+    [checkouts, correctedHistory, painReports, todayIso],
   )
 
   return {
@@ -209,6 +216,7 @@ export function useDerivedState(state) {
     recommendation,
     currentEntry,
     isCheckInSavedToday,
+    correctedHistory,
     trendInsights,
   }
 }

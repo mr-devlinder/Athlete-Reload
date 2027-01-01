@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { showReminder } from '../../lib/reminders'
 import { eventTitle, theEvent, whenIs } from '../../domain/voice/words'
-import { isEventActionable } from '../../utils/events'
+import { isCheckInFor, isEventActionable } from '../../utils/events'
 import { getTodayIso } from '../helpers/schedule'
 
 export function useReminderEffects(ctx) {
@@ -20,7 +20,7 @@ export function useReminderEffects(ctx) {
         if (!isEventActionable(event)) return
 
         const eventTime = new Date(`${event.date}T${event.time || (event.allDay ? '18:00' : '23:59')}`).getTime()
-        const checkIn = history.find((entry) => entry.eventId === event.id)
+        const checkIn = history.find((entry) => isCheckInFor(entry, event))
         const checkout = checkouts.find((entry) => entry.eventId === event.id)
         const key = eventTime > nowTime ? `checkin-${event.id}` : `checkout-${event.id}`
 
