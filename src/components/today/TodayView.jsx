@@ -50,6 +50,7 @@ export function TodayView({
 
   function act(action) {
     if (action.type === 'log') foodLog.startLogging(action.meal, today)
+    else if (action.type === 'recipes') foodLog.setRecipesOpen(true)
     else if (action.type === 'checkout') onOpenCheckout(schedule.find((event) => event.id === action.eventId))
     else onOpenBody()
   }
