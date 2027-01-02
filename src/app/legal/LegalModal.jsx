@@ -16,7 +16,7 @@ export function LegalModal({ onClose, type }) {
               ))}
             </section>
           ))}
-          <p><strong>Last Updated:</strong> December 29, 2026</p>
+          <p><strong>Last Updated:</strong> January 1, 2027</p>
         </div>
       </section>
     </Dialog>

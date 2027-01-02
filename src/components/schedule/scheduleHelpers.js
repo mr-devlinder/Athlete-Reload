@@ -28,6 +28,7 @@ export const emptyEvent = {
   importance: 'normal',
   load: 'Medium',
   location: '',
+  locationAt: null,
   note: '',
   opponent: '',
   sportWorkload: {},
