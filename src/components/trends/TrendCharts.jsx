@@ -8,10 +8,12 @@ const left = 34
 const hours = (value) => `${Math.round(value * 10) / 10} h`
 
 function ChartCard({ aside, children, empty, id, title }) {
+  // A chart with nothing to draw takes no space. The summary above says what's coming.
+  if (empty) return null
   return (
     <section aria-labelledby={`trend-${id}`} className={`card trend-card trend-card--${id}`}>
-      <header><h2 id={`trend-${id}`}>{title}</h2>{!empty && aside}</header>
-      {empty ? <p className="empty-note">{empty}</p> : children}
+      <header><h2 id={`trend-${id}`}>{title}</h2>{aside}</header>
+      {children}
     </section>
   )
 }

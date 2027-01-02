@@ -26,12 +26,10 @@ export function TrendsView({ athleteProfile, checkouts = [], history = [], nutri
           <TrainingChart trend={trends.training} />
           <BodyChart areas={trends.body} span={trends.span} />
           <SleepAndFuelChart carbs={trends.carbs} sleep={trends.sleep} span={trends.span} />
-          <section aria-labelledby="trend-patterns" className="card trend-patterns">
+          {patterns.length > 0 && <section aria-labelledby="trend-patterns" className="card trend-patterns">
             <h2 id="trend-patterns">Patterns</h2>
-            {patterns.length === 0
-              ? <p className="empty-note">Nothing has kept coming up in the last 4 weeks.</p>
-              : <ul>{patterns.map((pattern) => <li key={pattern.id}><b>{pattern.kind}</b>{pattern.headline}<small>{pattern.basis}</small></li>)}</ul>}
-          </section>
+            <ul>{patterns.map((pattern) => <li key={pattern.id}><b>{pattern.kind}</b>{pattern.headline}<small>{pattern.basis}</small></li>)}</ul>
+          </section>}
           <TrendHistory checkouts={checkouts} history={history} nutritionHistory={nutritionHistory} onClear={onClear} onDeleteEntry={onDeleteEntry} painReports={painReports} recoveryCompletions={recoveryCompletions} schedule={schedule} sport={athleteProfile?.sport} today={todayIso} unitSystem={athleteProfile?.unitSystem} />
         </div>
       </DestinationSection>
