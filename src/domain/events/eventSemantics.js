@@ -1,7 +1,7 @@
 import { isAllDayEvent, isCompetition, parseEventDateTime } from '../../utils/events'
 
 export const EVENT_SEMANTICS = Object.freeze({
-  competition: { background: '#7f1d1d', foreground: '#ffffff', border: '#ef4444' },
+  competition: { background: '#7a5a10', foreground: '#ffffff', border: '#d6a23f' },
   team_training: { background: '#1f2937', foreground: '#ffffff', border: '#64748b' },
   personal_training: { background: '#1e3a5f', foreground: '#ffffff', border: '#3b82f6' },
   recovery: { background: '#14532d', foreground: '#ffffff', border: '#22c55e' },

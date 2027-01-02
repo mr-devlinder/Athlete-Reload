@@ -11,3 +11,10 @@ export function getServingOptions(food) {
 }
 
 export function roundNutrient(value) { return Math.round(value * 10) / 10 }
+
+// A total that some foods have no number for is only the least it could be.
+export function describeNutrient(entries, key, total, unit) {
+  const known = entries.filter((entry) => entry[key] != null).length
+  if (entries.length && !known) return 'Not known'
+  return `${known < entries.length ? 'At least ' : ''}${roundNutrient(Number(total) || 0)} ${unit}`
+}

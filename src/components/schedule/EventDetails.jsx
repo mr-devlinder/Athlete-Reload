@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { cancelReasons, getCanceledNote, getEventDetails } from '../../domain/events/eventDetails'
 import { eventTitle, eventWord, joinWords } from '../../domain/voice/words'
-import { mapLink } from '../../lib/places'
 import { isCanceled } from '../../utils/events'
 import { Chips } from '../ui/Chips'
 import { EventReadiness } from './EventCard'
+import { EventMap } from './EventMap'
+import { OpenInMaps } from './OpenInMaps'
 import { formatDisplayDate, formatTimeLabel } from './scheduleHelpers'
 
 // One event, with everything entered about it and everything you can do with it.
@@ -34,7 +35,13 @@ export function EventDetails({ checkout, event, isSaving, laterToday = [], onCan
   const rows = [
     ['When', `${formatDisplayDate(event.date)}${event.time ? `, ${formatTimeLabel(event.time)}` : ''}${event.expectedDuration ? ` · ${event.expectedDuration} min` : ''}`],
     ['Details', getEventDetails({ ...event, location: '' }, unitSystem)],
-    ['Where', event.location && <a key="map" href={mapLink(event.location)} rel="noreferrer" target="_blank">{event.location}</a>],
+    ['Where', event.location && (
+      <div className="event-where" key="where">
+        <span>{event.location}</span>
+        {event.locationAt && <EventMap at={event.locationAt} key={event.locationAt.join()} />}
+        <OpenInMaps at={event.locationAt} key={event.location} location={event.location} />
+      </div>
+    )],
     ['How it went', checkout && [checkout.actualMinutes && `${checkout.actualMinutes} min`, checkout.difficulty && `effort ${checkout.difficulty} out of 10`].filter(Boolean).join(', ')],
     ['Notes', event.note],
   ].filter(([, value]) => value)

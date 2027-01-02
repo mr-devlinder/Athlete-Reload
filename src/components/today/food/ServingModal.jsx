@@ -1,47 +1,43 @@
-import { useEffect, useState } from 'react'
-import { isSameSavedFood, loadSavedFoods, saveFood } from '../../../lib/foodApi'
+import { useState } from 'react'
 import { scaleFoodForServing } from '../../../lib/foodServing'
-import { SectionHeading } from '../../ui/SectionHeading'
-import { getServingOptions, parseStoredServing } from './servingOptions'
+import { BookmarkButton } from './BookmarkButton'
+import { nutrientFields } from './nutrientFields'
+import { describeNutrient, getServingOptions, parseStoredServing } from './servingOptions'
+import { useSavedFoods } from './useSavedFoods'
 
-export function ServingModal({ canSaveReusable = false, eatenAt, food, meal, onClose, onEatenAt, onSave }) {
+export function ServingModal({ eatenAt, food, isEditing = false, meal, onEatenAt, onSave }) {
   const existingServing = parseStoredServing(food)
   const options = getServingOptions(food)
   const [servingSize, setServingSize] = useState(options.includes(existingServing.servingSize) ? existingServing.servingSize : options[0])
   const [servings, setServings] = useState(existingServing.servings)
-  const [savedFoods, setSavedFoods] = useState([])
-  const [saveMessage, setSaveMessage] = useState('')
-  const [isSavingFood, setIsSavingFood] = useState(false)
+  const { error, isSaved, toggleSaved } = useSavedFoods()
   const scaledFood = {
-    ...scaleFoodForServing(food, servingSize, servings, {
-      label: existingServing.servingSize,
-      servings: existingServing.servings,
-    }),
+    ...scaleFoodForServing(food, servingSize, servings, { label: existingServing.servingSize, servings: existingServing.servings }),
     meal,
   }
 
-  const isAlreadySaved = savedFoods.some((savedFood) => isSameSavedFood(savedFood, scaledFood))
-
-  useEffect(() => {
-    if (!canSaveReusable) return
-    loadSavedFoods().then(setSavedFoods).catch((error) => { console.error(error); setSaveMessage('Saved foods are unavailable right now. Please try again in a moment.') })
-  }, [canSaveReusable])
-
-  async function saveReusableFood() {
-    if (isAlreadySaved || isSavingFood) return
-    setIsSavingFood(true)
-    setSaveMessage('')
-    try {
-      const savedFood = await saveFood(scaledFood)
-      setSavedFoods((current) => [savedFood, ...current.filter((item) => !isSameSavedFood(item, savedFood))])
-      setSaveMessage('Saved to Saved Foods')
-    } catch (error) {
-      console.error(error)
-      setSaveMessage('That food could not be saved right now. Please try again.')
-    } finally {
-      setIsSavingFood(false)
-    }
-  }
-
-  return <div className="modal-backdrop" onClick={onClose}><section className="serving-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true"><div className="schedule-header"><SectionHeading eyebrow={canSaveReusable ? 'Edit food' : 'Add food'} title={food.name} /><button className="ghost-close" onClick={onClose} type="button">Close</button></div><div className="serving-preview"><strong>{scaledFood.calories} cal</strong><span>{food.brand || food.foodSource}</span></div><label className="serving-field">Serving size<select value={servingSize} onChange={(event) => { setServingSize(event.target.value); setSaveMessage('') }}>{options.map((option) => <option key={option}>{option}</option>)}</select></label><label className="serving-field">Number of servings<input min="0.25" step="0.25" type="number" value={servings} onChange={(event) => { setServings(event.target.value); setSaveMessage('') }} /></label><label className="serving-field">When did you have it?<input onChange={(event) => onEatenAt(event.target.value)} type="time" value={eatenAt} /></label><div className="serving-total"><span>Total added</span><strong>{scaledFood.calories} calories</strong><small>{scaledFood.protein}g protein · {scaledFood.carbohydrates}g carbs · {scaledFood.fats}g fat</small></div>{canSaveReusable && <><button className="secondary-button" disabled={isAlreadySaved || isSavingFood} onClick={saveReusableFood} type="button">{isAlreadySaved ? 'Already in Saved Foods' : isSavingFood ? 'Saving...' : 'Save to Saved Foods'}</button>{saveMessage && <p className="form-message">{saveMessage}</p>}</>}<button className="primary-button" onClick={() => onSave(scaledFood)} type="button">{canSaveReusable ? 'Save meal changes' : `Add to ${meal}`}</button></section></div>
+  return (
+    <div className="serving">
+      <div className="serving-head">
+        <p><strong>{scaledFood.calories}</strong> kcal<small>{food.brand || food.foodSource}</small></p>
+        <BookmarkButton food={scaledFood} isSaved={isSaved(scaledFood)} onToggle={toggleSaved} />
+      </div>
+      {error && <p className="form-message" role="alert">{error}</p>}
+      <dl className="macro-row">
+        <div className="carbs"><dt>Carbs</dt><dd>{scaledFood.carbohydrates} g</dd></div>
+        <div className="protein"><dt>Protein</dt><dd>{scaledFood.protein} g</dd></div>
+        <div className="fat"><dt>Fat</dt><dd>{scaledFood.fats} g</dd></div>
+      </dl>
+      <div className="serving-fields">
+        <label className="serving-field">Serving size<select onChange={(event) => setServingSize(event.target.value)} value={servingSize}>{options.map((option) => <option key={option}>{option}</option>)}</select></label>
+        <label className="serving-field">Servings<input inputMode="decimal" min="0.25" onChange={(event) => setServings(event.target.value)} step="0.25" type="number" value={servings} /></label>
+        <label className="serving-field">Eaten at<input onChange={(event) => onEatenAt(event.target.value)} type="time" value={eatenAt} /></label>
+      </div>
+      <details className="nutrient-details">
+        <summary>All nutrients</summary>
+        <dl>{nutrientFields.map(([label, key, unit]) => <div key={key}><dt>{label}</dt><dd>{describeNutrient([scaledFood], key, scaledFood[key], unit)}</dd></div>)}</dl>
+      </details>
+      <button className="primary-button serving-add" onClick={() => onSave(scaledFood)} type="button">{isEditing ? 'Save changes' : `Add to ${meal === 'Snack' ? 'Snacks' : meal}`}</button>
+    </div>
+  )
 }

@@ -26,8 +26,9 @@
   cursor: pointer;
 }
 
-.primary-button.primary-button { background: var(--ui-inverse); color: var(--ui-on-inverse); }
-.primary-button.primary-button:hover { background: color-mix(in srgb, var(--ui-inverse) 86%, var(--ui-accent)); }
+/* Blue is the button to press. */
+.primary-button.primary-button { background: var(--ui-accent); color: var(--ui-on-accent); }
+.primary-button.primary-button:hover { background: var(--ar-accent-hover); }
 .secondary-button.secondary-button,
 .ghost-close.ghost-close { border-color: var(--ui-line-strong); }
 :is(.secondary-button.secondary-button, .ghost-close.ghost-close):hover { border-color: var(--ui-ink); background: none; }

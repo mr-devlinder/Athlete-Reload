@@ -59,14 +59,13 @@ describe('getTimedCards', () => {
     expect(unknownAge.current.detail).not.toMatch(/\d+ g (of carbs|protein)/)
   })
 
-  it('honors allergies, ignores skipped sessions and leaves a rest day when nothing is scheduled', () => {
+  it('names no particular food, ignores skipped sessions and leaves a rest day when nothing is scheduled', () => {
     const checkout = { ...matchCheckout, participation: 'Did not participate', actualMinutes: 0 }
     const result = day('12:00', { schedule: [match], checkouts: [checkout] })
     expect(result.current.id).toBe(`${date}:day:day-off-later`)
     expect(result.earlier.some(({ title }) => title.startsWith('Refuel'))).toBe(false)
     expect(day('09:30', { schedule: [] }).current.id).toBe(`${date}:day:day-off`)
     const safe = day('14:00', { schedule: [practice], athleteProfile: { foodAllergies: ['rice'], age: 24 } })
-    expect(safe.current.detail).toContain('safe for your allergies')
     expect(safe.current.detail).not.toContain('rice')
   })
 

@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { AgeGate } from '../components/onboarding/AgeGate'
 import { OnboardingFlow } from '../components/onboarding/OnboardingFlow'
-import { shouldShowStartupLoader } from '../lib/startupFlow'
+import { hasStoredSession, shouldShowStartupLoader } from '../lib/startupFlow'
 import { AppDialogs } from './AppDialogs'
 import { AppShell } from './AppShell'
 import { AccountScreen } from './AppScreens'
@@ -14,7 +14,7 @@ export default function App() {
   const app = useApp()
   const { ageAccess, athleteProfile, displayPreferences, session } = app
 
-  if (shouldShowStartupLoader({ isAppUnlocked: app.isAppUnlocked, isStartupComplete: app.isStartupComplete })) {
+  if (shouldShowStartupLoader({ hasStoredSession: hasStoredSession(), isAppUnlocked: app.isAppUnlocked, isAuthReady: app.isAuthReady, isStartupComplete: app.isStartupComplete })) {
     return (
       <StartupLoader
         isReady={app.areViewsReady && app.isAuthReady && Boolean(session) && app.isProfileReady}

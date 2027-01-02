@@ -49,17 +49,11 @@ export function OnboardingFlow({ initialDisplayName = '', onComplete }) {
   function toggleDietaryPreference(value) {
     setProfile((current) => {
       const preferences = current.dietaryPreferences ?? []
-      const withoutNoPreference = preferences.filter((item) => item !== 'No preference')
-
-      if (value === 'No preference') {
-        return { ...current, dietaryPreferences: preferences.includes(value) ? [] : ['No preference'] }
-      }
-
       return {
         ...current,
-        dietaryPreferences: withoutNoPreference.includes(value)
-          ? withoutNoPreference.filter((item) => item !== value)
-          : [...withoutNoPreference, value],
+        dietaryPreferences: preferences.includes(value)
+          ? preferences.filter((item) => item !== value)
+          : [...preferences, value],
       }
     })
   }

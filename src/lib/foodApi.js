@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient'
 import { friendlyFeatureError, recordOperationalEvent } from './operationalEvents'
 import { deduplicateFoods, scoreFoodResult } from './foodSearchRules'
 import { normalizeFoodBarcode } from './foodBarcode'
+import { dropImpossibleNutrients } from '../../supabase/functions/_shared/nutrientLimits'
 
 export async function findFoodByBarcode(barcode) {
   const value = normalizeFoodBarcode(barcode)
@@ -106,7 +107,7 @@ function getFoodSourceKey(food) {
 function normalizeFoodRecord(food = {}) {
   const standardServingSize = food.standardServingSize ?? food.servingSize ?? '100 g'
   const explicitWeight = String(standardServingSize).match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i)
-  return {
+  return dropImpossibleNutrients({
     ...food,
     foodSource: food.foodSource ?? (food.sourceType === 'opennutrition' ? 'OpenNutrition' : 'Athlete Reload'),
     servingSize: food.servingSize ?? standardServingSize,
@@ -114,12 +115,12 @@ function normalizeFoodRecord(food = {}) {
     servingWeight: food.servingWeight ?? (explicitWeight ? Number(explicitWeight[1]) : undefined),
     servingWeightUnit: food.servingWeightUnit ?? (explicitWeight?.[2]?.toLowerCase() === 'ml' ? 'mL' : 'g'),
     servingOptions: Array.isArray(food.servingOptions) ? food.servingOptions.filter((option) => option?.label && Number(option?.gramWeight) > 0) : [],
-  }
+  })
 }
 
 function stripFoodState(food) {
   const value = { ...food }
-  for (const field of ['isSaved', 'savedFoodId', 'isVerified', 'isRecent', 'meal', 'id', 'loggedAt', 'date', 'completed']) delete value[field]
+  for (const field of ['isSaved', 'savedFoodId', 'isVerified', 'isRecent', 'meal', 'id', 'loggedAt', 'addedAt', 'date', 'completed']) delete value[field]
   return value
 }
 

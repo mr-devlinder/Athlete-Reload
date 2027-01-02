@@ -77,36 +77,13 @@ export function mealName(date) {
   return hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 17 ? 'a late lunch' : 'dinner'
 }
 
-const meals = [
-  { name: 'pasta with chicken', not: ['Vegetarian', 'Vegan', 'Gluten-free', 'Halal', 'Kosher'] },
-  { name: 'a rice and bean bowl', not: [] },
-  { name: 'a chicken burrito', not: ['Vegetarian', 'Vegan', 'Gluten-free', 'Halal', 'Kosher'] },
-  { name: 'a baked potato with beans', not: [] },
-  { name: 'salmon and rice', not: ['Vegetarian', 'Vegan', 'Halal', 'Kosher'] },
-  { name: 'a tofu rice bowl', not: [] },
-]
-const breakfasts = [
-  { name: 'eggs on toast', not: ['Vegan', 'Gluten-free'] },
-  { name: 'oatmeal with banana', not: ['Gluten-free'] },
-  { name: 'peanut butter toast and fruit', not: ['Gluten-free'] },
-  { name: 'rice cakes with peanut butter and banana', not: [] },
-  { name: 'potatoes with beans', not: [] },
-]
-const snacks = [
-  { name: 'a banana', not: [] },
-  { name: 'toast with honey', not: ['Vegan', 'Gluten-free'] },
-  { name: 'applesauce', not: [] },
-  { name: 'a handful of pretzels', not: ['Gluten-free'] },
-  { name: 'rice cakes with jam', not: [] },
-]
-
-// Two ideas that fit the athlete's diet. With an allergy on file, no food is named.
-export function foodIdeas(kind, profile, now, offset = 0) {
-  const allergies = [profile?.allergies, profile?.foodAllergies].flat().filter(Boolean)
-  if (allergies.length) return kind === 'snack' ? 'a small snack you know is safe for your allergies' : 'a meal you know is safe for your allergies'
-  const diet = [profile?.dietaryPreferences].flat().filter(Boolean).join(' ').toLowerCase()
-  const options = { breakfast: breakfasts, meal: meals, snack: snacks }[kind].filter((food) => !food.not.some((name) => diet.includes(name.toLowerCase())))
-  return `${pick(options, now, offset).name} or ${pick(options, now, offset + 1).name}`
+const foodKinds = {
+  breakfast: ['a breakfast with carbs and protein', 'carbs and some protein for breakfast'],
+  meal: ['a meal built on carbs, with protein', 'a proper plate of carbs and protein'],
+  snack: ['a small carb snack', 'something small and easy to digest'],
 }
+
+// What kind of food, never a particular dish: the recipes have those.
+export const foodKind = (kind, now, offset = 0) => pick(foodKinds[kind], now, offset)
 
 export const joinWords = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] ?? '')

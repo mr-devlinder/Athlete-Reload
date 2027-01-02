@@ -4,6 +4,7 @@ import { hasSupabaseConfig, supabase } from '../../lib/supabaseClient'
 import { canRemoveAuthMethod, getUnlinkMessage, resolveAuthMethods, unlinkAuthIdentity } from '../../lib/authMethods'
 import { AppIcon } from '../ui/AppIcon'
 import { IntegrationHub } from './IntegrationHub'
+import { MapsAppSetting } from './MapsAppSetting'
 import { normalizeView, tabNames } from '../../lib/displayPreferences'
 import { ThemeControl } from '../ui/ThemeControl'
 import { Dialog } from '../ui/overlays/OverlayPrimitives'
@@ -552,6 +553,7 @@ export function AccountPrivacyView({
           <h1>Security controls need Supabase.</h1>
           <p>Demo mode keeps data on this device. Connect Supabase to use password reset, email verification, MFA, and cloud privacy settings.</p>
         </div>
+        <MapsAppSetting />
         <button className="secondary-button compact-action" onClick={onOpenAthleteProfile} type="button">Edit athlete profile</button>
       </section>
     )
@@ -608,6 +610,7 @@ export function AccountPrivacyView({
             <label className="select-field">Interface density<select value={preferences.display?.density ?? 'comfortable'} onChange={(event) => onUpdateDisplayPreference?.('density', event.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
             <label className="select-field">Opens on<select value={normalizeView(preferences.display?.defaultView)} onChange={(event) => onUpdateDisplayPreference?.('defaultView', event.target.value)}>{tabNames.map((name) => <option key={name}>{name}</option>)}</select></label>
             <label className="select-field">Week starts on<select value={preferences.display?.weekStartsOn ?? 1} onChange={(event) => onUpdateDisplayPreference?.('weekStartsOn', Number(event.target.value))}><option value={1}>Monday</option><option value={0}>Sunday</option></select></label>
+            <MapsAppSetting />
           </div>
           <label className="settings-toggle"><input checked={preferences.display?.showNutritionTargets !== false} onChange={(event) => onUpdateDisplayPreference?.('showNutritionTargets', event.target.checked)} type="checkbox" /><span>Show daily nutrition and hydration targets</span></label>
         </article>

@@ -1,5 +1,5 @@
 .dashboard-shell { min-height: 100dvh; background: var(--ui-canvas); color: var(--ui-ink); }
-.dashboard-main { min-width: 0; margin-left: var(--app-sidebar-width); }
+.dashboard-main { min-width: 0; margin-left: calc(var(--app-sidebar-width) + env(safe-area-inset-left, 0px)); }
 .restricted-data-controls { padding: 24px; }
 
 .nav-bar {
@@ -7,12 +7,12 @@
   z-index: var(--layer-navigation);
   inset: 0 auto 0 0;
   display: flex;
-  width: var(--app-sidebar-width);
+  width: calc(var(--app-sidebar-width) + env(safe-area-inset-left, 0px));
   flex-direction: column;
   align-items: center;
   gap: 40px;
   border-right: 1px solid var(--ui-line);
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 10px 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 10px 20px calc(10px + env(safe-area-inset-left, 0px));
   background: var(--ar-shell);
 }
 
@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: space-between;
   /* Added to Home Screen, the page runs under the iPhone's status bar. */
-  padding: env(safe-area-inset-top, 0px) clamp(16px, 4vw, 48px) 0;
+  padding: env(safe-area-inset-top, 0px) calc(clamp(16px, 4vw, 48px) + env(safe-area-inset-right, 0px)) 0 clamp(16px, 4vw, 48px);
   background: var(--ar-shell-translucent);
   backdrop-filter: blur(16px);
 }
@@ -78,7 +78,7 @@
 .account-menu button { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; border: 0; border-radius: 10px; padding: 0 12px; background: none; color: var(--ui-ink); cursor: pointer; }
 .account-menu button:hover { background: var(--ui-surface-soft); }
 
-.page-content { width: min(100%, 1160px); margin: 0 auto; padding: 12px clamp(16px, 4vw, 48px) 64px; }
+.page-content { width: min(100%, 1160px); margin: 0 auto; padding: 12px calc(clamp(16px, 4vw, 48px) + env(safe-area-inset-right, 0px)) 64px clamp(16px, 4vw, 48px); }
 .data-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; border: 1px solid var(--ui-line); border-radius: var(--ar-radius-md); padding: 12px 16px; background: var(--ui-surface); font-size: .88rem; }
 .data-status.error { border-color: var(--ui-danger); }
 
@@ -110,7 +110,7 @@
     width: auto;
     border-top: 1px solid var(--ui-line);
     border-right: 0;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px calc(10px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left, 0px));
   }
   .nav-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .nav-tabs button { min-height: 56px; }

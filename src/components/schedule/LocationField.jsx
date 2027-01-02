@@ -4,12 +4,13 @@ import { ComboboxPopover } from '../ui/overlays/OverlayPrimitives'
 
 const TYPING_PAUSE_MS = 300
 
-// Places you've used come first, then suggestions. Whatever is typed is what gets saved.
+// Places you've used come first, then suggestions. Whatever is typed is what gets saved;
+// picking a suggestion also keeps where it is, for the map.
 export function LocationField({ onChange, parentId, schedule = [], value = '' }) {
   const [found, setFound] = useState([])
   const [isOpen, setIsOpen] = useState(false)
   const used = getUsedPlaces(schedule, value)
-  const suggestions = found.filter((place) => !used.includes(place.label) && place.label !== value)
+  const suggestions = found.filter((place) => place.label !== value && !used.some((other) => other.label === place.label))
 
   useEffect(() => {
     const query = value.trim()
@@ -32,10 +33,15 @@ export function LocationField({ onChange, parentId, schedule = [], value = '' })
     rememberNear(at)
     setFound([])
     setIsOpen(false)
-    onChange(label)
+    onChange(label, at ?? null)
   }
 
-  const option = (label, at) => <button key={label} onClick={() => choose(label, at)} onMouseDown={(event) => event.preventDefault()} role="option" type="button">{label}</button>
+  const option = ({ address, at, label, name = label }) => (
+    <button key={label} onClick={() => choose(label, at)} onMouseDown={(event) => event.preventDefault()} role="option" type="button">
+      {name}
+      {address && <span>{address}</span>}
+    </button>
+  )
 
   return (
     <div className="compact-field city-autocomplete">
@@ -46,11 +52,11 @@ export function LocationField({ onChange, parentId, schedule = [], value = '' })
         open={isOpen && used.length + suggestions.length > 0}
         parentId={parentId}
         placement="bottom-start"
-        trigger={<input aria-autocomplete="list" aria-labelledby={`${parentId}-location`} autoComplete="off" onChange={(event) => { setFound([]); setIsOpen(true); onChange(event.target.value) }} placeholder="Field, school or city" value={value} />}
+        trigger={<input aria-autocomplete="list" aria-labelledby={`${parentId}-location`} autoComplete="off" onChange={(event) => { setFound([]); setIsOpen(true); onChange(event.target.value, null) }} placeholder="Field, school or city" value={value} />}
       >
         <div className="city-suggestions" role="listbox">
-          {used.map((label) => option(label))}
-          {suggestions.map(({ at, label }) => option(label, at))}
+          {used.map(option)}
+          {suggestions.map(option)}
           {suggestions.length > 0 && <small>Places from OpenStreetMap</small>}
         </div>
       </ComboboxPopover>

@@ -1,3 +1,4 @@
+import { withoutNoPreference } from '../../data/profileOptions'
 import { displayPreferenceDefaults } from '../../lib/displayPreferences'
 import { inchesToCentimeters, poundsToKilograms } from '../../utils/units'
 
@@ -11,6 +12,7 @@ export function normalizeProfileUnits(profile) {
   if (!profile) return profile
   return {
     ...profile,
+    dietaryPreferences: withoutNoPreference(profile.dietaryPreferences),
     heightCm: profile.heightCm ?? inchesToCentimeters(profile.heightInches),
     unitSystem: profile.unitSystem ?? 'imperial',
     weightKg: profile.weightKg ?? poundsToKilograms(profile.weightLbs),

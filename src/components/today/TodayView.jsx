@@ -1,8 +1,10 @@
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
 import { getTimedCards } from '../../domain/timedCards'
+import { eventPicture } from '../../lib/eventPicture'
 import { AppIcon } from '../ui/AppIcon'
 import { DestinationCanvas, DestinationSection } from '../ui/layout/DestinationCanvas'
+import { BodyParts } from './BodyParts'
 import { DayList, NowCard } from './DayList'
 import { FoodAndWater } from './FoodAndWater'
 import { getHeadline } from './todayModel'
@@ -48,17 +50,18 @@ export function TodayView({
 
   function act(action) {
     if (action.type === 'log') foodLog.startLogging(action.meal, today)
+    else if (action.type === 'recipes') foodLog.setRecipesOpen(true)
     else if (action.type === 'checkout') onOpenCheckout(schedule.find((event) => event.id === action.eventId))
     else onOpenBody()
   }
 
-  const top = <TopCard headline={headline} isSafety={day.current.isSafety} key="top" onCheckIn={() => onGoCheckIn(headline.event)} onOpenSchedule={onOpenSchedule} />
+  const top = <TopCard headline={headline} isSafety={day.current.isSafety} key="top" picture={eventPicture(headline.event, athleteProfile?.sport)} onCheckIn={() => onGoCheckIn(headline.event)} onOpenSchedule={onOpenSchedule} />
   const nowCard = <NowCard card={day.current} key="now" onAction={act} />
 
   return (
     <DestinationCanvas id="today" title="Today">
       <DestinationSection className="today-plan" destinationId="today" id="plan" label="Your day">
-        {day.current.isSafety ? [nowCard, top] : [top, nowCard]}
+        {day.current.isSafety ? [nowCard, top] : [top, <BodyParts body={headline.body} key="body" sleep={headline.sleep} />, nowCard]}
         <DayList chain={eventChain} headlineId={headline.event?.id} onAction={act} rows={day.later} title="Later" />
         <DayList chain={eventChain} headlineId={headline.event?.id} onAction={act} rows={day.earlier} title="Earlier" />
       </DestinationSection>
@@ -70,16 +73,17 @@ export function TodayView({
   )
 }
 
-function TopCard({ headline, isSafety, onCheckIn, onOpenSchedule }) {
+function TopCard({ headline, isSafety, onCheckIn, onOpenSchedule, picture }) {
   const { action, event, isSoFar, note, plan, title, todo, when, why } = headline
+  const scored = event && !isSafety && plan
   return (
-    <section aria-label="Next up" className="top-card">
+    <section aria-label="Next up" className="top-card" style={{ '--picture': `url("${picture}")` }}>
       <time>{when}</time>
       <h2>{title}</h2>
       {/* A safety message replaces the score. It has its own card above this one. */}
-      {event && !isSafety && (plan
-        ? <p className={`top-card-verdict ${plan.tone}`}><strong>{plan.label}{isSoFar ? ' so far' : ''}</strong><span>{Math.round(plan.score)} of 100</span></p>
-        : action && <p>Check in to see how ready you are.</p>)}
+      {scored
+        ? <p className={`top-card-verdict ${plan.tone}`}><b>{Math.round(plan.score)}</b><strong>{plan.label}{isSoFar ? ' so far' : ''}</strong></p>
+        : event && !isSafety && action && <p>Check in to see how ready you are.</p>}
       {event && !isSafety && why && <p>{why}</p>}
       {event && !isSafety && todo && <p>{todo}</p>}
       {!isSafety && note && <p>{note}</p>}

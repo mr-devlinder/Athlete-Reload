@@ -45,7 +45,7 @@ export function EventForm({ athleteProfile, error, event, isSaving, mode, onDupl
         )}
 
         <div className="event-form-row">
-          <LocationField onChange={(value) => onUpdate('location', value)} parentId="schedule-event-sheet" schedule={schedule} value={event.location} />
+          <LocationField onChange={(value, at) => { onUpdate('location', value); onUpdate('locationAt', at) }} parentId="schedule-event-sheet" schedule={schedule} value={event.location} />
           <TeamField onChange={(value) => onUpdate('association', value)} teams={teams} value={event.association} />
           {sport.distance.includes(event.type) && (
             <label className="compact-field">Distance ({distance.label})

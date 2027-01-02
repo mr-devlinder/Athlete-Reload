@@ -1,3 +1,5 @@
+import { dropImpossibleNutrients } from '../../supabase/functions/_shared/nutrientLimits'
+import { withoutNoPreference } from '../data/profileOptions'
 import { format, parseISO } from 'date-fns'
 import { supabase } from './supabaseClient'
 import { estimatePlannedMinutes, isAllDayEvent, isCompetition, isOtherActivityEvent } from '../utils/events'
@@ -62,6 +64,7 @@ function fromScheduleRow(row) {
     date: row.event_date,
     load: row.load_level ?? (isAllDay ? 'Low' : 'Medium'),
     location: row.location ?? '',
+    locationAt: row.location_lat == null || row.location_lon == null ? null : [row.location_lat, row.location_lon],
     note: row.note ?? '',
     opponent: row.opponent ?? '',
     plannedMinutes: isAllDay ? undefined : Number(row.planned_minutes ?? 0) || undefined,
@@ -100,6 +103,8 @@ function toScheduleRow(event) {
     event_type: event.type,
     load_level: event.load,
     location: event.location ?? '',
+    location_lat: event.locationAt?.[0] ?? null,
+    location_lon: event.locationAt?.[1] ?? null,
     note: event.note ?? '',
     opponent: event.opponent ?? '',
     planned_minutes: isAllDay ? null : Number(event.plannedMinutes ?? 0) || null,
@@ -201,6 +206,7 @@ export function fromCheckInRow(row) {
     sleep: row.sleep == null ? null : Number(row.sleep),
     sleepQuality: normalizeFivePointValue(row.sleep_quality, null),
     soreness: normalizeFivePointValue(row.soreness, null),
+    soreArea: row.recommendation_json?._soreArea ?? null,
     stress: row.stress == null ? null : normalizeStressValue(row.stress),
     yesterdayLoad: row.yesterday_load,
     expectedDifficulty: row.expected_difficulty == null ? null : Math.max(1, Math.min(10, Math.round(Number(row.expected_difficulty)))),
@@ -231,7 +237,8 @@ export function toCheckInRow(checkIn, recommendation) {
     pain_type: hasPain ? checkIn.painType ?? null : null,
     planned_intensity: checkIn.plannedIntensity ?? checkIn.session,
     ready: normalizeFivePointValue(checkIn.ready, null),
-    recommendation_json: recommendation,
+    // Where it's sore rides along with the plan, which already has a column.
+    recommendation_json: Number(checkIn.soreness) >= 3 && checkIn.soreArea ? { ...recommendation, _soreArea: checkIn.soreArea } : recommendation,
     recovery_actions: checkIn.recoveryActions ?? [],
     schedule_event_id: checkIn.eventId ?? null,
     score: Number.isFinite(Number(recommendation.score)) ? Math.round(Number(recommendation.score)) : null,
@@ -279,6 +286,7 @@ function fromCheckoutRow(row) {
     plannedType: row.planned_type,
     postFatigue: row.post_fatigue ?? null,
     postSoreness: row.post_soreness ?? null,
+    postSoreArea: row.recommendation_json?._soreArea ?? null,
     performanceRating: row.performance_rating ?? null,
     recommendation: row.recommendation_json,
     title: row.session_title,
@@ -323,7 +331,7 @@ function toCheckoutRow(event, checkout, options = {}) {
 
   if (options.includeRecommendation !== false) {
     row.recommendation_json = checkout.recommendation
-      ? { ...checkout.recommendation, _sportWorkload: checkout.sportWorkload ?? {}, _workloadUnits: 'canonical-v1' }
+      ? { ...checkout.recommendation, _sportWorkload: checkout.sportWorkload ?? {}, _workloadUnits: 'canonical-v1', _soreArea: checkout.postSoreArea ?? null }
       : null
   }
 
@@ -378,7 +386,7 @@ function fromAthleteProfileRow(row) {
     dateOfBirth: row.date_of_birth ?? '',
     displayName: row.display_name ?? '',
     dominantSide: row.dominant_side ?? 'Right',
-    dietaryPreferences: row.dietary_preferences ?? [],
+    dietaryPreferences: withoutNoPreference(row.dietary_preferences),
     goals: row.goals ?? [],
     heightCm: Number(row.height_cm ?? inchesToCentimeters(row.height_inches)) || null,
     onboardingCompleted: Boolean(row.onboarding_completed),
@@ -420,7 +428,7 @@ function fromDailyWellnessRow(row) {
     hydrationLogged: Boolean(row.hydration_logged),
     id: row.id,
     mealTiming: row.meal_timing_json ?? {},
-    nutritionEntries: row.nutrition_entries ?? [],
+    nutritionEntries: (row.nutrition_entries ?? []).map(dropImpossibleNutrients),
     nutritionGoalOverride: row.nutrition_goal_override ?? {},
     nutritionLastLoggedAt: row.nutrition_last_logged_at ?? null,
     updatedAt: row.updated_at,
@@ -1280,7 +1288,7 @@ export function isUnreleasedScheduleColumnError(error) {
   if (!error) return false
   const details = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`
   return /PGRST204|schema cache/i.test(details)
-    && /athlete_id|event_subtype|position_or_event|activity_kind|importance|expected_intensity|recurrence_rule|template_source_id/i.test(details)
+    && /athlete_id|event_subtype|position_or_event|activity_kind|importance|expected_intensity|recurrence_rule|template_source_id|location_lat|location_lon/i.test(details)
 }
 
 export function withoutUnreleasedScheduleColumns(row) {
@@ -1293,6 +1301,8 @@ export function withoutUnreleasedScheduleColumns(row) {
   delete compatibleRow.expected_intensity
   delete compatibleRow.recurrence_rule
   delete compatibleRow.template_source_id
+  delete compatibleRow.location_lat
+  delete compatibleRow.location_lon
   return compatibleRow
 }
 

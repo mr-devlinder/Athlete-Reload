@@ -11,16 +11,11 @@ export function buildPainIssueReport(issue = {}, summary = {}, recipient = '') {
     .map(([label, value, icon]) => `<section class="note-card">${icon}<div><h3>${escapeHtml(label)}</h3><p>${escapeHtml(value)}</p></div></section>`)
     .join('')
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Athlete Reload pain summary</title>
-  <style>
-    :root{--ink:#171817;--muted:#666b67;--line:#dcded9;--paper:#f4f3ee;--surface:#fff;--green:#337255;--amber:#9a6419;--red:#a83e35;--tone:${tone.color};--tone-soft:${tone.soft}}
+  // Shown inside a shadow root, so these styles stay with the report.
+  return `<style>
+    :host{display:block;--ink:#171817;--muted:#666b67;--line:#dcded9;--paper:#f4f3ee;--surface:#fff;--green:#337255;--amber:#9a6419;--red:#a83e35;--tone:${tone.color};--tone-soft:${tone.soft}}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Century Gothic",Segoe UI,sans-serif;line-height:1.5}
+    :host{background:var(--paper);color:var(--ink);font-family:"Avenir Next","Century Gothic",Segoe UI,sans-serif;line-height:1.5}
     .page{width:min(860px,calc(100% - 32px));margin:32px auto;background:var(--surface);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 24px 70px rgba(20,20,18,.12)}
     .masthead{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:30px 34px;background:#111;color:#fff}
     .brand{display:flex;align-items:center;gap:14px}.mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,255,255,.28);border-radius:15px;background:#fff;color:#111}.mark svg{width:28px;height:28px}.brand small,.brand strong{display:block}.brand small{color:#bbbdb8;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.brand strong{font-size:20px;letter-spacing:-.03em}.confidential{padding:7px 11px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#d6d7d3;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
@@ -30,11 +25,8 @@ export function buildPainIssueReport(issue = {}, summary = {}, recipient = '') {
     .notice{display:grid;grid-template-columns:32px 1fr;gap:12px;margin-top:30px;padding:17px;border-left:4px solid var(--amber);border-radius:4px 15px 15px 4px;background:#fbf5e9;break-inside:avoid}.notice svg{width:24px;height:24px;color:var(--amber)}.notice strong,.notice p{display:block;margin:0}.notice strong{font-size:12px}.notice p{margin-top:3px;color:#5e5548;font-size:11px}
     footer{display:flex;justify-content:space-between;gap:20px;padding:18px 34px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}.icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     @media(max-width:620px){.page{width:100%;margin:0;border:0;border-radius:0}.masthead,.content{padding:24px 20px}.metric-grid{grid-template-columns:1fr}.title-row{display:grid}.status{justify-self:start}footer{padding:16px 20px}}
-    @page{size:auto;margin:14mm}
-    @media print{body{background:#fff}.page{width:100%;margin:0;border:0;border-radius:0;box-shadow:none}.masthead{border-radius:0}.content{padding:28px 0 22px}footer{padding:14px 0}.metric,.note-card,.notice,.masthead{break-inside:avoid}}
+    @media print{:host{background:#fff}.page{width:100%;margin:0;border:0;border-radius:0;box-shadow:none}.masthead{border-radius:0}.content{padding:28px 0 22px}footer{padding:14px 0}.metric,.note-card,.notice,.masthead{break-inside:avoid}}
   </style>
-</head>
-<body>
   <main class="page">
     <header class="masthead">
       <div class="brand"><span class="mark">${brandIcon()}</span><span><small>Athlete Reload</small><strong>Readiness Planner</strong></span></div>
@@ -56,9 +48,7 @@ export function buildPainIssueReport(issue = {}, summary = {}, recipient = '') {
       <aside class="notice">${alertIcon()}<div><strong>Training information, not medical clearance</strong><p>This summary contains athlete-entered information and is not medical advice, a diagnosis, or clearance to participate. Seek prompt medical attention for severe pain, instability, numbness, inability to bear weight, trouble breathing, fainting, or rapidly worsening symptoms.</p></div></aside>
     </div>
     <footer><span>Athlete Reload &middot; Private athlete information</span><span>Generated for informed discussion</span></footer>
-  </main>
-</body>
-</html>`
+  </main>`
 }
 
 export function escapeHtml(value = '') {

@@ -6,6 +6,7 @@ const styleLoaders = {
   today: () => Promise.all([import('./today.css'), import('./fuel.css')]),
   body: () => Promise.all([import('./recovery.css'), import('./trail.css'), import('./body.css')]),
   schedule: () => import('./schedule.css'),
+  map: () => import('./map.css'),
   trends: () => Promise.all([import('./trail.css'), import('./trends.css')]),
 }
 

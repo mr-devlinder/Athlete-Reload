@@ -1,3 +1,5 @@
+import { getBodyFreshness } from '../domain/readiness/readinessScore'
+import { getReadinessContext } from './helpers/readiness'
 import { useEventChain } from './state/useEventChain'
 import { isCheckInFor } from '../utils/events'
 import { AccountPrivacyView, BodyView, CheckInView, ScheduleView, TodayView, TrendsView } from './navigation/lazyViews'
@@ -74,8 +76,13 @@ function ScheduleScreen({ app }) {
 }
 
 function BodyScreen({ app }) {
+  const checkIn = app.history.filter((entry) => entry.date === app.todayIso && entry.checkInType !== 'post_event')
+    .sort((first, second) => String(second.createdAt ?? '').localeCompare(String(first.createdAt ?? '')))[0]
+  const freshness = getBodyFreshness({ ...getReadinessContext({ ...app, recoveryCompletions: app.completedMobilityRoutines }), checkIn: checkIn ?? {} })
+
   return (
     <BodyView
+      freshness={freshness}
       athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
       history={app.history}
@@ -101,13 +108,12 @@ function BodyScreen({ app }) {
 function TrendsScreen({ app }) {
   return (
     <TrendsView
+      athleteProfile={app.athleteProfile}
       checkouts={app.checkouts}
       history={app.correctedHistory}
       nutritionHistory={app.nutritionHistory}
       painReports={app.painReports}
       recoveryCompletions={app.completedMobilityRoutines}
-      recoveryPlans={app.recoveryPlans}
-      savedRoutines={app.savedRoutines}
       schedule={app.schedule}
       todayIso={app.todayIso}
       weekStartsOn={app.displayPreferences.weekStartsOn}

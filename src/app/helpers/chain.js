@@ -7,13 +7,14 @@ import { getTurnaround } from '../../domain/readiness/turnaround'
 import { chain as config, training } from '../../domain/readiness/weights'
 import { pastEvent } from '../../domain/voice/words'
 import { isEventActionable, parseEventDateTime } from '../../utils/events'
+import { getBodyFreshness } from '../../domain/readiness/readinessScore'
 import { getRecommendation } from '../../utils/readiness'
 import { applyPainMapToCheckIn } from './checkIn'
 import { getReadinessContext } from './readiness'
 import { getSessionFromEvent } from './schedule'
 
 const DAY = 86_400_000
-const answerKeys = ['energy', 'fatigue', 'soreness', 'stress', 'sleep', 'sleepQuality', 'legHeaviness', 'illnessSymptoms', 'painMap', 'painDetails', 'hurtsWhen', 'injuryType', 'painType', 'painTrend', 'affectedMovement']
+const answerKeys = ['energy', 'fatigue', 'soreness', 'soreArea', 'stress', 'sleep', 'sleepQuality', 'legHeaviness', 'illnessSymptoms', 'painMap', 'painDetails', 'hurtsWhen', 'injuryType', 'painType', 'painTrend', 'affectedMovement']
 
 // A map of event id to its readiness, the change a recent session made, and any short turnaround.
 export function getEventChain(data, now = new Date()) {
@@ -66,6 +67,7 @@ function scoreEvent(event, data, always = false) {
   if (after) {
     answers.fatigue = after.postFatigue ?? answers.fatigue
     answers.soreness = after.postSoreness ?? answers.soreness
+    if (after.postSoreness != null) answers.soreArea = after.postSoreArea ?? null
     const reported = Object.entries(after.painMap ?? {}).filter(([, severity]) => Number(severity) > 0)
     answers.painMap = { ...answers.painMap, ...Object.fromEntries(reported) }
     answers.painDetails = { ...answers.painDetails, ...after.painDetails }
@@ -94,8 +96,9 @@ function scoreEvent(event, data, always = false) {
     painMap: { ...createEmptyPainMap(), ...answers.painMap },
     session: getSessionFromEvent(event),
   })
-  const plan = getRecommendation(input, getReadinessContext({ ...data, event, schedule }))
-  return { checkedIn: Boolean(own), plan }
+  const context = getReadinessContext({ ...data, event, schedule })
+  const plan = getRecommendation(input, context)
+  return { body: getBodyFreshness({ ...context, checkIn: input }), checkedIn: Boolean(own), plan, sleep: answers.sleep }
 }
 
 // The latest report for each area in the last few days, unless it has cleared since.
